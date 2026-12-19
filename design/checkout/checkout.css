@@ -30,8 +30,7 @@
 .co-check input{border-radius:5px}
 .co-check input:checked{background:var(--green);border-color:var(--green)}
 .co-check input:checked:after{content:'';border:solid white;border-width:0 0 2px 2px;width:8px;height:4px;transform:translateY(-1px) rotate(-45deg)}
-.co-panel p,.co-demo{line-height:1.55;color:var(--muted);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0 0}
-.co-demo{display:block;text-align:center;font-size:12px}
+.co-panel p{line-height:1.55;color:var(--muted);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0 0}
 .co-side{position:sticky;top:20px;min-width:0}
 #checkoutLines{padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line);display:grid;gap:16px}
 .co-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px}

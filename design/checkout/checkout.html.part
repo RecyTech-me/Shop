@@ -35,7 +35,6 @@
 <label><input type="radio" name="method" id="bitcoinPay" value="bitcoin"><span>Bitcoin</span><small>−10 %</small></label>
 <label id="cashOption" hidden><input type="radio" name="method" id="cashPay" value="cash" disabled><span>Espèces au retrait</span><small>−10 %</small></label>
 </fieldset>
-<p id="paymentInfo"></p>
 </section>
 </form>
 <section id="reviewPanel" class="co-panel" hidden>
@@ -52,7 +51,6 @@
 <p class="basket-total"><span>Total</span><strong id="coTotal" role="status"></strong></p>
 <button type="submit" form="checkoutForm" class="basket-next" id="reviewButton">Vérifier ma commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
 <button type="button" class="basket-next" id="simulateButton" hidden>Simuler la commande</button>
-<small class="co-demo">Maquette · Utilisez des coordonnées fictives. Aucun paiement réel.</small>
 </aside>
 </div>
 <section id="checkoutDone" class="basket-empty" hidden>

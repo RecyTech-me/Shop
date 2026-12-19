@@ -310,8 +310,7 @@ main.shell{flex:1 0 auto}
 .co-check input{border-radius:5px}
 .co-check input:checked{background:var(--green);border-color:var(--green)}
 .co-check input:checked:after{content:'';border:solid white;border-width:0 0 2px 2px;width:8px;height:4px;transform:translateY(-1px) rotate(-45deg)}
-.co-panel p,.co-demo{line-height:1.55;color:var(--muted);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0 0}
-.co-demo{display:block;text-align:center;font-size:12px}
+.co-panel p{line-height:1.55;color:var(--muted);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0 0}
 .co-side{position:sticky;top:20px;min-width:0}
 #checkoutLines{padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line);display:grid;gap:16px}
 .co-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px}
@@ -430,7 +429,6 @@ main.shell{flex:1 0 auto}
 <label><input type="radio" name="method" id="bitcoinPay" value="bitcoin"><span>Bitcoin</span><small>−10 %</small></label>
 <label id="cashOption" hidden><input type="radio" name="method" id="cashPay" value="cash" disabled><span>Espèces au retrait</span><small>−10 %</small></label>
 </fieldset>
-<p id="paymentInfo"></p>
 </section>
 </form>
 <section id="reviewPanel" class="co-panel" hidden>
@@ -447,7 +445,6 @@ main.shell{flex:1 0 auto}
 <p class="basket-total"><span>Total</span><strong id="coTotal" role="status"></strong></p>
 <button type="submit" form="checkoutForm" class="basket-next" id="reviewButton">Vérifier ma commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
 <button type="button" class="basket-next" id="simulateButton" hidden>Simuler la commande</button>
-<small class="co-demo">Maquette · Utilisez des coordonnées fictives. Aucun paiement réel.</small>
 </aside>
 </div>
 <section id="checkoutDone" class="basket-empty" hidden>
@@ -872,10 +869,10 @@ $('cartItems').addEventListener('click',e=>{
  }else changeLine(i,action);
 });
 const checkoutMethods={
- card:['Carte bancaire','Les articles sont réservés pendant 1 heure pour le paiement par carte.'],
- bitcoin:['Bitcoin','Les articles sont réservés pendant 1 heure pour le paiement en bitcoin.'],
- transfer:['Virement bancaire','Les articles sont réservés pendant 7 jours pour le virement.'],
- cash:['Espèces au retrait','Paiement sur place lors du retrait.']
+ card:'Carte bancaire',
+ bitcoin:'Bitcoin',
+ transfer:'Virement bancaire',
+ cash:'Espèces au retrait'
 };
 let simulated=false;
 function checkoutFields(){
@@ -900,8 +897,7 @@ function checkoutPrice(){
  $('coSavingRow').hidden=!saving;
  $('coSaving').textContent='−'+format(saving/100);
  $('coTotal').textContent=format((subtotal-saving)/100+fee);
- $('verifyPayment').textContent=checkoutMethods[method][0];
- $('paymentInfo').textContent=checkoutMethods[method][1];
+ $('verifyPayment').textContent=checkoutMethods[method];
 }
 function checkoutLine(x){
  const p=itemProduct(x);

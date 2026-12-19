@@ -1,8 +1,8 @@
 const checkoutMethods={
- card:['Carte bancaire','Les articles sont réservés pendant 1 heure pour le paiement par carte.'],
- bitcoin:['Bitcoin','Les articles sont réservés pendant 1 heure pour le paiement en bitcoin.'],
- transfer:['Virement bancaire','Les articles sont réservés pendant 7 jours pour le virement.'],
- cash:['Espèces au retrait','Paiement sur place lors du retrait.']
+ card:'Carte bancaire',
+ bitcoin:'Bitcoin',
+ transfer:'Virement bancaire',
+ cash:'Espèces au retrait'
 };
 let simulated=false;
 function checkoutFields(){
@@ -27,8 +27,7 @@ function checkoutPrice(){
  $('coSavingRow').hidden=!saving;
  $('coSaving').textContent='−'+format(saving/100);
  $('coTotal').textContent=format((subtotal-saving)/100+fee);
- $('verifyPayment').textContent=checkoutMethods[method][0];
- $('paymentInfo').textContent=checkoutMethods[method][1];
+ $('verifyPayment').textContent=checkoutMethods[method];
 }
 function checkoutLine(x){
  const p=itemProduct(x);
