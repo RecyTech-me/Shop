@@ -9,3 +9,5 @@ Draft for visual approval only; this is not the Shop V2 application.
 - Typography, logo and palette are from the RecyTech Brand Book. Four columns on desktop, two on mobile, horizontally scrollable categories, visible prices and stock, no review block or large hero.
 - JavaScript search, filters, categories and sorting tested against a DOM stub. Actual browser appearance/input interaction could not be verified in the sandbox.
 - No order submission, migration or deployment.
+
+- Sort control: custom light menu instead of the native select; keyboard navigation, Escape, selection and reset tested against a DOM stub.
