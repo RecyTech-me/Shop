@@ -13,3 +13,5 @@ Draft for visual approval only; this is not the Shop V2 application.
 - Sort control: custom light menu instead of the native select; keyboard navigation, Escape, selection and reset tested against a DOM stub.
 
 - Footer revision: page-level sticky footer via flex layout, no separate reassurance banner; contact, useful links and commitments grouped in three responsive sections.
+
+- Focus rings now use brand green, the filter reset is an outlined button, and footer commitments include small line icons.
