@@ -5,7 +5,7 @@ for(const file of ['catalogue-v1-standalone.html','product-v1-standalone.html'])
  assert.match(fs.readFileSync(base,"utf8"),/html\{overflow-y:auto;scrollbar-gutter:stable\}/)
  const nodes={},make=()=>({value:'',innerHTML:'',textContent:'',checked:false,hidden:true,disabled:false,events:{},classes:new Set(),classList:{toggle(k,v){this[k]=v}},addEventListener(k,f){this.events[k]=f},setAttribute(){},focus(){},showModal(){this.open=true},close(){this.open=false},querySelector(){return null},querySelectorAll(){return []}})
  const doc={getElementById(id){return nodes[id]??=make()},addEventListener(){}},win={addEventListener(){},scrollTo(x,y){this.scrollY=y}},loc={hash:''}
- const api=new Function('document','window','location','history','requestAnimationFrame',js+'\nreturn {route,render,products,getVariants,listingProduct,setSort,cartItems,reset}')(doc,win,loc,{},f=>f())
+ const api=new Function('document','window','location','history','requestAnimationFrame',js+'\nreturn {returnHome,route,render,products,getVariants,listingProduct,setSort,cartItems,reset}')(doc,win,loc,{},f=>f())
  const go=slug=>{loc.hash='#'+slug;api.route()}
  const click=id=>nodes[id].events.click()
  const choose=n=>nodes.variantOptions.events.change({target:{name:'configuration',value:String(n)}})
@@ -41,6 +41,14 @@ for(const file of ['catalogue-v1-standalone.html','product-v1-standalone.html'])
  go('produit/optiplex7060');choose(0);for(let i=0;i<7;i++)click('increaseQty');click('addButton')
  assert.deepEqual(api.listingProduct(api.products[2]).slice(3,6),[65,5,false])
  go('catalogue');go('produit/optiplex7060');assert.equal(nodes.detailStock.textContent,'5 en stock')
+ const html=fs.readFileSync(base,'utf8')
+ assert.equal((html.match(/class="brand" href="#catalogue"/g)||[]).length,2)
+ assert(html.includes('href="https://recytech.me/">L’association'))
+ const cartCount=nodes.cartCount.textContent
+ api.returnHome();go('catalogue')
+ assert.equal(win.scrollY,0);assert.equal(nodes.listing.hidden,false)
+ assert.equal(nodes.cartCount.textContent,cartCount)
+ win.scrollY=400;api.returnHome();assert.equal(win.scrollY,0)
  console.log(file,'passed')
 }
 async function testPhotos(){
