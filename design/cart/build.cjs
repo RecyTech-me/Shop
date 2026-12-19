@@ -19,6 +19,10 @@ page=page.replace('RecyTech — Catalogue V2','RecyTech — Panier V2')
  }`)
  .replace('if(!currentProduct)window.scrollTo(0,target)','if(!$("listing").hidden)window.scrollTo(0,target)')
  .replace("function productPrice(){",()=>read('shipping.js')+'\nfunction productPrice(){')
+ .replace("function productPrice(){return getVariants(currentProduct)[selectedVariant].price+(accessory?5:0)}","function productPrice(){return getVariants(currentProduct)[selectedVariant].price}")
+ .replace("format(productPrice()*quantity)","format(productPrice()*quantity+(accessory?cablePrice:0))")
+ .replace("hidden=quantity===1||!stock","hidden=(quantity===1&&!accessory)||!stock")
+ .replace("accessory=e.target.checked","accessory=getModel(currentProduct).accessory&&e.target.checked")
  .replace("getModel(currentProduct).specs.map", "[...getModel(currentProduct).specs,['Poids',productWeight(currentProduct)>0?weightLabel(productWeight(currentProduct)):'À confirmer']].map")
  .replace('function loadOriginal(key,priority){',`function loadOriginal(key,priority){
   if(key==='optiplex7060')return decodePhoto(key,priority,'https://shop.recytech.me/static/uploads/products/1777666634411-9cf434c190572ca2.png').catch(()=>decodePhoto(key,priority,originalPhotos[key]));

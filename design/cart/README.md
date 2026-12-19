@@ -11,3 +11,5 @@ Pour reconstruire le fichier depuis ce dossier, utiliser node build.cjs avec le 
 Le panier propose le retrait gratuit à Boudry ou une estimation par colis de 12 CHF jusqu’à 10 kg inclus et 21 CHF au-delà. Les poids de démonstration dans shipping.js alimentent les caractéristiques et le panier. Les câbles optionnels ajoutent 150 g chacun. La marge de 1 kg par colis et la limite de 30 kg sont des hypothèses à valider. Le regroupement par poids décroissant ne tient pas compte des dimensions ni de la fragilité. Un poids manquant ou hors limite bloque la livraison. Le retrait reste possible.
 
 La deuxième image du 7060 est prioritaire, puis la première, puis la miniature intégrée qui est déjà tronquée. Le rendu distant est à vérifier.
+
+Le câble vidéo est réservé aux écrans et vidéoprojecteurs. Un câble par ligne équipée ajoute 5 CHF et 150 g indépendamment de la quantité. Le tarif est visible en édition et sur la fiche avant ajout. Les tarifs de livraison sont accessibles via le bouton d’information.

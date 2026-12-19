@@ -223,7 +223,7 @@ main.shell{flex:1 0 auto}
 .basket-actions button,.basket-cancel{min-height:44px;font-size:13px;color:var(--green);font-weight:700}
 .basket-actions button:hover,.basket-cancel:hover{text-decoration:underline}
 .basket-actions [data-remove]{color:var(--muted)}
-.basket-editor{grid-area:editor;padding:18px;margin-top:18px;background:var(--paper);border-radius:14px}
+.basket-editor{grid-area:editor;padding:18px 0 0;margin-top:18px;border-top:1px solid var(--line);background:white}
 .basket-editor fieldset{border:0;margin:0;padding:0;min-width:0}
 .basket-editor legend{font-weight:700;font-size:14px;margin-bottom:10px}
 .basket-editor .accessory-option{margin-top:12px;font-size:14px}
@@ -244,12 +244,12 @@ main.shell{flex:1 0 auto}
 .basket-empty h2{margin-bottom:12px}
 @media(max-width:1150px){.basket-layout{gap:20px}.basket-item{grid-template-columns:90px minmax(0,1fr) auto;grid-template-areas:"image info amount" "image info qty" "editor editor editor";gap:8px 16px}.basket-item .quantity{justify-self:end}.basket-lines{padding:0 18px}.basket-amount strong{font-size:19px}}
 @media(max-width:860px){.basket-layout{grid-template-columns:minmax(0,1fr)}.basket-summary{padding:20px}.basket-item{grid-template-columns:110px minmax(0,1fr) auto}.basket-summary h2{font-size:23px;margin-bottom:18px}}
-@media(max-width:580px){#cartPage{padding-top:10px}#cartPage h1{margin-bottom:18px}.basket-lines{padding:0 15px}.basket-item{grid-template-columns:clamp(74px,23vw,108px) minmax(0,1fr);grid-template-areas:"image info" "qty amount" "editor editor";padding:18px 0;gap:12px 14px}.basket-item .quantity{justify-self:start}.basket-image{height:84px}.basket-info h2{font-size:18px}.basket-info p{font-size:13px}.basket-actions{gap:16px}.basket-editor{margin:0;padding:12px}.basket-editor .option-grid{grid-template-columns:1fr}.basket-editor .selection-card{min-height:56px}.basket-editor .accessory-option{flex-wrap:wrap;gap:8px}.basket-lines,.basket-summary{border-radius:16px}.basket-item:not(:has(.basket-editor)){grid-template-rows:auto auto;grid-template-areas:"image info" "qty amount"}.basket-total strong{font-size:23px}.basket-summary p{font-size:13px}.basket-item .quantity{width:108px}.basket-amount small{font-size:11px}.basket-amount{justify-self:end}}
+@media(max-width:580px){#cartPage{padding-top:10px}#cartPage h1{margin-bottom:18px}.basket-lines{padding:0 15px}.basket-item{grid-template-columns:clamp(74px,23vw,108px) minmax(0,1fr);grid-template-areas:"image info" "qty amount" "editor editor";padding:18px 0;gap:12px 14px}.basket-item .quantity{justify-self:start}.basket-image{height:84px}.basket-info h2{font-size:18px}.basket-info p{font-size:13px}.basket-actions{gap:16px}.basket-editor{margin:0;padding:14px 0 0}.basket-editor .option-grid{grid-template-columns:1fr}.basket-editor .selection-card{min-height:56px}.basket-editor .accessory-option{flex-wrap:wrap;gap:8px}.basket-lines,.basket-summary{border-radius:16px}.basket-item:not(:has(.basket-editor)){grid-template-rows:auto auto;grid-template-areas:"image info" "qty amount"}.basket-total strong{font-size:23px}.basket-summary p{font-size:13px}.basket-item .quantity{width:108px}.basket-amount small{font-size:11px}.basket-amount{justify-self:end}}
 .basket-image{padding:10px;box-sizing:border-box}
 .basket-image .framed,.basket-image img.original{max-width:100%;max-height:100%;object-fit:contain;object-position:center}
 .basket-image .packshot{border-radius:8px}
 #shippingOptions{min-width:0;border:0;margin:20px 0 0;padding:0;display:grid;gap:9px}
-#shippingOptions legend{padding:0 0 10px;font-weight:700;font-size:14px}
+#shippingOptions legend{padding:0 0 4px;font-weight:700;font-size:14px}
 #shippingOptions label{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 9px;align-items:center;min-height:50px;border-radius:12px;border:1px solid var(--line);padding:13px 12px;cursor:pointer;font-size:14px}
 #shippingOptions input{accent-color:var(--green);height:17px;width:17px;margin:0}
 #shippingOptions label:has(:checked){background:#F4F9F0;border-color:var(--green)}
@@ -258,6 +258,25 @@ main.shell{flex:1 0 auto}
 @media(max-width:385px){#shippingOptions label{font-size:13px;padding:12px 9px;gap:5px 7px}.basket-image{padding:5px}}
 .included-power{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.4}
 .included-power svg{color:var(--green);width:17px;height:17px}
+
+.basket-editor .selection-card{min-height:72px}
+.accessory-option input,#shippingOptions input{appearance:none;-webkit-appearance:none;box-sizing:border-box;display:grid;place-items:center;background:#fff;border:1.5px solid #799184;width:18px;height:18px;margin:0;cursor:pointer;border-radius:5px}
+.accessory-option input:checked{background:var(--green);border-color:var(--green)}
+.accessory-option input:checked::after{content:'';width:8px;height:4px;border:solid white;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.accessory-option:has(:checked),#shippingOptions label:has(:checked){background:#F3FAF2;border-color:var(--green)}
+#shippingOptions input{border-radius:50%}
+#shippingOptions input:checked{border-color:var(--green)}
+#shippingOptions input:checked::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--green)}
+#shippingOptions label,.accessory-option{gap:10px;padding:14px;min-height:52px}
+#shippingOptions label:hover,.accessory-option:hover{border-color:var(--green)}
+.delivery-title{display:inline-flex;align-items:center}
+#helpWrap{position:relative;display:inline-flex}
+#feeHelp{display:grid;place-items:center;color:var(--muted);width:36px;height:36px;border-radius:50%}
+#feeHelp svg{height:17px;width:17px}
+#feeHelp:hover,#feeHelp[aria-expanded=true]{color:var(--green)}
+#feeTip{position:absolute;z-index:3;bottom:100%;left:-120px;width:min(244px,calc(100vw - 94px));background:var(--ink);color:white;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.65;font-weight:500;box-shadow:0 6px 18px #102F2420}
+@media(max-width:720px){#feeHelp{width:44px;height:44px}#shippingOptions label,.accessory-option{padding:12px 10px;gap:8px}}
+@media(forced-colors:active){.accessory-option input,#shippingOptions input{appearance:auto}}
 
 </style>
 </head>
@@ -317,8 +336,8 @@ main.shell{flex:1 0 auto}
 <h2>Récapitulatif</h2>
 <p><span>Sous-total (<span id="itemCount"></span>)</span><strong id="cartTotal"></strong></p>
 <fieldset id="shippingOptions">
-<legend>Mode de livraison</legend>
-<label><input type="radio" name="delivery" id="ship" checked><span>Livraison</span><strong id="deliveryCost"></strong><small id="parcelInfo"></small></label>
+<legend><span class="delivery-title">Mode de livraison<span id="helpWrap"><button type="button" id="feeHelp" aria-label="Tarifs de livraison" aria-describedby="feeTip" aria-expanded="false" aria-controls="feeTip"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.3"/></svg></button><span id="feeTip" role="tooltip" hidden>Par colis, emballage compris<br>Jusqu’à 10 kg inclus : 12.00 CHF<br>Au-delà de 10 kg : 21.00 CHF</span></span></span></legend>
+<label><input type="radio" name="delivery" id="ship" checked><span>Livraison</span><strong id="deliveryCost"></strong></label>
 <label><input type="radio" name="delivery" id="pickup"><span>Retrait à Boudry</span><strong>Gratuit</strong></label>
 </fieldset>
 <p class="basket-total"><span>Total</span><strong id="grandTotal" role="status"></strong></p>
@@ -527,6 +546,7 @@ const weightLabel=g=>(g/1000).toLocaleString('fr-CH',{maximumFractionDigits:3})+
 for(const product of products){
  const key=product[6];
  const model=getModel(product);
+ model.accessory=product[2]===3||product[2]===5;
  if(key!=='noel')model.weightGrams=demoWeights[key];
  productModels[key]=model;
 }
@@ -540,8 +560,8 @@ function quoteDelivery(lines,rules=shippingRules){
   const components=line.product==='noel'?bundleParts.map(([key])=>key):[line.product];
   for(let i=0;i<line.quantity;i++){
    for(const key of components)units.push(productModels[key]?.weightGrams);
-   if(line.accessory)units.push(rules.cable);
   }
+  if(line.accessory)units.push(rules.cable);
  }
  if(units.some(g=>!Number.isSafeInteger(g)||g<=0||g+rules.packaging>rules.limit))return null;
  const parcels=[];
@@ -554,15 +574,31 @@ function quoteDelivery(lines,rules=shippingRules){
 }
 function refreshDelivery(){
  const quote=quoteDelivery(cartItems),pickup=$('pickup').checked;
- const subtotal=cartItems.reduce((n,x)=>n+x.unit*x.quantity,0);
+ const subtotal=cartSubtotal();
  $('deliveryCost').textContent=quote?format(quote.fee):'À confirmer';
- $('parcelInfo').textContent=quote?quote.parcels.length+' colis · '+weightLabel(quote.parcels.reduce((a,b)=>a+b,0))+' emballage compris':'Poids à vérifier';
  $('grandTotal').textContent=pickup?format(subtotal):quote?format(subtotal+quote.fee):'À confirmer';
  $('orderButton').disabled=!pickup&&!quote;
 }
 $('shippingOptions').addEventListener('change',refreshDelivery);
+const cablePrice=5;
+function lineTotal(x){return x.unit*x.quantity+(x.accessory?cablePrice:0)}
+function cartSubtotal(){return cartItems.reduce((n,x)=>n+lineTotal(x),0)}
+const help=$('feeHelp'),wrap=$('helpWrap');
+let pinned=false;
+function showFees(open){
+ $('feeTip').hidden=!open;
+ help.setAttribute('aria-expanded',String(open));
+ if(!open)pinned=false;
+}
+wrap.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showFees(true)});
+wrap.addEventListener('pointerleave',()=>{if(!pinned&&document.activeElement!==help)showFees(false)});
+help.addEventListener('focus',()=>{if(help.matches(':focus-visible'))showFees(true)});
+help.addEventListener('click',()=>{pinned=!pinned;showFees(pinned)});
+help.addEventListener('blur',()=>showFees(false));
+document.addEventListener('click',e=>{if(!wrap.contains(e.target))showFees(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')showFees(false)});
 
-function productPrice(){return getVariants(currentProduct)[selectedVariant].price+(accessory?5:0)}
+function productPrice(){return getVariants(currentProduct)[selectedVariant].price}
 function updatePurchase(){
  const variants=getVariants(currentProduct),v=variants[selectedVariant],stock=getAvailable(currentProduct,v);
  quantity=Math.min(Math.max(quantity,1),Math.max(stock,1));
@@ -572,8 +608,8 @@ function updatePurchase(){
  $('decreaseQty').disabled=quantity<=1;
  $('increaseQty').disabled=quantity>=stock;
  $('addButton').disabled=stock===0;
- $('addTotal').hidden=quantity===1||!stock;
- $('addTotal').textContent=format(productPrice()*quantity);
+ $('addTotal').hidden=(quantity===1&&!accessory)||!stock;
+ $('addTotal').textContent=format(productPrice()*quantity+(accessory?cablePrice:0));
  $('specList').innerHTML=[...getModel(currentProduct).specs,['Poids',productWeight(currentProduct)>0?weightLabel(productWeight(currentProduct)):'À confirmer']].map(([key,val])=>'<div><dt>'+key+'</dt><dd>'+(key==='Mémoire vive'?v.id+' Go':val)+'</dd></div>').join('');
  for(const radio of $('variantOptions').querySelectorAll('input')){
   const variant=variants[Number(radio.value)];
@@ -631,14 +667,14 @@ function route(){
  }
 }
 $('variantOptions').addEventListener('change',e=>{if(e.target.name==='configuration'){selectedVariant=Number(e.target.value);quantity=1;updatePurchase()}});
-$('videoCable').addEventListener('change',e=>{accessory=e.target.checked;updatePurchase()});
+$('videoCable').addEventListener('change',e=>{accessory=getModel(currentProduct).accessory&&e.target.checked;updatePurchase()});
 $('decreaseQty').addEventListener('click',()=>{quantity--;updatePurchase()});
 $('increaseQty').addEventListener('click',()=>{quantity++;updatePurchase()});
 let editing=-1;
 const itemProduct=x=>products.find(p=>p[6]===x.product);
 const itemVariant=x=>getVariants(itemProduct(x)).find(v=>v.id===x.variant);
 function makeLine(p,v,cable,n){
- return {product:p[6],name:p[0],variant:v.id,configuration:v.name,accessory:cable,quantity:n,unit:v.price+(cable?5:0)};
+ return {product:p[6],name:p[0],variant:v.id,configuration:v.name,accessory:!!cable&&getModel(p).accessory,quantity:n,unit:v.price};
 }
 function mergeLine(line){
  const found=cartItems.find(x=>x.product===line.product&&x.variant===line.variant&&x.accessory===line.accessory);
@@ -651,12 +687,12 @@ function editor(x,i){
   const disabled=v.id!==x.variant&&getAvailable(p,v)<x.quantity;
   return '<label class="selection-card"><input type="radio" name="cartVariant" value="'+v.id+'" '+(v.id===x.variant?'checked ':'')+(disabled?'disabled':'')+'><strong>'+v.name+'</strong><small>'+(disabled?'Stock insuffisant':format(v.price))+'</small></label>'
  }).join('')+'</div></fieldset>':'';
- const cable=getModel(p).accessory?'<label class="accessory-option"><input type="checkbox" id="cartCable" '+(x.accessory?'checked':'')+'><span>Câble vidéo</span><strong>+ 5.00 CHF / unité</strong></label>':'';
+ const cable=getModel(p).accessory?'<label class="accessory-option"><input type="checkbox" id="cartCable" '+(x.accessory?'checked':'')+'><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label>':'';
  return '<div class="basket-editor" id="editLine">'+options+cable+'<div class="edit-controls"><button class="basket-cancel" data-action="cancel" data-index="'+i+'">Annuler</button><button class="basket-save" data-action="save" data-index="'+i+'">Enregistrer</button></div></div>'
 }
 function cartRow(x,i){
  const p=itemProduct(x),v=itemVariant(x),variants=getVariants(p);
- const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo (+ 5.00 CHF / unité)':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
+ const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
  const link='#produit/'+x.product;
  const attr=' data-index="'+i+'"';
  const limit=getAvailable(p,v)===0;
@@ -665,7 +701,7 @@ function cartRow(x,i){
  '<div class="basket-info"><h2><a href="'+link+'">'+x.name+'</a></h2>'+(info?'<p>'+info+'</p>':'')+
  '<div class="basket-actions">'+edit+'<button data-action="remove"'+attr+' data-remove="'+i+'" aria-label="Retirer '+x.name+'">Retirer</button></div></div>'+
  '<div class="quantity"><button data-action="decrease"'+attr+' aria-label="Diminuer la quantité de '+x.name+'" '+(x.quantity===1?'disabled':'')+'>−</button><output>'+x.quantity+'</output><button data-action="increase"'+attr+' aria-label="Augmenter la quantité de '+x.name+'" '+(limit?'disabled':'')+'>+</button></div>'+
- '<div class="basket-amount"><strong>'+format(x.quantity*x.unit)+'</strong>'+(x.quantity>1?'<small>'+format(x.unit)+' / unité</small>':'')+'</div>'+
+ '<div class="basket-amount"><strong>'+format(lineTotal(x))+'</strong>'+(x.quantity>1&&!x.accessory?'<small>'+format(x.unit)+' / unité</small>':'')+'</div>'+
  (editing===i?editor(x,i):'')+'</article>';
 }
 function drawCart(){
@@ -675,7 +711,7 @@ function drawCart(){
  $('itemCount').textContent=count;
  $('cartLayout').hidden=!count;$('cartEmpty').hidden=!!count;$('continueShopping').hidden=!count;
  $('cartItems').innerHTML=cartItems.map(cartRow).join('');
- $('cartTotal').textContent=format(cartItems.reduce((n,x)=>n+x.unit*x.quantity,0));
+ $('cartTotal').textContent=format(cartSubtotal());
  refreshDelivery();
  if(!$('cartPage').hidden)refreshPhotos($('cartItems'),true);
 }

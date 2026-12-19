@@ -2,7 +2,7 @@ let editing=-1;
 const itemProduct=x=>products.find(p=>p[6]===x.product);
 const itemVariant=x=>getVariants(itemProduct(x)).find(v=>v.id===x.variant);
 function makeLine(p,v,cable,n){
- return {product:p[6],name:p[0],variant:v.id,configuration:v.name,accessory:cable,quantity:n,unit:v.price+(cable?5:0)};
+ return {product:p[6],name:p[0],variant:v.id,configuration:v.name,accessory:!!cable&&getModel(p).accessory,quantity:n,unit:v.price};
 }
 function mergeLine(line){
  const found=cartItems.find(x=>x.product===line.product&&x.variant===line.variant&&x.accessory===line.accessory);
@@ -15,12 +15,12 @@ function editor(x,i){
   const disabled=v.id!==x.variant&&getAvailable(p,v)<x.quantity;
   return '<label class="selection-card"><input type="radio" name="cartVariant" value="'+v.id+'" '+(v.id===x.variant?'checked ':'')+(disabled?'disabled':'')+'><strong>'+v.name+'</strong><small>'+(disabled?'Stock insuffisant':format(v.price))+'</small></label>'
  }).join('')+'</div></fieldset>':'';
- const cable=getModel(p).accessory?'<label class="accessory-option"><input type="checkbox" id="cartCable" '+(x.accessory?'checked':'')+'><span>Câble vidéo</span><strong>+ 5.00 CHF / unité</strong></label>':'';
+ const cable=getModel(p).accessory?'<label class="accessory-option"><input type="checkbox" id="cartCable" '+(x.accessory?'checked':'')+'><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label>':'';
  return '<div class="basket-editor" id="editLine">'+options+cable+'<div class="edit-controls"><button class="basket-cancel" data-action="cancel" data-index="'+i+'">Annuler</button><button class="basket-save" data-action="save" data-index="'+i+'">Enregistrer</button></div></div>'
 }
 function cartRow(x,i){
  const p=itemProduct(x),v=itemVariant(x),variants=getVariants(p);
- const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo (+ 5.00 CHF / unité)':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
+ const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
  const link='#produit/'+x.product;
  const attr=' data-index="'+i+'"';
  const limit=getAvailable(p,v)===0;
@@ -29,7 +29,7 @@ function cartRow(x,i){
  '<div class="basket-info"><h2><a href="'+link+'">'+x.name+'</a></h2>'+(info?'<p>'+info+'</p>':'')+
  '<div class="basket-actions">'+edit+'<button data-action="remove"'+attr+' data-remove="'+i+'" aria-label="Retirer '+x.name+'">Retirer</button></div></div>'+
  '<div class="quantity"><button data-action="decrease"'+attr+' aria-label="Diminuer la quantité de '+x.name+'" '+(x.quantity===1?'disabled':'')+'>−</button><output>'+x.quantity+'</output><button data-action="increase"'+attr+' aria-label="Augmenter la quantité de '+x.name+'" '+(limit?'disabled':'')+'>+</button></div>'+
- '<div class="basket-amount"><strong>'+format(x.quantity*x.unit)+'</strong>'+(x.quantity>1?'<small>'+format(x.unit)+' / unité</small>':'')+'</div>'+
+ '<div class="basket-amount"><strong>'+format(lineTotal(x))+'</strong>'+(x.quantity>1&&!x.accessory?'<small>'+format(x.unit)+' / unité</small>':'')+'</div>'+
  (editing===i?editor(x,i):'')+'</article>';
 }
 function drawCart(){
@@ -39,7 +39,7 @@ function drawCart(){
  $('itemCount').textContent=count;
  $('cartLayout').hidden=!count;$('cartEmpty').hidden=!!count;$('continueShopping').hidden=!count;
  $('cartItems').innerHTML=cartItems.map(cartRow).join('');
- $('cartTotal').textContent=format(cartItems.reduce((n,x)=>n+x.unit*x.quantity,0));
+ $('cartTotal').textContent=format(cartSubtotal());
  refreshDelivery();
  if(!$('cartPage').hidden)refreshPhotos($('cartItems'),true);
 }
