@@ -1,0 +1,9 @@
+# RecyTech Shop V2 — Product detail concept
+
+Open `product-v1-standalone.html` directly as a self-contained offline prototype (default view: Dell OptiPlex 7060). The approved catalogue prototype is preserved separately.
+
+- Responsive product detail, catalogue navigation with clickable cards, active price-filter styling, configurable RAM options, optional video cable, quantity control, selected-variant availability and calculated totals.
+- Illustrative temporary cart supports adding/removing lines and recalculating totals. No checkout, payment, fulfilment, stock reservation or database interaction. Cart is cleared on page reload.
+- Example 7060 options, prices and split stock (8 GB/50 CHF/8 units; 16 GB/65 CHF/5 units) and video cable (5 CHF) are provisional mock data, not verified offers. The pack and other products use existing catalogue fixtures. Detailed specifications for other products are intentionally incomplete pending the real product data. Existing images are catalogue reference crops, not production originals.
+- Logical tests using a DOM stub passed for configuration, stock, accessory, quantity, cart add/remove and hash navigation. The actual desktop and mobile browser layout is yet to be checked.
+- No production changes.
