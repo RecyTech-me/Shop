@@ -537,7 +537,7 @@ function loadOriginal(key,priority){
  });
 }
 function improvePhoto(frame,priority){
- if(!frame.isConnected||frame.dataset.loading)return;
+ if(!frame.isConnected||frame.dataset.loading||!Image.prototype.decode)return;
  frame.dataset.loading='true';
  const key=frame.dataset.photo;
  if(key==='noel'){
@@ -683,7 +683,7 @@ function refreshDelivery(){
  const subtotal=cartSubtotal();
  $('deliveryCost').textContent=quote?format(quote.fee):'À confirmer';
  $('grandTotal').textContent=pickup?format(subtotal):quote?format(subtotal+quote.fee):'À confirmer';
- $('orderButton').disabled=!pickup&&!quote;
+ $('orderButton').disabled=editing!==-1||(!pickup&&!quote);
 }
 $('shippingOptions').addEventListener('change',refreshDelivery);
 const cablePrice=5;
@@ -758,7 +758,7 @@ function route(){
  $('checkout').hidden=true;
  if(['commande','verification','simulation'].includes(slug)){
   if(openCheckout(slug))return;
-  slug='panier';history.replaceState(null,'','#panier');
+  slug='panier';location.replace('#panier');
  }
  editing=-1;$('cartPage').hidden=slug!=='panier';
  if(slug==='panier'){
@@ -955,10 +955,16 @@ $('simulateButton').addEventListener('click',()=>{
  $('doneSummary').textContent=[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');
  simulated=true;
  cartItems.length=0;
+ choices.clear();
+ $('ship').checked=true;
  $('checkoutForm').reset();
  checkoutFields();
  reviewContact();
- updateCart();
+ $('filterPanel').classList.toggle('open',false);
+ $('filterButton').setAttribute('aria-expanded','false');
+ reset();
+ returnHome();
+ drawCart();
  location.hash='simulation';
 });
 

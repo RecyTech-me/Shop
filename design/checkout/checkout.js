@@ -85,9 +85,15 @@ $('simulateButton').addEventListener('click',()=>{
  $('doneSummary').textContent=[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');
  simulated=true;
  cartItems.length=0;
+ choices.clear();
+ $('ship').checked=true;
  $('checkoutForm').reset();
  checkoutFields();
  reviewContact();
- updateCart();
+ $('filterPanel').classList.toggle('open',false);
+ $('filterButton').setAttribute('aria-expanded','false');
+ reset();
+ returnHome();
+ drawCart();
  location.hash='simulation';
 });

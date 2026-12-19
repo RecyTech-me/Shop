@@ -6,6 +6,8 @@ function replace(key,value){
  page=page.replace(key,()=>value)
 }
 replace('RecyTech — Panier V2','RecyTech — Commande V2')
+replace('if(!frame.isConnected||frame.dataset.loading)return;', 'if(!frame.isConnected||frame.dataset.loading||!Image.prototype.decode)return;')
+replace("$('orderButton').disabled=!pickup&&!quote;", "$('orderButton').disabled=editing!==-1||(!pickup&&!quote);")
 replace('</style>',read('checkout.css')+'</style>')
 replace('<footer class="site-footer">',read('checkout.html.part')+'<footer class="site-footer">')
 replace(' data-preview="La saisie des coordonnées et le paiement seront disponibles dans la prochaine maquette."','')
@@ -13,7 +15,7 @@ replace("const slug=location.hash.slice(1)||'panier';",`let slug=location.hash.s
  $('checkout').hidden=true;
  if(['commande','verification','simulation'].includes(slug)){
   if(openCheckout(slug))return;
-  slug='panier';history.replaceState(null,'','#panier');
+  slug='panier';location.replace('#panier');
  }`)
 const init="window.addEventListener('hashchange',route);"
 replace(init,read('checkout.js')+'\n'+init)

@@ -2,8 +2,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict')
 const html=fs.readFileSync(__dirname+'/checkout-v1-standalone.html','utf8')
 const js=html.match(/<script>([\s\S]*?)<\/script>/)[1]
 const nodes={},make=()=>({value:'',innerHTML:'',textContent:'',checked:false,hidden:true,disabled:false,events:{},classList:{toggle(){}},addEventListener(k,f){this.events[k]=f},setAttribute(){},focus(){},checkValidity(){return this.valid!==false},reset(){},querySelector(){return null},querySelectorAll(){return []}})
-const doc={getElementById(id){return nodes[id]??=make()},addEventListener(){}},win={addEventListener(){},scrollTo(){}},loc={hash:''}
-const api=new Function('document','window','location','history','requestAnimationFrame',js+'\nreturn {quoteDelivery,shippingRules,productModels,refreshDelivery,route,changeLine,cartItems,listingProduct,products}')(doc,win,loc,{replaceState(a,b,h){loc.hash=h}},f=>f())
+const doc={getElementById(id){return nodes[id]??=make()},addEventListener(){}},win={addEventListener(){},scrollTo(){}},loc={hash:'',replace(h){this.hash=h}}
+const api=new Function('document','window','location','history','requestAnimationFrame',js+'\nreturn {quoteDelivery,shippingRules,productModels,refreshDelivery,route,changeLine,cartItems,listingProduct,products}')(doc,win,loc,{},f=>f())
 const go=h=>{loc.hash='#'+h;api.route()}
 const n=nodes
 const pay=id=>{
