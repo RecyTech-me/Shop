@@ -28,29 +28,29 @@ for(const menu of document.querySelectorAll('#inventory .stock-menu')){
  const trigger=menu.firstElementChild,panel=menu.lastElementChild;
  const items=()=>[...panel.children].filter(b=>!b.hidden);
  for(const item of panel.children)item.tabIndex=-1;
- function close(restore=false){
+ const closeStockMenu=(restore=false)=>{
   panel.hidden=true;trigger.setAttribute('aria-expanded','false');
   if(restore)trigger.focus({preventScroll:true});
  }
- function open(last=false){
+ const openStockMenu=(last=false)=>{
   panel.hidden=false;trigger.setAttribute('aria-expanded','true');
   const options=items();
   (last?options.at(-1):panel.querySelector('[aria-checked=true]')||options[0]).focus();
  }
- trigger.onclick=()=>panel.hidden?open():close(true);
+ trigger.onclick=()=>panel.hidden?openStockMenu():closeStockMenu(true);
  trigger.onkeydown=e=>{
-  if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(e.key==='ArrowUp')}
+  if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();openStockMenu(e.key==='ArrowUp')}
  };
- panel.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true);
+ panel.addEventListener('click',e=>{if(e.target.closest('button'))closeStockMenu(true)},true);
  panel.onkeydown=e=>{
   const choices=items(),idx=choices.indexOf(document.activeElement);
-  if(e.key==='Escape'){e.preventDefault();close(true);return}
+  if(e.key==='Escape'){e.preventDefault();closeStockMenu(true);return}
   const keys={Home:0,End:choices.length-1,ArrowDown:(idx+1)%choices.length,ArrowUp:(idx-1+choices.length)%choices.length};
   if(Object.hasOwn(keys,e.key)){e.preventDefault();choices[keys[e.key]].focus()}
  };
- menu.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))close()});
- document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))close()});
- window.addEventListener('hashchange',()=>close());
+ menu.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))closeStockMenu()});
+ document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))closeStockMenu()});
+ window.addEventListener('hashchange',()=>closeStockMenu());
 }
 function drawWarehouseStats(data){
  filteredGroups=data.flatMap(d=>d.groups);
