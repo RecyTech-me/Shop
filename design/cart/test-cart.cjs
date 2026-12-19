@@ -3,7 +3,7 @@ const html=fs.readFileSync(__dirname+'/cart-v1-standalone.html','utf8')
 const js=html.match(/<script>([\s\S]*?)<\/script>/)[1]
 const nodes={},make=()=>({value:'',innerHTML:'',textContent:'',checked:false,hidden:true,disabled:false,events:{},classList:{toggle(){}},addEventListener(k,f){this.events[k]=f},setAttribute(){},focus(){},querySelector(){return null},querySelectorAll(){return []}})
 const doc={getElementById(id){return nodes[id]??=make()},addEventListener(){}},win={addEventListener(){},scrollTo(){}},loc={hash:''}
-const api=new Function('document','window','location','history','requestAnimationFrame',js+'\nreturn {route,changeLine,cartItems,listingProduct,products}')(doc,win,loc,{},f=>f())
+const api=new Function('document','window','location','history','requestAnimationFrame',js+'\nreturn {quoteDelivery,shippingRules,productModels,refreshDelivery,route,changeLine,cartItems,listingProduct,products}')(doc,win,loc,{},f=>f())
 const go=h=>{loc.hash='#'+h;api.route()}
 const change=api.changeLine
 assert.equal(nodes.cartPage.hidden,false)
@@ -29,3 +29,31 @@ assert.equal(nodes.cartTotal.textContent,'80.00 CHF')
 assert.equal(api.listingProduct(api.products[3])[4],1)
 assert(!nodes.cartItems.innerHTML.includes('data-action="edit"'))
 console.log('Cart checks passed')
+assert(!html.includes('Stock maximal'))
+const quote=api.quoteDelivery
+const example=[{product:'optiplex7060',quantity:1},{product:'p2417h',quantity:1,accessory:true}]
+assert.deepEqual(quote(example),{parcels:[12000],fee:21})
+assert.equal(nodes.grandTotal.textContent,'101.00 CHF')
+nodes.pickup.checked=true;nodes.shippingOptions.events.change();assert.equal(nodes.grandTotal.textContent,'80.00 CHF')
+nodes.pickup.checked=false;nodes.shippingOptions.events.change()
+const screen=[{product:'p2417h',quantity:1}]
+api.productModels.p2417h.weightGrams=9000
+assert.equal(quote(screen).fee,12)
+api.productModels.p2417h.weightGrams=9001
+assert.equal(quote(screen).fee,21)
+assert.deepEqual(quote([{product:'p2417h',quantity:4}]),{parcels:[28003,10001],fee:42})
+api.productModels.p2417h.weightGrams=undefined
+assert.equal(quote(screen),null)
+api.refreshDelivery();assert.equal(nodes.orderButton.disabled,true)
+console.log('Weight, thresholds, parcel packaging, pickup and missing weight checks passed')
+assert(!html.includes('Câble vidéo inclus dans le prix'))
+assert(html.includes('id="includedPower"')&&html.indexOf('id="includedPower"')<html.indexOf('id="accessoryField"'))
+go('produit/p2417h')
+assert.equal(nodes.includedPower.hidden,false)
+assert.equal(nodes.powerLabel.textContent,'Câble d’alimentation fourni')
+assert.equal(nodes.videoCable.checked,false)
+nodes.videoCable.events.change({target:{checked:true}})
+nodes.addButton.events.click();go('panier')
+assert(nodes.cartItems.innerHTML.includes('Câble vidéo (+ 5.00 CHF / unité)'))
+go('produit/mouse');assert.equal(nodes.includedPower.hidden,true)
+console.log('Included power and optional cable checks passed')

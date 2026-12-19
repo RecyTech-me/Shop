@@ -20,7 +20,7 @@ function editor(x,i){
 }
 function cartRow(x,i){
  const p=itemProduct(x),v=itemVariant(x),variants=getVariants(p);
- const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo inclus dans le prix':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
+ const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo (+ 5.00 CHF / unité)':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
  const link='#produit/'+x.product;
  const attr=' data-index="'+i+'"';
  const limit=getAvailable(p,v)===0;
@@ -29,7 +29,7 @@ function cartRow(x,i){
  '<div class="basket-info"><h2><a href="'+link+'">'+x.name+'</a></h2>'+(info?'<p>'+info+'</p>':'')+
  '<div class="basket-actions">'+edit+'<button data-action="remove"'+attr+' data-remove="'+i+'" aria-label="Retirer '+x.name+'">Retirer</button></div></div>'+
  '<div class="quantity"><button data-action="decrease"'+attr+' aria-label="Diminuer la quantité de '+x.name+'" '+(x.quantity===1?'disabled':'')+'>−</button><output>'+x.quantity+'</output><button data-action="increase"'+attr+' aria-label="Augmenter la quantité de '+x.name+'" '+(limit?'disabled':'')+'>+</button></div>'+
- '<div class="basket-amount"><strong>'+format(x.quantity*x.unit)+'</strong>'+(x.quantity>1?'<small>'+format(x.unit)+' / unité</small>':'')+(limit?'<small>Stock maximal</small>':'')+'</div>'+
+ '<div class="basket-amount"><strong>'+format(x.quantity*x.unit)+'</strong>'+(x.quantity>1?'<small>'+format(x.unit)+' / unité</small>':'')+'</div>'+
  (editing===i?editor(x,i):'')+'</article>';
 }
 function drawCart(){
@@ -40,6 +40,7 @@ function drawCart(){
  $('cartLayout').hidden=!count;$('cartEmpty').hidden=!!count;$('continueShopping').hidden=!count;
  $('cartItems').innerHTML=cartItems.map(cartRow).join('');
  $('cartTotal').textContent=format(cartItems.reduce((n,x)=>n+x.unit*x.quantity,0));
+ refreshDelivery();
  if(!$('cartPage').hidden)refreshPhotos($('cartItems'),true);
 }
 function updateCart(){

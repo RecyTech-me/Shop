@@ -245,6 +245,19 @@ main.shell{flex:1 0 auto}
 @media(max-width:1150px){.basket-layout{gap:20px}.basket-item{grid-template-columns:90px minmax(0,1fr) auto;grid-template-areas:"image info amount" "image info qty" "editor editor editor";gap:8px 16px}.basket-item .quantity{justify-self:end}.basket-lines{padding:0 18px}.basket-amount strong{font-size:19px}}
 @media(max-width:860px){.basket-layout{grid-template-columns:minmax(0,1fr)}.basket-summary{padding:20px}.basket-item{grid-template-columns:110px minmax(0,1fr) auto}.basket-summary h2{font-size:23px;margin-bottom:18px}}
 @media(max-width:580px){#cartPage{padding-top:10px}#cartPage h1{margin-bottom:18px}.basket-lines{padding:0 15px}.basket-item{grid-template-columns:clamp(74px,23vw,108px) minmax(0,1fr);grid-template-areas:"image info" "qty amount" "editor editor";padding:18px 0;gap:12px 14px}.basket-item .quantity{justify-self:start}.basket-image{height:84px}.basket-info h2{font-size:18px}.basket-info p{font-size:13px}.basket-actions{gap:16px}.basket-editor{margin:0;padding:12px}.basket-editor .option-grid{grid-template-columns:1fr}.basket-editor .selection-card{min-height:56px}.basket-editor .accessory-option{flex-wrap:wrap;gap:8px}.basket-lines,.basket-summary{border-radius:16px}.basket-item:not(:has(.basket-editor)){grid-template-rows:auto auto;grid-template-areas:"image info" "qty amount"}.basket-total strong{font-size:23px}.basket-summary p{font-size:13px}.basket-item .quantity{width:108px}.basket-amount small{font-size:11px}.basket-amount{justify-self:end}}
+.basket-image{padding:10px;box-sizing:border-box}
+.basket-image .framed,.basket-image img.original{max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.basket-image .packshot{border-radius:8px}
+#shippingOptions{min-width:0;border:0;margin:20px 0 0;padding:0;display:grid;gap:9px}
+#shippingOptions legend{padding:0 0 10px;font-weight:700;font-size:14px}
+#shippingOptions label{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 9px;align-items:center;min-height:50px;border-radius:12px;border:1px solid var(--line);padding:13px 12px;cursor:pointer;font-size:14px}
+#shippingOptions input{accent-color:var(--green);height:17px;width:17px;margin:0}
+#shippingOptions label:has(:checked){background:#F4F9F0;border-color:var(--green)}
+#shippingOptions small{grid-column:2/-1;color:var(--muted);font-size:12px;line-height:1.45}
+#orderButton:disabled{opacity:.55;cursor:default}
+@media(max-width:385px){#shippingOptions label{font-size:13px;padding:12px 9px;gap:5px 7px}.basket-image{padding:5px}}
+.included-power{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.4}
+.included-power svg{color:var(--green);width:17px;height:17px}
 
 </style>
 </head>
@@ -287,7 +300,7 @@ main.shell{flex:1 0 auto}
   <div class="product-visual" id="detailVisual"></div>
   <section class="purchase" aria-label="Configuration et achat">
     <fieldset id="configuration"><legend>Configuration</legend><div class="option-grid" id="variantOptions"></div></fieldset>
-    <fieldset id="accessoryField"><legend>Accessoires</legend><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></fieldset>
+    <p class="included-power" id="includedPower" hidden><svg aria-hidden="true"><use href="#check"/></svg><span id="powerLabel"></span></p><fieldset id="accessoryField"><legend>Accessoires en option</legend><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></fieldset>
     <div class="purchase-summary"><div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div><div class="quantity" aria-label="Quantité"><button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button><output id="qtyValue" aria-live="polite">1</output><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button></div></div>
     <button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button>
     <div class="purchase-info"><span><svg aria-hidden="true"><use href="#shield"/></svg>Garantie 12 mois</span><span><svg aria-hidden="true"><use href="#truck"/></svg>Livraison ou retrait</span></div>
@@ -302,10 +315,14 @@ main.shell{flex:1 0 auto}
 <section class="basket-lines" id="cartItems" aria-label="Articles du panier"></section>
 <aside class="basket-summary">
 <h2>Récapitulatif</h2>
-<p><span>Articles</span><span id="itemCount"></span></p>
-<p><span>Livraison</span><span>Calculée à l’étape suivante</span></p>
-<p class="basket-total"><span>Sous-total</span><strong id="cartTotal" role="status"></strong></p>
-<button class="basket-next" data-preview="La livraison et le paiement seront disponibles dans la prochaine maquette.">Passer commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<p><span>Sous-total (<span id="itemCount"></span>)</span><strong id="cartTotal"></strong></p>
+<fieldset id="shippingOptions">
+<legend>Mode de livraison</legend>
+<label><input type="radio" name="delivery" id="ship" checked><span>Livraison</span><strong id="deliveryCost"></strong><small id="parcelInfo"></small></label>
+<label><input type="radio" name="delivery" id="pickup"><span>Retrait à Boudry</span><strong>Gratuit</strong></label>
+</fieldset>
+<p class="basket-total"><span>Total</span><strong id="grandTotal" role="status"></strong></p>
+<button id="orderButton" class="basket-next" data-preview="La saisie des coordonnées et le paiement seront disponibles dans la prochaine maquette.">Passer commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
 </aside>
 </div>
 <section id="cartEmpty" class="basket-empty" hidden><svg aria-hidden="true"><use href="#bag"/></svg><h2>Votre panier est vide</h2><p>Retrouvez les appareils disponibles dans la boutique.</p><a href="#catalogue">Voir les produits</a></section>
@@ -379,9 +396,13 @@ const originalPhotos={
  "p2016": "https://shop.recytech.me/static/uploads/products/1775928939917-b5e108935ed34fb4.png"
 };
 function loadOriginal(key,priority){
+  if(key==='optiplex7060')return decodePhoto(key,priority,'https://shop.recytech.me/static/uploads/products/1777666634411-9cf434c190572ca2.png').catch(()=>decodePhoto(key,priority,originalPhotos[key]));
+  return decodePhoto(key,priority,originalPhotos[key]);
+ }
+ function decodePhoto(key,priority,url){
  const image=new Image();
  image.decoding='async';image.referrerPolicy='no-referrer';image.fetchPriority=priority;
- image.src=originalPhotos[key];
+ image.src=url;
  return image.decode().then(()=>{
   const [,,width,height]=frames[key];
   if(image.naturalWidth*image.naturalHeight<=width*height)throw Error('Keep embedded photo');
@@ -499,6 +520,48 @@ function listingProduct(p){
  card[5]=prices.size>1;
  return card;
 }
+// Illustrative catalogue specifications, in grams. Replace with the actual product records.
+const demoWeights={optiplex7060:5300,optiplex7050:5200,'product-example':2300,p2417h:5550,p2412h:5700,p2016:4300,hp240c:6100,epson585w:5500,keyboard:650,keyboard2:620,mouse:100};
+const shippingRules={packaging:1000,limit:30000,lightLimit:10000,lightFee:12,heavyFee:21,cable:150};
+const weightLabel=g=>(g/1000).toLocaleString('fr-CH',{maximumFractionDigits:3})+' kg';
+for(const product of products){
+ const key=product[6];
+ const model=getModel(product);
+ if(key!=='noel')model.weightGrams=demoWeights[key];
+ productModels[key]=model;
+}
+function productWeight(p){
+ if(p[6]!=='noel')return getModel(p).weightGrams;
+ return bundleParts.reduce((n,[key])=>n+productModels[key].weightGrams,0);
+}
+function quoteDelivery(lines,rules=shippingRules){
+ const units=[];
+ for(const line of lines){
+  const components=line.product==='noel'?bundleParts.map(([key])=>key):[line.product];
+  for(let i=0;i<line.quantity;i++){
+   for(const key of components)units.push(productModels[key]?.weightGrams);
+   if(line.accessory)units.push(rules.cable);
+  }
+ }
+ if(units.some(g=>!Number.isSafeInteger(g)||g<=0||g+rules.packaging>rules.limit))return null;
+ const parcels=[];
+ for(const grams of units.sort((a,b)=>b-a)){
+  const index=parcels.findIndex(weight=>weight+grams<=rules.limit);
+  if(index<0)parcels.push(rules.packaging+grams);
+  else parcels[index]+=grams;
+ }
+ return {parcels,fee:parcels.reduce((n,g)=>n+(g<=rules.lightLimit?rules.lightFee:rules.heavyFee),0)};
+}
+function refreshDelivery(){
+ const quote=quoteDelivery(cartItems),pickup=$('pickup').checked;
+ const subtotal=cartItems.reduce((n,x)=>n+x.unit*x.quantity,0);
+ $('deliveryCost').textContent=quote?format(quote.fee):'À confirmer';
+ $('parcelInfo').textContent=quote?quote.parcels.length+' colis · '+weightLabel(quote.parcels.reduce((a,b)=>a+b,0))+' emballage compris':'Poids à vérifier';
+ $('grandTotal').textContent=pickup?format(subtotal):quote?format(subtotal+quote.fee):'À confirmer';
+ $('orderButton').disabled=!pickup&&!quote;
+}
+$('shippingOptions').addEventListener('change',refreshDelivery);
+
 function productPrice(){return getVariants(currentProduct)[selectedVariant].price+(accessory?5:0)}
 function updatePurchase(){
  const variants=getVariants(currentProduct),v=variants[selectedVariant],stock=getAvailable(currentProduct,v);
@@ -511,7 +574,7 @@ function updatePurchase(){
  $('addButton').disabled=stock===0;
  $('addTotal').hidden=quantity===1||!stock;
  $('addTotal').textContent=format(productPrice()*quantity);
- $('specList').innerHTML=getModel(currentProduct).specs.map(([key,val])=>'<div><dt>'+key+'</dt><dd>'+(key==='Mémoire vive'?v.id+' Go':val)+'</dd></div>').join('');
+ $('specList').innerHTML=[...getModel(currentProduct).specs,['Poids',productWeight(currentProduct)>0?weightLabel(productWeight(currentProduct)):'À confirmer']].map(([key,val])=>'<div><dt>'+key+'</dt><dd>'+(key==='Mémoire vive'?v.id+' Go':val)+'</dd></div>').join('');
  for(const radio of $('variantOptions').querySelectorAll('input')){
   const variant=variants[Number(radio.value)];
   radio.disabled=!getAvailable(currentProduct,variant);
@@ -534,6 +597,8 @@ function showProduct(p){
  refreshPhotos($('detailVisual'),true);
  $('configuration').hidden=variants.length===1;
  $('variantOptions').innerHTML=variants.map((v,i)=>'<label class="selection-card"><input type="radio" name="configuration" value="'+i+'" '+(i===selectedVariant?'checked':'')+'><strong>'+v.name+'</strong><small>'+format(v.price)+'</small></label>').join('');
+ $('includedPower').hidden=p[2]===4;
+ $('powerLabel').textContent=p[8]?'Câbles d’alimentation fournis':p[2]===1?'Chargeur fourni':'Câble d’alimentation fourni';
  $('accessoryField').hidden=!model.accessory;$('videoCable').checked=accessory;
  updatePurchase();
 }
@@ -591,7 +656,7 @@ function editor(x,i){
 }
 function cartRow(x,i){
  const p=itemProduct(x),v=itemVariant(x),variants=getVariants(p);
- const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo inclus dans le prix':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
+ const info=[variants.length>1?v.name:'',x.accessory?'Câble vidéo (+ 5.00 CHF / unité)':'',p[8]?'Ordinateur, écran, clavier et souris':''].filter(Boolean).join(' · ');
  const link='#produit/'+x.product;
  const attr=' data-index="'+i+'"';
  const limit=getAvailable(p,v)===0;
@@ -600,7 +665,7 @@ function cartRow(x,i){
  '<div class="basket-info"><h2><a href="'+link+'">'+x.name+'</a></h2>'+(info?'<p>'+info+'</p>':'')+
  '<div class="basket-actions">'+edit+'<button data-action="remove"'+attr+' data-remove="'+i+'" aria-label="Retirer '+x.name+'">Retirer</button></div></div>'+
  '<div class="quantity"><button data-action="decrease"'+attr+' aria-label="Diminuer la quantité de '+x.name+'" '+(x.quantity===1?'disabled':'')+'>−</button><output>'+x.quantity+'</output><button data-action="increase"'+attr+' aria-label="Augmenter la quantité de '+x.name+'" '+(limit?'disabled':'')+'>+</button></div>'+
- '<div class="basket-amount"><strong>'+format(x.quantity*x.unit)+'</strong>'+(x.quantity>1?'<small>'+format(x.unit)+' / unité</small>':'')+(limit?'<small>Stock maximal</small>':'')+'</div>'+
+ '<div class="basket-amount"><strong>'+format(x.quantity*x.unit)+'</strong>'+(x.quantity>1?'<small>'+format(x.unit)+' / unité</small>':'')+'</div>'+
  (editing===i?editor(x,i):'')+'</article>';
 }
 function drawCart(){
@@ -611,6 +676,7 @@ function drawCart(){
  $('cartLayout').hidden=!count;$('cartEmpty').hidden=!!count;$('continueShopping').hidden=!count;
  $('cartItems').innerHTML=cartItems.map(cartRow).join('');
  $('cartTotal').textContent=format(cartItems.reduce((n,x)=>n+x.unit*x.quantity,0));
+ refreshDelivery();
  if(!$('cartPage').hidden)refreshPhotos($('cartItems'),true);
 }
 function updateCart(){
