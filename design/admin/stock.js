@@ -104,7 +104,7 @@ for(const [k,label] of Object.entries(filters)){
  $('stockFilters').append(button);
 }
 $('stockQuery').oninput=drawStock;
-$('resetStock').onclick=()=>{stockFilter='all';$('warehouseCategory').value='';$('stockQuery').value='';drawStock()};
+$('resetStock').onclick=()=>{stockFilter='all';selectStockCategory('');$('stockQuery').value='';drawStock()};
 $('stockList').onclick=()=>{stockY=window.scrollY};
 function drawAssigned(o){
  const box=$('assigned');box.replaceChildren();

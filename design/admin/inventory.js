@@ -7,15 +7,63 @@ for(const g of inventory)for(const u of g.units){
  if(u.hold)u.reason='Contrôle technique';
  noteMovement(g,u,'État initial',u.reason||statusText[unitState(u)],'Simulation');
 }
-for(const [i,name] of productTypes.entries())$('warehouseCategory').add(new Option(name,i+1));
-$('warehouseCategory').onchange=drawStock;
+const categoryNames=['Toutes les catégories','Ordinateurs portables','Ordinateurs fixes','Écrans','Périphériques','Vidéoprojecteurs'];
+let filteredGroups=[];
+function selectStockCategory(value){
+ const trigger=$('warehouseCategory');
+ trigger.value=value;
+ $('categoryLabel').textContent=categoryNames[Number(value)];
+ trigger.classList.toggle('filtered',!!value);
+ for(const button of $('categoryChoices').children)button.setAttribute('aria-checked',String(button.value===value));
+}
+for(const [i,name] of categoryNames.entries()){
+ const button=makeText('button',name);
+ button.value=i?String(i):'';
+ button.setAttribute('role','menuitemradio');
+ button.onclick=()=>{selectStockCategory(button.value);drawStock()};
+ $('categoryChoices').append(button);
+}
+selectStockCategory('');
+for(const menu of document.querySelectorAll('#inventory .stock-menu')){
+ const trigger=menu.firstElementChild,panel=menu.lastElementChild;
+ const items=()=>[...panel.children].filter(b=>!b.hidden);
+ for(const item of panel.children)item.tabIndex=-1;
+ function close(restore=false){
+  panel.hidden=true;trigger.setAttribute('aria-expanded','false');
+  if(restore)trigger.focus({preventScroll:true});
+ }
+ function open(last=false){
+  panel.hidden=false;trigger.setAttribute('aria-expanded','true');
+  const options=items();
+  (last?options.at(-1):panel.querySelector('[aria-checked=true]')||options[0]).focus();
+ }
+ trigger.onclick=()=>panel.hidden?open():close(true);
+ trigger.onkeydown=e=>{
+  if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open(e.key==='ArrowUp')}
+ };
+ panel.addEventListener('click',e=>{if(e.target.closest('button'))close(true)},true);
+ panel.onkeydown=e=>{
+  const choices=items(),idx=choices.indexOf(document.activeElement);
+  if(e.key==='Escape'){e.preventDefault();close(true);return}
+  const keys={Home:0,End:choices.length-1,ArrowDown:(idx+1)%choices.length,ArrowUp:(idx-1+choices.length)%choices.length};
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();choices[keys[e.key]].focus()}
+ };
+ menu.addEventListener('focusout',e=>{if(!menu.contains(e.relatedTarget))close()});
+ document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))close()});
+ window.addEventListener('hashchange',()=>close());
+}
 function drawWarehouseStats(data){
+ filteredGroups=data.flatMap(d=>d.groups);
+ $('exportFiltered').hidden=!data.length||(!normalizeSearch($('stockQuery').value)&&!$('warehouseCategory').value&&stockFilter==='all');
  const box=$('warehouseStats');box.replaceChildren();
  const physical=data.reduce((s,{n})=>s+n.free+n.hold+n.reserved,0);
  const available=data.reduce((s,{n})=>s+n.free,0);
- const cents=data.flatMap(d=>d.groups).reduce((s,g)=>s+countsFor(g).free*Math.round(g.v.price*100),0);
- for(const [label,value] of [['En stock',physical],['Disponibles',available],['Valeur disponible',format(cents/100)]]){
-  const item=makeText('span',label+' ');item.append(makeText('b',value));box.append(item);
+ const cents=filteredGroups.reduce((s,g)=>s+countsFor(g).free*Math.round(g.v.price*100),0);
+ for(const [label,value] of [['en stock',physical],['disponibles',available],['Valeur disponible',format(cents/100)]]){
+  const item=makeText('span','');
+  if(label==='Valeur disponible')item.append(label+' ',makeText('b',value));
+  else item.append(makeText('b',value),' '+label);
+  box.append(item);
  }
 }
 function csvFile(name,rows){
@@ -28,7 +76,9 @@ function csvFile(name,rows){
  const a=document.createElement('a');a.href=url;a.download=name+'-'+todayCH()+'.csv';a.click();
  setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
-$('exportStock').onclick=()=>csvFile('stock',[['Produit','Configuration','ID','Service Tag','État','Présent','Prix CHF','Commande','Motif'],...inventory.flatMap(g=>g.units.map(u=>[g.p[0],g.v.name,u.id,u.serial,statusText[unitState(u)],unitState(u)==='gone'?'Non':'Oui',g.v.price.toFixed(2),u.ref?.ref,u.reason||u.exit]))]);
+$('exportStock').onclick=()=>exportUnits('stock',inventory);
+$('exportFiltered').onclick=()=>exportUnits('stock-filtre',filteredGroups);
+const exportUnits=(name,groups)=>csvFile(name,[['Produit','Configuration','ID','Service Tag','État','Présent','Prix CHF','Commande','Motif'],...groups.flatMap(g=>g.units.map(u=>[g.p[0],g.v.name,u.id,u.serial,statusText[unitState(u)],unitState(u)==='gone'?'Non':'Oui',g.v.price.toFixed(2),u.ref?.ref,u.reason||u.exit]))]);
 const selectedUnits=new Set();
 let visibleUnits=[],moving=[];
 function resetSelection(){selectedUnits.clear();visibleUnits=[]}
