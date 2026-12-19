@@ -735,6 +735,40 @@ a.catalog-row:hover{background:#f3faf2}
 }
 #closeProduct{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:44px}
 #productAdmin .co-heading button:before{content:none}
+.photo-title,.photo-buttons,.view-actions{display:flex;align-items:center;justify-content:space-between}
+.photo-title{margin-bottom:12px}
+.photo-title h2{margin:0}
+#photoCount{font-size:14px;color:var(--muted)}
+#photoPanel .photo-row{display:grid;grid-template-columns:clamp(76px,8vw,100px) minmax(0,1fr);gap:12px;cursor:grab;padding:10px 0}
+#photoPanel .photo-preview{display:grid;grid-area:auto;width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);padding:3px;cursor:zoom-in}
+.photo-preview>*{pointer-events:none}
+#photoPanel .photo-preview:hover{border-color:var(--green)}
+.photo-controls{min-width:0}
+#photoPanel .primary-photo{font-size:14px;color:var(--green);min-height:40px;display:inline-flex;align-items:center}
+#photoPanel strong.primary-photo:before{content:"";display:block;width:16px;height:16px;background:currentColor;mask:var(--tick) center/contain no-repeat;margin-right:5px}
+#photoPanel .photo-buttons button:not(:last-child){width:44px;justify-content:center;border-radius:10px}
+.photo-buttons svg{width:18px;height:18px}
+.photo-buttons button:first-child svg{transform:rotate(180deg)}
+.photo-buttons button:disabled{opacity:.3;cursor:default}
+.photo-buttons button:not(:disabled,:last-child):hover{background:var(--tint)}
+.photo-buttons button:last-child{margin-left:auto;padding:0 3px}
+.photo-buttons{justify-content:start}
+.photo-row.moving{opacity:.45}
+.photo-row.drop-before{box-shadow:inset 0 3px var(--green)}
+.photo-row.drop-after{box-shadow:inset 0 -3px var(--green)}
+#photoDrop{display:flex;flex-direction:column;gap:6px;text-align:center;margin-top:8px;padding:17px 8px}
+#photoDrop small{color:var(--muted);font-size:13px;font-weight:500}
+#photoDrop:is(:hover,.file-over){background:#f1faed}
+#photoDrop.file-over{border-style:solid}
+#photoPanel[aria-busy=true] .upload,#saveProduct:disabled{opacity:.55}
+#photoView{padding:0;border:0;border-radius:18px;width:min(90vw,820px);color:var(--ink);background:white}
+#photoView::backdrop{background:#102f2477}
+#largePhoto{height:min(70vh,780px);display:grid;place-items:center;padding:14px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#largePhoto>*{object-fit:contain;width:100%;height:100%}
+.view-actions{border-top:1px solid var(--line);padding:10px 18px;gap:10px;flex-wrap:wrap}
+.view-actions :is(a,button){display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--green);font-weight:700}
+#closePhoto{margin-left:auto}
+@media(max-width:400px){#photoPanel .photo-row{grid-template-columns:68px minmax(0,1fr);gap:8px}#photoPanel .photo-buttons button:last-child{font-size:13px}}
 </style>
 </head>
 <body>
@@ -892,10 +926,11 @@ a.catalog-row:hover{background:#f3faf2}
 <button class="basket-next" id="publishProduct"></button>
 <div class="life-actions"><button id="archiveProduct"></button><button id="deleteProduct">Supprimer</button></div>
 <p id="lifeHint" role="status"></p></section>
-<section class="co-panel"><h2>Photos</h2><div id="itemPhotos"></div>
-<label class="upload">+ Ajouter des photos<input id="uploadPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple form="productForm"></label>
-<p id="photoError" role="alert"></p></section>
+<section class="co-panel" id="photoPanel"><div class="photo-title"><h2>Photos</h2><span id="photoCount"></span></div><div id="itemPhotos"></div>
+<label class="upload" id="photoDrop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Ajouter des photos</span><small>Glissez vos fichiers ici ou cliquez</small><input id="uploadPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple form="productForm"></label>
+<p id="photoStatus" role="status"></p><p id="photoError" role="alert"></p></section>
 </aside></div></div>
+<dialog id="photoView" aria-label="Aperçu de la photo"><div id="largePhoto"></div><div class="view-actions"><a id="downloadOriginal">Télécharger l’original</a><button type="button" id="closePhoto">Fermer</button></div></dialog>
 <dialog id="variantDialog" aria-labelledby="dialogTitle"><form id="variantAction" class="co-panel" method="dialog">
 <h2 id="dialogTitle"></h2><p id="dialogNote"></p><div id="dialogFields" class="co-fields"></div><p role="alert" id="dialogError"></p>
 <div class="track-actions"><button id="abortAction" type="button">Annuler</button><button class="basket-save" id="applyAction">Confirmer</button></div></form></dialog>
@@ -1903,6 +1938,7 @@ function route(){
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
+ if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
  $('orders').hidden=productView||stockView||!!selected;
  $('tracking').hidden=!selected;
@@ -2407,7 +2443,7 @@ function nextVariantId(p){
 }
 function productPicture(p,img=catalog.get(p)?.images[0]){
  if(img==='original')return photo(p);
- if(img)return '<img class="local-photo" alt="" src="'+img+'">';
+ if(img)return '<img class="local-photo" alt="" src="'+img.thumbnail+'">';
  return '<svg class="stock-icon" aria-hidden="true"><use href="#'+categories[p[2]][1]+'"/></svg>';
 }
 function availableCount(p){
@@ -2483,25 +2519,6 @@ function updatePack(){
 }
 $('addPart').onclick=()=>{dirty=true;addPackRow();updatePack()};
 $('partRows').oninput=updatePack;
-function showPhotos(){
- const panel=$('itemPhotos');panel.replaceChildren();
- imageDraft.forEach((img,i)=>{
-  const row=makeText('div','','photo-row');
-  row.innerHTML='<div class="basket-image">'+productPicture(edited,img)+'</div>';
-  if(i===0)row.append(makeText('small','Principale'));
-  else row.append(actionButton('En premier',()=>{imageDraft.unshift(imageDraft.splice(i,1)[0]);dirty=true;showPhotos()}));
-  row.append(actionButton('Retirer',()=>{imageDraft.splice(i,1);dirty=true;showPhotos()}));panel.append(row);
- });
- refreshPhotos(panel,true);
-}
-$('uploadPhotos').onchange=e=>{
- const files=[...e.target.files];
- if(files.some(f=>!['image/png','image/webp','image/jpeg'].includes(f.type))){
-  $('photoError').textContent='Formats acceptés · JPEG, PNG et WebP';return;
- }
- $('photoError').textContent='';imageDraft.push(...files.map(f=>URL.createObjectURL(f)));
- dirty=true;showPhotos();e.target.value='';
-};
 function showKind(){
  const pack=$('productType').value==='6';
  $('packEditor').hidden=!pack;
@@ -2513,6 +2530,7 @@ function showKind(){
 }
 $('productType').onchange=showKind;
 function openProductAdmin(key){
+ releasePhotoDraft();
  edited=[...catalog.keys()].find(p=>p[6]===key)||null;
  const editing=key==='nouveau'||!!edited;
  $('catalogAdmin').hidden=editing;$('productEditor').hidden=!editing;
@@ -2547,6 +2565,7 @@ function openProductAdmin(key){
 $('productForm').oninput=()=>{dirty=true};
 $('productForm').onsubmit=e=>{
  e.preventDefault();
+ if(photoBusy)return;
  const fail=message=>{$('productError').textContent=message};
  const name=$('productName').value.trim(),type=Number($('productType').value),pack=type===6;
  if(!name)return fail('Indiquez un nom de produit.');
@@ -2572,7 +2591,9 @@ $('productForm').onsubmit=e=>{
   if(groups.length===1)groups[0].v.price=price;
   for(const g of groupsFor(p))g.name=name+(g.v.name==='Configuration standard'?'':' · '+g.v.name);
  }
+ const removed=(catalog.get(p)?.images||[]).filter(img=>!imageDraft.includes(img));
  catalog.set(p,{state,price,parts,grams,description:$('itemDescription').value.trim(),images:imageDraft.slice(),specs});
+ removed.forEach(releasePhoto);
  dirty=false;
  if(!edited){publicationFilter='all';$('findProduct').value='';location.hash='produits/'+p[6]}
  else{openProductAdmin(p[6]);$('lifeHint').textContent='Fiche enregistrée.'}
@@ -2587,6 +2608,7 @@ function renderPublication(){
  $('deleteProduct').hidden=m.state==='live';
 }
 function cleanEditor(){
+ if(photoBusy)return false;
  if(!dirty)return true;
  $('lifeHint').textContent='Enregistrez d’abord les modifications de la fiche.';
  $('lifeHint').scrollIntoView?.({block:'center'});return false;
@@ -2637,7 +2659,7 @@ $('deleteProduct').onclick=()=>{
  }
  actionDialog('Supprimer ce produit ?',edited[0]+' sera supprimé définitivement.','Supprimer',()=>{
   for(const g of groups)inventory.splice(inventory.indexOf(g),1);
-  productAxes.delete(edited);catalog.delete(edited);location.hash='produits';
+  productAxes.delete(edited);catalog.get(edited).images.forEach(releasePhoto);catalog.delete(edited);location.hash='produits';
  });
 };
 function editVariant(g){
@@ -2709,6 +2731,161 @@ for(const id of ['newGroup','newOption']){
  const open=$(id).onclick;
  $(id).onclick=()=>{if(cleanEditor())open()};
 }
+
+let photoEpoch=0,photoBusy=false,dragIndex=null;
+function releasePhoto(img){
+ if(!img||img==='original')return;
+ for(const url of new Set([img.source,img.display,img.thumbnail]))URL.revokeObjectURL(url);
+}
+function releasePhotoDraft(){
+ photoEpoch++;
+ for(const img of imageDraft)if(![...catalog.values()].some(item=>item.images.includes(img)))releasePhoto(img);
+ imageDraft=[];dragIndex=null;
+ setPhotoBusy(false);
+ if($('photoView').open)$('photoView').close();
+}
+function setPhotoBusy(busy,message=''){
+ photoBusy=busy;
+ $('saveProduct').disabled=$('uploadPhotos').disabled=busy;
+ $('photoPanel').setAttribute('aria-busy',String(busy));
+ $('photoStatus').textContent=message;
+}
+function framedWebP(image,limit){
+ const w=image.naturalWidth,h=image.naturalHeight;
+ const canvas=document.createElement('canvas');
+ const side=Math.min(limit,Math.ceil(Math.max(w,h)/.9));
+ canvas.width=canvas.height=side;
+ const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,side,side);
+ const scale=Math.min(1,side*.9/Math.max(w,h));
+ ctx.imageSmoothingQuality='high';
+ ctx.drawImage(image,(side-w*scale)/2,(side-h*scale)/2,w*scale,h*scale);
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
+  canvas.width=canvas.height=1;
+  if(blob?.type==='image/webp')resolve(blob);else reject(Error('WebP indisponible'));
+ },'image/webp',.9));
+}
+async function preparePhoto(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Format non pris en charge');
+ const source=URL.createObjectURL(file);
+ try{
+  const image=new Image();image.src=source;
+  await image.decode();
+  const display=await framedWebP(image,1600);
+  const thumbnail=Math.max(image.naturalHeight,image.naturalWidth)<=432?display:await framedWebP(image,480);
+  const fullURL=URL.createObjectURL(display);
+  return {file,source,display:fullURL,thumbnail:thumbnail===display?fullURL:URL.createObjectURL(thumbnail)};
+ }catch(err){URL.revokeObjectURL(source);throw err}
+}
+async function importPhotos(files){
+ if(!files.length||photoBusy)return;
+ const epoch=photoEpoch,failed=[];
+ $('photoError').textContent='';
+ for(const [i,file] of files.entries()){
+  setPhotoBusy(true,'Traitement de la photo '+(i+1)+' sur '+files.length+'…');
+  try{
+   const img=await preparePhoto(file);
+   if(epoch!==photoEpoch){releasePhoto(img);return}
+   imageDraft.push(img);dirty=true;
+  }catch(e){
+   if(epoch!==photoEpoch)return;
+   failed.push(file.name);
+  }
+ }
+ showPhotos();
+ setPhotoBusy(false);
+ if(failed.length)$('photoError').textContent='Import impossible · '+failed.join(', ')+'. Utilisez des images JPEG, PNG ou WebP lisibles.';
+}
+$('uploadPhotos').onchange=e=>{
+ const files=Array.from(e.target.files);e.target.value='';
+ return importPhotos(files);
+};
+function movePhoto(from,to){
+ if(from===to||from<0||to<0||to>=imageDraft.length)return;
+ imageDraft.splice(to,0,imageDraft.splice(from,1)[0]);dirty=true;showPhotos();
+ const moved=$('itemPhotos').children[to];
+ moved.querySelector('.photo-preview').focus({preventScroll:true});
+ $('photoStatus').textContent=to===0?'Photo principale mise à jour.':'Photo déplacée en position '+(to+1)+'.';
+}
+function previewPhoto(img){
+ const box=$('largePhoto');
+ if(img==='original'){
+  box.innerHTML=productPicture(edited,img);refreshPhotos(box,true);
+ }else{
+  const picture=new Image();picture.src=img.display;picture.alt=img.file.name;
+  box.replaceChildren(picture);
+  $('downloadOriginal').href=img.source;$('downloadOriginal').download=img.file.name;
+ }
+ $('downloadOriginal').hidden=img==='original';
+ $('photoView').showModal();
+}
+$('closePhoto').onclick=()=>$('photoView').close();
+$('photoView').onclose=()=>{$('largePhoto').replaceChildren();$('downloadOriginal').removeAttribute('href')};
+function clearPhotoDrag(){
+ dragIndex=null;$('photoDrop').classList.remove('file-over');
+ for(const row of $('itemPhotos').children)row.classList.remove('moving','drop-before','drop-after');
+}
+function showPhotos(){
+ const panel=$('itemPhotos');panel.replaceChildren();
+ $('photoCount').textContent=imageDraft.length||'';
+ imageDraft.forEach((img,i)=>{
+  const row=makeText('div','','photo-row');
+  row.draggable=true;
+  const preview=actionButton('',()=>previewPhoto(img));
+  preview.className='photo-preview basket-image';
+  preview.setAttribute('aria-label','Agrandir la photo '+(i+1));
+  preview.innerHTML=productPicture(edited,img);
+  for(const pic of preview.querySelectorAll('img'))pic.draggable=false;
+  const controls=makeText('div','','photo-controls');
+  const title=i===0?makeText('strong','Principale'):actionButton('En premier',()=>movePhoto(i,0));
+  title.className='primary-photo';
+  const actions=makeText('div','','photo-buttons');
+  for(const [delta,label] of [[-1,'Monter'],[1,'Descendre']]){
+   const b=actionButton('',()=>movePhoto(i,i+delta));
+   b.innerHTML='<svg aria-hidden="true"><use href="#chev"/></svg>';
+   b.disabled=i+delta<0||i+delta>=imageDraft.length;
+   b.title=label;b.setAttribute('aria-label',label+' la photo '+(i+1));
+   actions.append(b);
+  }
+  const remove=actionButton('Retirer',()=>{
+   imageDraft.splice(i,1);
+   if(![...catalog.values()].some(item=>item.images.includes(img)))releasePhoto(img);
+   dirty=true;showPhotos();$('photoStatus').textContent='Photo retirée.';
+  });
+  remove.setAttribute('aria-label','Retirer la photo '+(i+1));
+  actions.append(remove);controls.append(title,actions);row.append(preview,controls);
+  row.ondragstart=e=>{
+   dragIndex=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';row.classList.add('moving');
+  };
+  row.ondragover=e=>{
+   if(dragIndex===null||dragIndex===i)return;
+   e.preventDefault();e.dataTransfer.dropEffect='move';
+   row.classList.add(dragIndex<i?'drop-after':'drop-before');
+  };
+  row.ondragleave=e=>{if(!row.contains(e.relatedTarget))row.classList.remove('drop-before','drop-after')};
+  row.ondrop=e=>{
+   if(dragIndex===null)return;
+   e.preventDefault();const from=dragIndex;clearPhotoDrag();movePhoto(from,i);
+  };
+  row.ondragend=clearPhotoDrag;
+  panel.append(row);
+ });
+ refreshPhotos(panel,true);
+}
+const dropZone=$('photoDrop');
+dropZone.ondragover=e=>{
+ e.preventDefault();
+ if(dragIndex!==null||photoBusy)return;
+ e.dataTransfer.dropEffect='copy';dropZone.classList.add('file-over');
+};
+dropZone.ondragleave=e=>{if(!dropZone.contains(e.relatedTarget))dropZone.classList.remove('file-over')};
+dropZone.ondrop=e=>{
+ e.preventDefault();dropZone.classList.remove('file-over');
+ if(dragIndex===null)importPhotos(Array.from(e.dataTransfer.files));
+};
+for(const type of ['drop','dragover'])document.addEventListener(type,e=>{
+ if(!$('productEditor').hidden&&!$('productAdmin').hidden&&e.dataTransfer?.types.includes('Files'))e.preventDefault();
+});
 
 route();
 

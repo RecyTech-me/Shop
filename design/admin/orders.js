@@ -180,6 +180,7 @@ function route(){
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
+ if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
  $('orders').hidden=productView||stockView||!!selected;
  $('tracking').hidden=!selected;

@@ -22,7 +22,7 @@ patch('total:(cents-discount)/100+order.fee','total:(cents-discount)/100+record.
 const shopRoute=html.match(/function route\(\)\{[\s\S]*?\n\}/)
 if(!shopRoute)throw Error('Missing shop route')
 patch(shopRoute[0],'')
-patch('updateCart();route();',read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\nroute();')
+patch('updateCart();route();',read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\n'+read('photos.js')+'\nroute();')
 new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1])
 fs.writeFileSync(__dirname+'/orders-v1-standalone.html',html)
 fs.writeFileSync(__dirname+'/stock-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — Stock · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='stock'"))

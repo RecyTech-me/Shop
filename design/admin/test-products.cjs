@@ -60,9 +60,13 @@ async function run(){
  click('#addSpec');fill('#specRows input','Taille');fill('#specRows input:nth-child(2)','24 pouces')
  const upload=q('#uploadPhotos')
  w.URL.createObjectURL=file=>'blob:demo/'+file.name
+ w.URL.revokeObjectURL=()=>{}
+ w.HTMLImageElement.prototype.decode=async function(){w.lastImage=this.src}
+ w.HTMLCanvasElement.prototype.getContext=()=>({drawImage(){},fillRect(){}})
+ w.HTMLCanvasElement.prototype.toBlob=callback=>callback({name:w.lastImage.split('/').pop(),type:'image/webp'})
  Object.defineProperty(upload,'files',{value:[new w.File(['demo'],'a.png',{type:'image/png'}),new w.File(['demo'],'b.png',{type:'image/png'})]})
- upload.dispatchEvent(new w.Event('change',{bubbles:true}))
- click('#itemPhotos .photo-row:last-child button')
+ await upload.onchange({target:upload})
+ click('#itemPhotos .photo-row:last-child .primary-photo')
  assert.equal(q('#itemPhotos img').src,'blob:demo/b.png')
  click('#saveProduct');click('#publishProduct')
  assert.equal(q('#itemPhotos img').src,'blob:demo/b.png')

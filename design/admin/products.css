@@ -65,3 +65,37 @@ a.catalog-row:hover{background:#f3faf2}
 }
 #closeProduct{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:44px}
 #productAdmin .co-heading button:before{content:none}
+.photo-title,.photo-buttons,.view-actions{display:flex;align-items:center;justify-content:space-between}
+.photo-title{margin-bottom:12px}
+.photo-title h2{margin:0}
+#photoCount{font-size:14px;color:var(--muted)}
+#photoPanel .photo-row{display:grid;grid-template-columns:clamp(76px,8vw,100px) minmax(0,1fr);gap:12px;cursor:grab;padding:10px 0}
+#photoPanel .photo-preview{display:grid;grid-area:auto;width:100%;height:auto;aspect-ratio:1;border:1px solid var(--line);padding:3px;cursor:zoom-in}
+.photo-preview>*{pointer-events:none}
+#photoPanel .photo-preview:hover{border-color:var(--green)}
+.photo-controls{min-width:0}
+#photoPanel .primary-photo{font-size:14px;color:var(--green);min-height:40px;display:inline-flex;align-items:center}
+#photoPanel strong.primary-photo:before{content:"";display:block;width:16px;height:16px;background:currentColor;mask:var(--tick) center/contain no-repeat;margin-right:5px}
+#photoPanel .photo-buttons button:not(:last-child){width:44px;justify-content:center;border-radius:10px}
+.photo-buttons svg{width:18px;height:18px}
+.photo-buttons button:first-child svg{transform:rotate(180deg)}
+.photo-buttons button:disabled{opacity:.3;cursor:default}
+.photo-buttons button:not(:disabled,:last-child):hover{background:var(--tint)}
+.photo-buttons button:last-child{margin-left:auto;padding:0 3px}
+.photo-buttons{justify-content:start}
+.photo-row.moving{opacity:.45}
+.photo-row.drop-before{box-shadow:inset 0 3px var(--green)}
+.photo-row.drop-after{box-shadow:inset 0 -3px var(--green)}
+#photoDrop{display:flex;flex-direction:column;gap:6px;text-align:center;margin-top:8px;padding:17px 8px}
+#photoDrop small{color:var(--muted);font-size:13px;font-weight:500}
+#photoDrop:is(:hover,.file-over){background:#f1faed}
+#photoDrop.file-over{border-style:solid}
+#photoPanel[aria-busy=true] .upload,#saveProduct:disabled{opacity:.55}
+#photoView{padding:0;border:0;border-radius:18px;width:min(90vw,820px);color:var(--ink);background:white}
+#photoView::backdrop{background:#102f2477}
+#largePhoto{height:min(70vh,780px);display:grid;place-items:center;padding:14px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#largePhoto>*{object-fit:contain;width:100%;height:100%}
+.view-actions{border-top:1px solid var(--line);padding:10px 18px;gap:10px;flex-wrap:wrap}
+.view-actions :is(a,button){display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--green);font-weight:700}
+#closePhoto{margin-left:auto}
+@media(max-width:400px){#photoPanel .photo-row{grid-template-columns:68px minmax(0,1fr);gap:8px}#photoPanel .photo-buttons button:last-child{font-size:13px}}

@@ -35,3 +35,11 @@ Ouvrir products-v1-standalone.html. Les fiches, médias locaux, catégories, pri
 Une configuration en cours d’utilisation dans un pack doit être retirée de sa composition avant suppression ou archivage. Les exemplaires hors commande peuvent être transférés après vérification. Les commandes historiques conservent leurs prix et références. Les changements n’affectent pas les autres onglets ou le site en production.
 
 Exécuter `node test-products.cjs` pour les scénarios Produits. Les tests DOM simulent la boîte de dialogue et les URL locales des photos. Ils ne vérifient pas la mise en page ni le décodage des fichiers image.
+
+### Photos
+
+Importer des JPEG, PNG ou WebP par sélection ou dépôt. Déplacer les photos entre les lignes ou utiliser les flèches. La première est la principale. Le clic sur une miniature ouvre la prévisualisation et donne accès à l’original d’un fichier importé. Enregistrer la fiche pour conserver les changements dans l’onglet.
+
+Le navigateur produit un aperçu WebP carré de 1 600 px maximum et une miniature de 480 px maximum avec une marge blanche. Le contenu est centré sans agrandissement ni rognage. Le blanc remplit les zones transparentes et les marges, sans détourage des fonds opaques. Les fichiers d’origine restent en mémoire jusqu’au rechargement, à la fermeture ou à leur retrait confirmé.
+
+Avec Playwright et Chromium installés, lancer `node test-photos.cjs`. La variable facultative `CHROMIUM_PATH` permet de sélectionner un autre exécutable Chromium.
