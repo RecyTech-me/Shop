@@ -2,7 +2,7 @@
 <div id="inventory">
 <div class="orders-top">
 <h1 tabindex="-1" id="stockTitle">Stock</h1>
-<div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label><button class="basket-save" id="newProduct">Créer un produit</button></div>
+<div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label><button class="basket-save" id="newProduct">+ Créer un produit</button></div>
 </div>
 <form id="productForm" method="dialog" class="co-panel" hidden>
 <h2>Créer un produit</h2>
@@ -22,8 +22,7 @@
 </section></div>
 <div id="stockDetail" hidden>
 <a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
-<div class="orders-top"><h1 id="stockName" tabindex="-1"></h1><button id="newUnit" class="basket-save">Ajouter un exemplaire</button></div>
-<div class="option-title"><h2 id="optionsTitle">Options</h2><div class="group-tools"><button id="newOption">+ Ajouter une option</button><button id="newGroup">+ Ajouter un groupe</button></div></div>
+<div class="item-heading"><div id="stockHero" class="basket-image" aria-hidden="true"></div><div><span id="stockType"></span><h1 id="stockName" tabindex="-1"></h1></div></div>
 <form id="groupForm" class="co-panel" method="dialog" hidden>
 <h2 id="groupTitle">Nouveau groupe d’options</h2>
 <div class="co-fields">
@@ -49,19 +48,38 @@
 <p id="optionError" role="alert"></p>
 <div class="track-actions"><button type="button" id="closeOption">Annuler</button><button class="basket-save">Ajouter l’option</button></div>
 </form>
+<div class="inventory-layout">
+<aside class="variant-rail">
+<h2 id="optionsTitle">Configurations</h2>
 <div id="stockOptions" role="group" aria-label="Configuration sélectionnée"></div>
-<p id="stockSummary"></p>
+<div class="group-tools"><button id="newOption">+ Ajouter une option</button><button id="newGroup">+ Ajouter un groupe</button></div>
+</aside>
+<section class="unit-panel">
+<div class="unit-tools"><h2 id="unitHeading">Exemplaires</h2><button id="newUnit" class="basket-save">Ajouter au stock</button></div>
 <form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
 <h2 id="unitTitle"></h2>
-<div class="co-fields">
-<label id="serialLabel">Service Tag ou numéro de série<input id="serialInput" maxlength="60" required></label>
-<label id="missingLabel" class="co-check"><input type="checkbox" id="missingSerial">Aucun numéro disponible</label>
-<label id="quantityLabel" hidden>Quantité à ajouter<input type="number" id="stockQty" min="1" max="999" value="1" required disabled></label>
+<p id="lotContext"></p>
+<div class="quantity-row">
+<label id="quantityLabel" for="stockQty">Quantité à ajouter</label>
+<div class="stepper"><button type="button" id="lessUnits" aria-label="Diminuer la quantité">−</button>
+<input type="number" id="stockQty" min="1" max="999" value="1" required inputmode="numeric">
+<button type="button" id="moreUnits" aria-label="Augmenter la quantité">+</button></div>
+</div>
+<div id="identifiers">
+<div class="serial-heading"><label for="serialInput" id="serialLabel">Service Tags ou numéros de série</label><span id="lotCount"></span></div>
+<textarea id="serialInput" rows="3" spellcheck="false" placeholder="Un numéro par ligne" aria-describedby="lotHint"></textarea>
+<p id="lotHint">Vous pouvez coller toute une colonne depuis un tableur.</p>
+<label id="missingLabel" class="co-check"><input type="checkbox" id="missingSerial"><span id="missingText">Aucun numéro disponible</span></label>
 </div>
 <p id="unitError" role="alert"></p>
-<div class="track-actions"><button id="closeUnit" type="button">Annuler</button><button class="basket-save">Enregistrer</button></div>
+<div class="track-actions"><button id="closeUnit" type="button">Annuler</button><button class="basket-save" id="saveUnits">Enregistrer</button></div>
 </form>
 <p role="status" id="stockNotice"></p>
+<div id="stockSummary" role="group" aria-label="Filtrer les exemplaires"></div>
+<p id="holdHelp" hidden>Ces appareils restent dans l’inventaire et ne sont pas disponibles à la vente.</p>
 <div id="units" class="orders-table"></div>
+<button id="moreRows" hidden>Afficher la suite</button>
+</section>
+</div>
 </div>
 </main>

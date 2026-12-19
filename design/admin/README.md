@@ -21,3 +21,9 @@ L’attribution se fait en mémoire pour les commandes de démonstration. La sor
 Créer un produit avec son prix de base, puis ajouter les options depuis sa fiche. À la première option, nommer la configuration de base pour conserver ses exemplaires et son prix. Chaque option supplémentaire démarre sans exemplaire. « Ajouter un groupe » combine chaque valeur avec les configurations existantes. La première valeur reprend leurs exemplaires, leurs identifiants et leurs prix. Vérifier ce choix dans l’aperçu avant de confirmer. Les autres combinaisons sont facultatives, ont un prix individuel et démarrent à zéro exemplaire. « Ajouter une option » permet ensuite d’étendre un groupe. La maquette ne publie rien dans le catalogue.
 
 Tester avec `node test-stock.cjs` et `node test-orders.cjs` après la génération.
+
+### Entrée par lot
+
+Dans la fiche produit, sélectionner une configuration puis « Ajouter au stock ». La maquette accepte 1 à 999 exemplaires par saisie. Coller les numéros par ligne ou depuis un tableur. La quantité augmente si davantage de numéros sont collés. Pour les appareils restants sans numéro constructeur, confirmer la génération des identifiants internes. Un doublon bloque toute la saisie avant la création des exemplaires. Les périphériques restent gérés par quantité.
+
+« À vérifier » est un état manuel qui exclut un appareil des disponibilités. Seuls les appareils libres peuvent être mis de côté. « Remettre en stock » permet de les rendre à nouveau disponibles.

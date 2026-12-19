@@ -115,7 +115,10 @@ function drawAssigned(o){
   box.append(a);
  }
 }
+let unitFilter='all',rowLimit=20;
+function resetUnitView(){unitFilter='all';rowLimit=20}
 function openStock(path){
+ resetUnitView();
  $('groupForm').hidden=true;
  const [key,unitId]=path.split('/');
  const groups=inventory.filter(g=>g.p[6]===key);
@@ -131,25 +134,51 @@ function openStock(path){
 }
 function drawUnits(message='',highlight){
  const g=currentStock,n=countsFor(g),list=$('units');
+ $('stockSummary').hidden=$('units').hidden=$('newUnit').hidden=false;
  $('stockName').textContent=g.p[0];
+ $('stockType').textContent=g.p[1];
+ if($('stockHero').dataset.key!==g.p[6]){
+  $('stockHero').dataset.key=g.p[6];
+  $('stockHero').innerHTML=frames[g.p[6]]?photo(g.p):'<svg class="stock-icon"><use href="#'+categories[g.p[2]][1]+'"/></svg>';
+  refreshPhotos($('stockHero'),true);
+ }
+ $('unitHeading').textContent=g.v.name;
+ $('unitForm').hidden=true;
  drawOptions(g);
- $('stockSummary').textContent=Object.entries(stockLabels).map(([k,label])=>label+' '+n[k]).join(' · ');
+ const summary=$('stockSummary');summary.replaceChildren();
+ const tabs={all:'Tous',...stockLabels,gone:'Sortis'};
+ if(g.bulk)delete tabs.hold
+ for(const [key,label] of Object.entries(tabs)){
+  const button=makeText('button',label+' ');
+  button.dataset.status=key;
+  button.append(makeText('span',key==='all'?g.units.length:n[key]));
+  button.setAttribute('aria-pressed',String(unitFilter===key));
+  button.onclick=()=>{
+   unitFilter=key;rowLimit=20;drawUnits();
+   summary.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
+  summary.append(button);
+ }
+ $('holdHelp').hidden=unitFilter!=='hold';
  $('stockNotice').textContent=message;
- $('newUnit').textContent=g.bulk?'Ajouter une quantité':'Ajouter un exemplaire';
+ $('newUnit').textContent='+ Ajouter au stock';
  list.replaceChildren();
  const query=normalizeSearch($('stockQuery').value);
- const match=u=>highlight?u.id===highlight:query&&unitMatches(u,query);
+ const match=u=>highlight instanceof Set?highlight.has(u.id):highlight?u.id===highlight:query&&unitMatches(u,query);
  const rank=u=>match(u)?-1:({reserved:1,hold:0,free:2,gone:3})[unitState(u)];
- if(!g.units.length&&!g.bulk)list.append(makeText('p','Aucun exemplaire pour cette configuration.','stock-placeholder'));
- if(g.bulk){
+ if(g.bulk&&['all','free'].includes(unitFilter)){
   const row=makeText('div','','unit');
   row.append(makeText('b','Stock disponible'),makeText('strong',n.free,'free'));
   const adjust=makeText('button','Ajuster la quantité');
   adjust.onclick=()=>openUnitForm(true);row.append(adjust);list.append(row);
  }
- for(const u of [...g.units].sort((a,b)=>rank(a)-rank(b))){
+ const visible=g.units.filter(u=>!(g.bulk&&unitState(u)==='free')&&(unitFilter==='all'||unitFilter===unitState(u))).sort((a,b)=>rank(a)-rank(b));
+ $('moreRows').hidden=visible.length<=rowLimit;
+ $('moreRows').onclick=()=>{rowLimit+=20;drawUnits(message,highlight)};
+ if(!visible.length&&!list.children.length)list.append(makeText('p',unitFilter==='all'?'Aucun exemplaire pour cette configuration.':'Aucun exemplaire dans cet état.','stock-placeholder'));
+ for(const u of visible.slice(0,rowLimit)){
   const state=unitState(u);
-  if(g.bulk&&state==='free')continue;
+
   const row=makeText('div','','unit');
   const name=makeText('b',g.bulk?g.name:u.serial||u.id);
   if(!g.bulk)name.append(makeText('small',u.serial?'N° de série · '+u.id:'Identifiant interne'));
@@ -157,11 +186,11 @@ function drawUnits(message='',highlight){
   if(state==='reserved'||state==='gone'){
    const a=makeText('a',u.ref.ref+' →');a.href='#dossier/'+u.ref.ref;row.append(a);
   }else{
-   const button=makeText('button',u.hold?'Remettre en stock':'Mettre de côté');
+   const button=makeText('button',u.hold?'Remettre en stock':'Marquer à vérifier');
    button.onclick=()=>{
     if(u.ref&&!u.ref.cancelled)return;
     u.hold=!u.hold;
-    drawUnits((u.serial||u.id)+' · '+statusText[unitState(u)],u.id);
+    resetUnitView();drawUnits((u.serial||u.id)+' · '+statusText[unitState(u)],u.id);
     list.querySelector('button')?.focus();
    };
    row.append(button);
@@ -171,50 +200,84 @@ function drawUnits(message='',highlight){
  }
 }
 let adjustQuantity=false;
+const serialsFromField=()=>$('serialInput').value.split(/[\r\n,;\t]+/).map(s=>s.trim().toUpperCase()).filter(Boolean);
+function updateBatch(){
+ const qty=$('stockQty').valueAsNumber;
+ const entered=serialsFromField().length;
+ const valid=$('stockQty').validity.valid;
+ const missing=valid?Math.max(0,qty-entered):0;
+ $('lessUnits').disabled=valid&&qty<=Number($('stockQty').min);
+ $('moreUnits').disabled=valid&&qty>=Number($('stockQty').max);
+ $('lotCount').textContent=entered+' / '+(valid?qty:'—');
+ $('missingLabel').hidden=!missing;
+ if(!missing)$('missingSerial').checked=false;
+ $('missingText').textContent=missing===1?'Numéro indisponible pour un appareil · générer un identifiant interne':'Numéros indisponibles pour '+missing+' appareils · générer leurs identifiants internes';
+ $('saveUnits').textContent=adjustQuantity||!valid?'Enregistrer':'Ajouter '+qty+' exemplaire'+(qty===1?'':'s');
+ $('unitError').textContent='';
+}
 function openUnitForm(adjust=false){
- $('groupForm').hidden=true;
- $('optionForm').hidden=true;
+ $('groupForm').hidden=$('optionForm').hidden=true;
  const g=currentStock;
  adjustQuantity=adjust;
  $('unitForm').reset();
  $('unitForm').hidden=false;
- $('stockNotice').textContent=$('unitError').textContent='';
- $('unitTitle').textContent=adjust?'Ajuster le stock disponible':$('newUnit').textContent;
- $('quantityLabel').firstChild.nodeValue=adjust?'Nouvelle quantité disponible':'Quantité à ajouter';
+ $('stockSummary').hidden=$('units').hidden=$('holdHelp').hidden=$('moreRows').hidden=true;
+ $('newUnit').hidden=true;
+ $('stockNotice').textContent='';
+ $('unitTitle').textContent=adjust?'Ajuster le stock disponible':'Ajouter au stock';
+ $('lotContext').textContent=g.p[0]+' · '+g.v.name;
+ $('quantityLabel').textContent=adjust?'Nouvelle quantité disponible':'Quantité à ajouter';
  $('stockQty').min=adjust?0:1;
+ $('stockQty').max=adjust?Math.max(999,countsFor(g).free):999;
  $('stockQty').value=adjust?countsFor(g).free:1;
- $('stockQty').disabled=$('quantityLabel').hidden=!g.bulk;
- $('serialLabel').hidden=$('missingLabel').hidden=$('serialInput').disabled=g.bulk;
- $(g.bulk?'stockQty':'serialInput').focus();
+ $('identifiers').hidden=g.bulk;
+ updateBatch();
+ $('stockQty').focus();$('stockQty').select();
+ $('unitForm').scrollIntoView?.({block:'nearest'});
 }
 $('newUnit').onclick=()=>openUnitForm();
-$('missingSerial').onchange=()=>{
- $('serialInput').disabled=$('missingSerial').checked;
- $('unitError').textContent='';
+$('stockQty').oninput=$('stockQty').onchange=()=>{
+ $('missingSerial').checked=false;
+ updateBatch();
 };
-$('closeUnit').onclick=()=>{$('unitForm').hidden=true;$('newUnit').focus()};
+$('lessUnits').onclick=()=>{$('stockQty').stepDown();$('stockQty').oninput()};
+$('moreUnits').onclick=()=>{$('stockQty').stepUp();$('stockQty').oninput()};
+$('serialInput').oninput=$('serialInput').onchange=()=>{
+ const count=serialsFromField().length;
+ if(count>Number($('stockQty').value)&&count<=999)$('stockQty').value=count;
+ $('missingSerial').checked=false;
+ updateBatch();
+};
+$('missingSerial').onchange=updateBatch;
+$('closeUnit').onclick=()=>{drawUnits();$('newUnit').focus()};
 $('unitForm').onsubmit=e=>{
  e.preventDefault();
- if(!currentStock||$('unitForm').hidden)return;
- const g=currentStock;
- let added;
+ if(!currentStock||$('unitForm').hidden||!$('stockQty').checkValidity())return;
+ const g=currentStock,qty=Number($('stockQty').value);
+ const fail=message=>{$('unitError').textContent=message};
+ const added=[];
  if(g.bulk){
-  const delta=Number($('stockQty').value)-(adjustQuantity?countsFor(g).free:0);
+  const delta=qty-(adjustQuantity?countsFor(g).free:0);
   for(let i=0;i<delta;i++)addUnit(g);
   for(let i=0;i< -delta;i++)g.units.splice(g.units.findIndex(u=>unitState(u)==='free'),1);
  }else{
-  const serial=$('missingSerial').checked?'':$('serialInput').value.trim().toUpperCase();
-  if(!serial&&!$('missingSerial').checked){$('unitError').textContent='Indiquez le numéro ou cochez la case si aucun numéro n’est disponible.';return}
-  if(serial&&(/^REC-\d+$/.test(serial)||inventory.some(group=>group.units.some(u=>u.serial===serial)))){
-   $('unitError').textContent='Numéro déjà utilisé ou réservé aux identifiants internes.';return;
+  const serials=serialsFromField();
+  if(serials.length>qty)return fail('Plus de numéros que d’appareils. Vérifiez la quantité.');
+  const used=new Set(inventory.flatMap(group=>group.units.map(u=>u.serial)));
+  for(const serial of serials){
+   if(serial.length>60)return fail('Un numéro dépasse 60 caractères.');
+   if(/^REC-\d+$/.test(serial)||used.has(serial))return fail('Numéro déjà utilisé ou réservé aux identifiants internes · '+serial);
+   used.add(serial);
   }
-  added=addUnit(g,serial);
+  if(serials.length<qty&&!$('missingSerial').checked)return fail('Complétez les numéros ou confirmez que les numéros manquants sont indisponibles.');
+  for(let i=0;i<qty;i++)added.push(addUnit(g,serials[i]));
  }
  $('unitForm').hidden=true;
- drawUnits(added?'Exemplaire ajouté · '+(added.serial||added.id):'Quantité mise à jour.',added?.id);
- $('newUnit').focus();
+ const single=added[0];
+ resetUnitView();
+ drawUnits(g.bulk?'Quantité mise à jour.':qty===1?'Exemplaire ajouté · '+(single.serial||single.id):qty+' exemplaires ajoutés.',new Set(added.map(u=>u.id)));
+ $('newUnit').focus({preventScroll:true});
 };
-
 let productSequence=0;
 const productTypes=['Ordinateur portable','Ordinateur fixe','Écran','Périphérique','Vidéoprojecteur'];
 productTypes.forEach((name,i)=>$('productType').add(new Option(name,i+1)));
@@ -242,8 +305,8 @@ $('productForm').onsubmit=e=>{
 };
 function drawOptions(group){
  $('groupForm').hidden=true;
- const axes=productAxes.get(group.p);
- $('optionsTitle').textContent=axes?axes.join(' · '):'Options';
+
+ $('optionsTitle').textContent='Configurations';
  const panel=$('stockOptions');
  panel.replaceChildren();
  for(const g of groupsFor(group.p)){
@@ -251,17 +314,20 @@ function drawOptions(group){
   const button=makeText('button','');
   button.dataset.variant=g.v.id;
   button.setAttribute('aria-pressed',String(group===g));
-  button.append(makeText('b',g.v.name),makeText('small',format(g.v.price)+' · '+n.free+' disponible'+(n.free===1?'':'s')));
+  button.append(makeText('b',g.v.name),makeText('small',format(g.v.price)),makeText('span',n.free+' dispo.'));
   button.onclick=()=>{
-   currentStock=g;
+   resetUnitView();currentStock=g;
    $('unitForm').hidden=$('optionForm').hidden=true;
    drawUnits();
    panel.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
   };
   panel.append(button);
  }
+ const selected=panel.querySelector('[aria-pressed=true]');
+ if(selected){panel.scrollLeft=selected.offsetLeft-panel.firstElementChild.offsetLeft;panel.scrollTop=selected.offsetTop-panel.firstElementChild.offsetTop}
 }
 $('newOption').onclick=()=>{
+ if(!$('unitForm').hidden)drawUnits();
  if(productAxes.has(currentStock.p)){openGroup(true);return}
  $('groupForm').hidden=true;
  $('unitForm').hidden=true;
@@ -288,7 +354,7 @@ $('optionForm').onsubmit=e=>{
  }
  const v={id:'opt'+(groups.length+1),name,price:Number($('optionPrice').value),stock:0};
  currentStock={p,v,bulk:currentStock.bulk,key:p[6]+'-'+v.id,units:[],name:p[0]+' · '+name};
- inventory.push(currentStock);
+ inventory.push(currentStock);resetUnitView();
  $('optionForm').hidden=true;
  drawUnits('Option ajoutée · '+name);
  $('newUnit').focus({preventScroll:true});
@@ -320,6 +386,7 @@ function addValue(value=''){
  return input;
 }
 function openGroup(extend){
+ if(!$('unitForm').hidden)drawUnits();
  extending=extend;
  $('unitForm').hidden=$('optionForm').hidden=true;
  $('groupForm').hidden=false;
