@@ -1,4 +1,4 @@
-.stock-bar,.audit-tools,#warehouseStats,#selectionBar,.scan-tools,.audit-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px}
+.stock-bar,.stock-actions,#warehouseStats,#selectionBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px}
 .stock-bar{margin-top:22px}
 #warehouseStats{color:var(--muted);font-size:14px}
 #warehouseStats b{color:var(--ink);white-space:nowrap}
@@ -6,7 +6,7 @@
 .stock-filters #stockFilters{margin:0;max-width:100%}
 .stock-filters select,.warehouse-dialog :is(select,input),#quantityReason{border:1px solid #adbaae;border-radius:11px;padding:0 12px;color:var(--ink);font-size:16px;min-height:46px;background:white;min-width:0;max-width:100%}
 .stock-filters select{font-size:14px}
-.audit-tools button:not(.basket-save),#selectionBar button,.warehouse-dialog button:not(.basket-save){color:var(--green);min-height:44px;font-size:14px;font-weight:700}
+.stock-actions button:not(.basket-save),#selectionBar button,.warehouse-dialog button:not(.basket-save){color:var(--green);min-height:44px;font-size:14px;font-weight:700}
 #selectionBar{margin:6px 0;font-size:14px}
 #selectionBar label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
 .co-check input:indeterminate{background:var(--green);border-color:var(--green)}
@@ -26,15 +26,8 @@
 #historyRows article{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #historyRows article p{margin:4px 0}
 #historyRows small{color:var(--muted)}
-#historyRows,#auditRows{max-height:49vh;overflow:auto;margin-top:12px}
-#auditSummary{font-weight:700;margin-top:14px}
-.audit-line{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
-.audit-line input{width:110px}
-.audit-line small{width:82px}
-.audit-line span,.scan-tools input{flex:1;min-width:145px}
-#auditRows summary{cursor:pointer;color:var(--green);padding:12px 0;font-weight:700}
-#cameraView{display:block;width:100%;height:180px;object-fit:cover;margin-top:12px;border-radius:12px}
-@media(max-width:640px){.audit-tools{width:100%;gap:6px}.audit-tools .basket-save{width:100%}.stock-filters select{width:100%}.audit-line span,.scan-tools input{flex-basis:100%}.audit-line{gap:6px}#warehouseStats{justify-content:start}.warehouse-dialog .co-heading h2{font-size:21px}.warehouse-dialog .co-panel{padding:16px}}
+#historyRows{max-height:49vh;overflow:auto;margin-top:12px}
+@media(max-width:640px){.stock-actions{width:100%;gap:6px}.stock-filters select{width:100%}#warehouseStats{justify-content:start}.warehouse-dialog .co-heading h2{font-size:21px}.warehouse-dialog .co-panel{padding:16px}}
 #stockPage h1[tabindex="-1"]:focus{outline:none}
 
 #stockNotice:not(:empty){background:var(--tint);padding:12px 16px;border-radius:12px;scroll-margin:24px}

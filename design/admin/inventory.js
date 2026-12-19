@@ -149,106 +149,6 @@ function expireReservations(){
  }
 }
 setInterval(expireReservations,15000);
-const seenCodes=new Set(),tallies=new Map();
-let cameraStream=null,scanSession=0;
-function auditData(){
- const expected=[],bulk=[],found=new Set(),missing=[],unexpected=[];
- for(const g of inventory){
-  const present=g.units.filter(u=>unitState(u)!=='gone');
-  if(g.bulk){bulk.push({g,expected:present.length,actual:tallies.get(g.key)});continue}
-  for(const u of present){
-   expected.push(u);
-   const keys=[u.id,u.serial].filter(Boolean);
-   if(keys.some(key=>seenCodes.has(key)))keys.forEach(key=>found.add(key));
-   else missing.push([g.name,u.serial||u.id]);
-  }
- }
- for(const code of seenCodes)if(!found.has(code))unexpected.push(code);
- return {expected,missing,unexpected,bulk};
-}
-function drawAudit(){
- const {expected,missing,unexpected,bulk}=auditData();
- $('auditSummary').textContent=(expected.length-missing.length)+' / '+expected.length+' appareils pointés · '+unexpected.length+' inattendus';
- const rows=$('auditRows');rows.replaceChildren();
- const group=(title,items,open)=>{
-  const section=document.createElement('details');section.open=open;
-  section.append(makeText('summary',title+' ('+items.length+')'));
-  for(const [label,value] of items){
-   const line=makeText('div','','audit-line');line.append(makeText('span',label),makeText('b',value));section.append(line);
-  }
-  rows.append(section);
- };
- if(unexpected.length)group('Inattendus',unexpected.map(code=>['Hors inventaire',code]),true);
- group('À retrouver',missing,false);
- rows.append(makeText('h3','Périphériques à compter'));
- for(const {g,expected,actual} of bulk){
-  const label=makeText('label','','audit-line');
-  const input=field('Comptés',actual??'','number');input.min=0;input.step=1;input.removeAttribute('max');input.required=false;
-  input.setAttribute('aria-label',g.name+' comptés');
-  const result=makeText('small','');
-  input.oninput=()=>{
-   if(input.value===''||!input.validity.valid)tallies.delete(g.key);else tallies.set(g.key,input.valueAsNumber);
-   const delta=tallies.get(g.key)-expected;
-   result.textContent=Number.isNaN(delta)?'À compter':delta===0?'Conforme':'Écart '+(delta>0?'+':'')+delta;
-  };
-  input.oninput();label.append(makeText('span',g.name+' · '+expected+' attendus'),input,result);rows.append(label);
- }
-}
-function registerScan(value){
- const code=value.toUpperCase().trim();
- if(!code)return;
- const unit=inventory.filter(g=>!g.bulk).flatMap(g=>g.units).find(u=>u.id===code||u.serial===code);
- const duplicate=seenCodes.has(code)||unit&&(seenCodes.has(unit.id)||seenCodes.has(unit.serial));
- seenCodes.add(code);
- if(unit&&unitState(unit)!=='gone')seenCodes.add(unit.id);
- $('scanStatus').textContent=code+' · '+(duplicate?'Déjà pointé':!unit||unitState(unit)==='gone'?'Inattendu':'Pointé');
- drawAudit();
-}
-$('scanForm').onsubmit=e=>{e.preventDefault();registerScan($('scanValue').value);$('scanValue').value='';$('scanValue').focus()};
-$('resetAudit').onclick=()=>{
- if(!window.confirm('Effacer les pointages et recommencer cet inventaire ?'))return;
- seenCodes.clear();tallies.clear();$('scanStatus').textContent='';drawAudit();
-};
-$('auditExport').onclick=()=>{
- const {missing,unexpected,bulk}=auditData();
- csvFile('ecarts',[['Statut','Produit','Identifiant','Attendu','Compté'],...missing.map(([p,id])=>['À retrouver',p,id,1,0]),...unexpected.map(id=>['Inattendu','',id,0,1]),...bulk.filter(b=>b.expected!==b.actual).map(b=>[b.actual===undefined?'À compter':'Écart',b.g.name,'',b.expected,b.actual])]);
-};
-function stopScanner(){
- scanSession++;
- cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;
- for(const video of [$('cameraView'),$('saleVideo')]){video.srcObject=null;video.hidden=true}
- $('saleCamera').querySelector('span').textContent='Scanner';
- $('saleCamera').setAttribute('aria-pressed','false');
- $('cameraButton').textContent='Caméra';
-}
-$('cameraButton').onclick=()=>startScanner(false);
-async function startScanner(sale){
- const status=$(sale?'saleStatus':'scanStatus'),button=$(sale?'saleCamera':'cameraButton');
- if(cameraStream){stopScanner();return}
- if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia){
-  status.textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
- }
- const token=++scanSession;
- try{
-  const detector=new BarcodeDetector();
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  if(token!==scanSession){stream.getTracks().forEach(t=>t.stop());return}
-  cameraStream=stream;
-  const video=$(sale?'saleVideo':'cameraView');video.hidden=false;video.srcObject=stream;
-  if(sale){button.querySelector('span').textContent='Arrêter';button.setAttribute('aria-pressed','true')}else button.textContent='Arrêter';
-  await video.play();
-  let last='';
-  while(token===scanSession){
-   const [result]=await detector.detect(video);
-   if(token!==scanSession)break;
-   if(result&&last!==result.rawValue){if(sale){saleScan(result.rawValue);return}registerScan(result.rawValue)}
-   last=result?.rawValue||'';
-   await new Promise(r=>setTimeout(r,350));
-  }
- }catch{
-  if(token===scanSession){stopScanner();status.textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
- }
-};
 function drawHistory(){
  const query=normalizeSearch($('historyQuery').value);
  const box=$('historyRows');box.replaceChildren();
@@ -260,16 +160,9 @@ function drawHistory(){
  if(!box.children.length)box.append(makeText('p','Aucun mouvement trouvé.'));
 }
 $('historyQuery').oninput=drawHistory;
-function openWarehouse(history){
- $('warehouseTitle').textContent=history?'Historique des mouvements':'Inventaire physique';
- $('auditArea').hidden=history;$('historyArea').hidden=!history;
- if(history){$('historyQuery').value='';drawHistory()}else drawAudit();
+$('historyBtn').onclick=()=>{
+ $('historyQuery').value='';drawHistory();
  $('stockDialog').showModal();
- $(history?'historyQuery':'scanValue').focus();
-}
-$('auditBtn').onclick=()=>openWarehouse(false);
-$('historyBtn').onclick=()=>openWarehouse(true);
+ $('historyQuery').focus();
+};
 $('closeWarehouse').onclick=()=>$('stockDialog').close();
-$('stockDialog').onclose=stopScanner;
-window.addEventListener('pagehide',stopScanner);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScanner()});

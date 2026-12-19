@@ -810,7 +810,7 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 .product-link:focus-visible:after{outline:2px solid var(--green);outline-offset:-3px}
 #catalogRows a.available{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;justify-self:center;color:var(--green);text-decoration:underline;text-underline-offset:4px}
 @media(max-width:720px){.catalog-row .product-link{grid-column:1/-1}#catalogRows a.available{justify-self:end;gap:4px}}
-.stock-bar,.audit-tools,#warehouseStats,#selectionBar,.scan-tools,.audit-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px}
+.stock-bar,.stock-actions,#warehouseStats,#selectionBar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px}
 .stock-bar{margin-top:22px}
 #warehouseStats{color:var(--muted);font-size:14px}
 #warehouseStats b{color:var(--ink);white-space:nowrap}
@@ -818,7 +818,7 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 .stock-filters #stockFilters{margin:0;max-width:100%}
 .stock-filters select,.warehouse-dialog :is(select,input),#quantityReason{border:1px solid #adbaae;border-radius:11px;padding:0 12px;color:var(--ink);font-size:16px;min-height:46px;background:white;min-width:0;max-width:100%}
 .stock-filters select{font-size:14px}
-.audit-tools button:not(.basket-save),#selectionBar button,.warehouse-dialog button:not(.basket-save){color:var(--green);min-height:44px;font-size:14px;font-weight:700}
+.stock-actions button:not(.basket-save),#selectionBar button,.warehouse-dialog button:not(.basket-save){color:var(--green);min-height:44px;font-size:14px;font-weight:700}
 #selectionBar{margin:6px 0;font-size:14px}
 #selectionBar label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
 .co-check input:indeterminate{background:var(--green);border-color:var(--green)}
@@ -838,15 +838,8 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 #historyRows article{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #historyRows article p{margin:4px 0}
 #historyRows small{color:var(--muted)}
-#historyRows,#auditRows{max-height:49vh;overflow:auto;margin-top:12px}
-#auditSummary{font-weight:700;margin-top:14px}
-.audit-line{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
-.audit-line input{width:110px}
-.audit-line small{width:82px}
-.audit-line span,.scan-tools input{flex:1;min-width:145px}
-#auditRows summary{cursor:pointer;color:var(--green);padding:12px 0;font-weight:700}
-#cameraView{display:block;width:100%;height:180px;object-fit:cover;margin-top:12px;border-radius:12px}
-@media(max-width:640px){.audit-tools{width:100%;gap:6px}.audit-tools .basket-save{width:100%}.stock-filters select{width:100%}.audit-line span,.scan-tools input{flex-basis:100%}.audit-line{gap:6px}#warehouseStats{justify-content:start}.warehouse-dialog .co-heading h2{font-size:21px}.warehouse-dialog .co-panel{padding:16px}}
+#historyRows{max-height:49vh;overflow:auto;margin-top:12px}
+@media(max-width:640px){.stock-actions{width:100%;gap:6px}.stock-filters select{width:100%}#warehouseStats{justify-content:start}.warehouse-dialog .co-heading h2{font-size:21px}.warehouse-dialog .co-panel{padding:16px}}
 #stockPage h1[tabindex="-1"]:focus{outline:none}
 
 #stockNotice:not(:empty){background:var(--tint);padding:12px 16px;border-radius:12px;scroll-margin:24px}
@@ -1033,7 +1026,7 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <h1 tabindex="-1" id="stockTitle">Stock</h1>
 <div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label></div>
 </div>
-<div class="stock-bar"><div id="warehouseStats"></div><div class="audit-tools"><button id="historyBtn">Historique</button><button id="exportStock">Exporter CSV</button><button class="basket-save" id="auditBtn">Inventaire physique</button></div></div>
+<div class="stock-bar"><div id="warehouseStats"></div><div class="stock-actions"><button id="historyBtn">Historique</button><button id="exportStock">Exporter CSV</button></div></div>
 <div class="stock-bar stock-filters"><div id="stockFilters" role="group" aria-label="Filtrer les produits"></div><select id="warehouseCategory" aria-label="Catégorie"><option value="">Toutes les catégories</option></select></div>
 <section class="orders-table" aria-label="Stock par produit">
 <div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>Indisponibles</span><span></span></div>
@@ -1088,17 +1081,9 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <label>Précision facultative<input id="moveNotes" maxlength="160"></label>
 <p id="moveError" role="alert"></p>
 <div class="track-actions"><button type="button" id="abortMove">Annuler</button><button class="basket-save" id="saveMove">Confirmer</button></div></form></dialog>
-<dialog id="stockDialog" class="warehouse-dialog"><div class="co-panel">
-<div class="co-heading"><h2 id="warehouseTitle"></h2><button id="closeWarehouse">Fermer</button></div>
-<section id="auditArea">
-<form id="scanForm" class="scan-tools"><input id="scanValue" placeholder="Service Tag ou identifiant interne" aria-label="Identifiant à contrôler" autocomplete="off" required><button class="basket-save">Pointer</button><button type="button" id="cameraButton">Caméra</button></form>
-<video id="cameraView" autoplay muted playsinline hidden></video>
-<p id="scanStatus" role="status"></p>
-<div id="auditSummary"></div>
-<div id="auditRows"></div>
-<div class="track-actions"><button id="resetAudit">Recommencer</button><button id="auditExport" class="basket-save">Exporter les écarts</button></div>
-</section>
-<section id="historyArea" hidden><input type="search" placeholder="Produit, identifiant, commande ou motif" aria-label="Rechercher un mouvement" id="historyQuery"><div id="historyRows"></div></section>
+<dialog aria-labelledby="warehouseTitle" id="stockDialog" class="warehouse-dialog"><div class="co-panel">
+<div class="co-heading"><h2 id="warehouseTitle">Historique des mouvements</h2><button id="closeWarehouse">Fermer</button></div>
+<section id="historyArea"><input type="search" placeholder="Produit, identifiant, commande ou motif" aria-label="Rechercher un mouvement" id="historyQuery"><div id="historyRows"></div></section>
 </div></dialog>
 </main>
 <main id="productAdmin" class="shell" hidden>
@@ -3360,106 +3345,6 @@ function expireReservations(){
  }
 }
 setInterval(expireReservations,15000);
-const seenCodes=new Set(),tallies=new Map();
-let cameraStream=null,scanSession=0;
-function auditData(){
- const expected=[],bulk=[],found=new Set(),missing=[],unexpected=[];
- for(const g of inventory){
-  const present=g.units.filter(u=>unitState(u)!=='gone');
-  if(g.bulk){bulk.push({g,expected:present.length,actual:tallies.get(g.key)});continue}
-  for(const u of present){
-   expected.push(u);
-   const keys=[u.id,u.serial].filter(Boolean);
-   if(keys.some(key=>seenCodes.has(key)))keys.forEach(key=>found.add(key));
-   else missing.push([g.name,u.serial||u.id]);
-  }
- }
- for(const code of seenCodes)if(!found.has(code))unexpected.push(code);
- return {expected,missing,unexpected,bulk};
-}
-function drawAudit(){
- const {expected,missing,unexpected,bulk}=auditData();
- $('auditSummary').textContent=(expected.length-missing.length)+' / '+expected.length+' appareils pointés · '+unexpected.length+' inattendus';
- const rows=$('auditRows');rows.replaceChildren();
- const group=(title,items,open)=>{
-  const section=document.createElement('details');section.open=open;
-  section.append(makeText('summary',title+' ('+items.length+')'));
-  for(const [label,value] of items){
-   const line=makeText('div','','audit-line');line.append(makeText('span',label),makeText('b',value));section.append(line);
-  }
-  rows.append(section);
- };
- if(unexpected.length)group('Inattendus',unexpected.map(code=>['Hors inventaire',code]),true);
- group('À retrouver',missing,false);
- rows.append(makeText('h3','Périphériques à compter'));
- for(const {g,expected,actual} of bulk){
-  const label=makeText('label','','audit-line');
-  const input=field('Comptés',actual??'','number');input.min=0;input.step=1;input.removeAttribute('max');input.required=false;
-  input.setAttribute('aria-label',g.name+' comptés');
-  const result=makeText('small','');
-  input.oninput=()=>{
-   if(input.value===''||!input.validity.valid)tallies.delete(g.key);else tallies.set(g.key,input.valueAsNumber);
-   const delta=tallies.get(g.key)-expected;
-   result.textContent=Number.isNaN(delta)?'À compter':delta===0?'Conforme':'Écart '+(delta>0?'+':'')+delta;
-  };
-  input.oninput();label.append(makeText('span',g.name+' · '+expected+' attendus'),input,result);rows.append(label);
- }
-}
-function registerScan(value){
- const code=value.toUpperCase().trim();
- if(!code)return;
- const unit=inventory.filter(g=>!g.bulk).flatMap(g=>g.units).find(u=>u.id===code||u.serial===code);
- const duplicate=seenCodes.has(code)||unit&&(seenCodes.has(unit.id)||seenCodes.has(unit.serial));
- seenCodes.add(code);
- if(unit&&unitState(unit)!=='gone')seenCodes.add(unit.id);
- $('scanStatus').textContent=code+' · '+(duplicate?'Déjà pointé':!unit||unitState(unit)==='gone'?'Inattendu':'Pointé');
- drawAudit();
-}
-$('scanForm').onsubmit=e=>{e.preventDefault();registerScan($('scanValue').value);$('scanValue').value='';$('scanValue').focus()};
-$('resetAudit').onclick=()=>{
- if(!window.confirm('Effacer les pointages et recommencer cet inventaire ?'))return;
- seenCodes.clear();tallies.clear();$('scanStatus').textContent='';drawAudit();
-};
-$('auditExport').onclick=()=>{
- const {missing,unexpected,bulk}=auditData();
- csvFile('ecarts',[['Statut','Produit','Identifiant','Attendu','Compté'],...missing.map(([p,id])=>['À retrouver',p,id,1,0]),...unexpected.map(id=>['Inattendu','',id,0,1]),...bulk.filter(b=>b.expected!==b.actual).map(b=>[b.actual===undefined?'À compter':'Écart',b.g.name,'',b.expected,b.actual])]);
-};
-function stopScanner(){
- scanSession++;
- cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;
- for(const video of [$('cameraView'),$('saleVideo')]){video.srcObject=null;video.hidden=true}
- $('saleCamera').querySelector('span').textContent='Scanner';
- $('saleCamera').setAttribute('aria-pressed','false');
- $('cameraButton').textContent='Caméra';
-}
-$('cameraButton').onclick=()=>startScanner(false);
-async function startScanner(sale){
- const status=$(sale?'saleStatus':'scanStatus'),button=$(sale?'saleCamera':'cameraButton');
- if(cameraStream){stopScanner();return}
- if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia){
-  status.textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
- }
- const token=++scanSession;
- try{
-  const detector=new BarcodeDetector();
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  if(token!==scanSession){stream.getTracks().forEach(t=>t.stop());return}
-  cameraStream=stream;
-  const video=$(sale?'saleVideo':'cameraView');video.hidden=false;video.srcObject=stream;
-  if(sale){button.querySelector('span').textContent='Arrêter';button.setAttribute('aria-pressed','true')}else button.textContent='Arrêter';
-  await video.play();
-  let last='';
-  while(token===scanSession){
-   const [result]=await detector.detect(video);
-   if(token!==scanSession)break;
-   if(result&&last!==result.rawValue){if(sale){saleScan(result.rawValue);return}registerScan(result.rawValue)}
-   last=result?.rawValue||'';
-   await new Promise(r=>setTimeout(r,350));
-  }
- }catch{
-  if(token===scanSession){stopScanner();status.textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
- }
-};
 function drawHistory(){
  const query=normalizeSearch($('historyQuery').value);
  const box=$('historyRows');box.replaceChildren();
@@ -3471,19 +3356,12 @@ function drawHistory(){
  if(!box.children.length)box.append(makeText('p','Aucun mouvement trouvé.'));
 }
 $('historyQuery').oninput=drawHistory;
-function openWarehouse(history){
- $('warehouseTitle').textContent=history?'Historique des mouvements':'Inventaire physique';
- $('auditArea').hidden=history;$('historyArea').hidden=!history;
- if(history){$('historyQuery').value='';drawHistory()}else drawAudit();
+$('historyBtn').onclick=()=>{
+ $('historyQuery').value='';drawHistory();
  $('stockDialog').showModal();
- $(history?'historyQuery':'scanValue').focus();
-}
-$('auditBtn').onclick=()=>openWarehouse(false);
-$('historyBtn').onclick=()=>openWarehouse(true);
+ $('historyQuery').focus();
+};
 $('closeWarehouse').onclick=()=>$('stockDialog').close();
-$('stockDialog').onclose=stopScanner;
-window.addEventListener('pagehide',stopScanner);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScanner()});
 
 // A draft holds references only. Reserve the complete set once the operator confirms.
 let saleMode='now',saleItems=[],saleActive=false;
@@ -3573,7 +3451,42 @@ function saleFind(enter=false){
 $('saleSearch').oninput=()=>{if($('saleSearch').value)saleFind();else{$('saleHits').hidden=true;saleProblem('')}};
 $('saleSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saleFind(true)}if(e.key==='Escape')$('saleHits').hidden=true};
 $('saleBrowse').onclick=()=>{if(!$('saleHits').hidden){$('saleHits').hidden=true;return}$('saleSearch').value='';saleFind()};
-$('saleCamera').onclick=()=>startScanner(true);
+let cameraStream=null,scanSession=0;
+function stopScanner(){
+ scanSession++;
+ cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;
+ $('saleVideo').srcObject=null;$('saleVideo').hidden=true;
+ $('saleCamera').querySelector('span').textContent='Scanner';
+ $('saleCamera').setAttribute('aria-pressed','false');
+}
+async function startScanner(){
+ const status=$('saleStatus'),button=$('saleCamera');
+ if(cameraStream){stopScanner();return}
+ if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia){
+  status.textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
+ }
+ const token=++scanSession;
+ try{
+  const detector=new BarcodeDetector();
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  if(token!==scanSession){stream.getTracks().forEach(t=>t.stop());return}
+  cameraStream=stream;
+  const video=$('saleVideo');video.hidden=false;video.srcObject=stream;
+  button.querySelector('span').textContent='Arrêter';button.setAttribute('aria-pressed','true');
+  await video.play();
+  while(token===scanSession){
+   const [result]=await detector.detect(video);
+   if(token!==scanSession)break;
+   if(result?.rawValue){saleScan(result.rawValue);return}
+   await new Promise(r=>setTimeout(r,350));
+  }
+ }catch{
+  if(token===scanSession){stopScanner();status.textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
+ }
+};
+window.addEventListener('pagehide',stopScanner);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScanner()});
+$('saleCamera').onclick=startScanner;
 function saleScan(code){
  $('saleSearch').value=code;
  const match=saleOptions().find(o=>o.group&&!o.group.bulk&&o.group.units.some(u=>[u.id,u.serial].some(s=>s&&normalizeSearch(s)===normalizeSearch(code))));

@@ -28,9 +28,9 @@ Dans la fiche produit, sélectionner une configuration puis « Ajouter au stock 
 
 « Indisponible » est un état manuel motivé qui exclut un appareil des disponibilités. Seuls les appareils libres peuvent être mis de côté. « Remettre en stock » permet de les rendre à nouveau disponibles.
 
-### Inventaire physique
+### Historique des mouvements
 
-Scanner ou saisir les identifiants et compter les périphériques. Les écarts sont exportables sans modification du stock. La caméra nécessite un navigateur compatible avec BarcodeDetector et une autorisation. Le journal identifie les interventions simulées, manuelles et automatiques. Les sorties manuelles demandent un motif. La valeur disponible additionne les prix de vente des exemplaires libres.
+Le journal identifie les interventions simulées, manuelles et automatiques. Les sorties manuelles demandent un motif. La valeur disponible additionne les prix de vente des exemplaires libres.
 
 Lancer `node test-inventory.cjs` avec Playwright et Chromium après la génération.
 

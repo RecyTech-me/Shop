@@ -4,7 +4,7 @@
 <h1 tabindex="-1" id="stockTitle">Stock</h1>
 <div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label></div>
 </div>
-<div class="stock-bar"><div id="warehouseStats"></div><div class="audit-tools"><button id="historyBtn">Historique</button><button id="exportStock">Exporter CSV</button><button class="basket-save" id="auditBtn">Inventaire physique</button></div></div>
+<div class="stock-bar"><div id="warehouseStats"></div><div class="stock-actions"><button id="historyBtn">Historique</button><button id="exportStock">Exporter CSV</button></div></div>
 <div class="stock-bar stock-filters"><div id="stockFilters" role="group" aria-label="Filtrer les produits"></div><select id="warehouseCategory" aria-label="Catégorie"><option value="">Toutes les catégories</option></select></div>
 <section class="orders-table" aria-label="Stock par produit">
 <div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>Indisponibles</span><span></span></div>
@@ -59,16 +59,8 @@
 <label>Précision facultative<input id="moveNotes" maxlength="160"></label>
 <p id="moveError" role="alert"></p>
 <div class="track-actions"><button type="button" id="abortMove">Annuler</button><button class="basket-save" id="saveMove">Confirmer</button></div></form></dialog>
-<dialog id="stockDialog" class="warehouse-dialog"><div class="co-panel">
-<div class="co-heading"><h2 id="warehouseTitle"></h2><button id="closeWarehouse">Fermer</button></div>
-<section id="auditArea">
-<form id="scanForm" class="scan-tools"><input id="scanValue" placeholder="Service Tag ou identifiant interne" aria-label="Identifiant à contrôler" autocomplete="off" required><button class="basket-save">Pointer</button><button type="button" id="cameraButton">Caméra</button></form>
-<video id="cameraView" autoplay muted playsinline hidden></video>
-<p id="scanStatus" role="status"></p>
-<div id="auditSummary"></div>
-<div id="auditRows"></div>
-<div class="track-actions"><button id="resetAudit">Recommencer</button><button id="auditExport" class="basket-save">Exporter les écarts</button></div>
-</section>
-<section id="historyArea" hidden><input type="search" placeholder="Produit, identifiant, commande ou motif" aria-label="Rechercher un mouvement" id="historyQuery"><div id="historyRows"></div></section>
+<dialog aria-labelledby="warehouseTitle" id="stockDialog" class="warehouse-dialog"><div class="co-panel">
+<div class="co-heading"><h2 id="warehouseTitle">Historique des mouvements</h2><button id="closeWarehouse">Fermer</button></div>
+<section id="historyArea"><input type="search" placeholder="Produit, identifiant, commande ou motif" aria-label="Rechercher un mouvement" id="historyQuery"><div id="historyRows"></div></section>
 </div></dialog>
 </main>
