@@ -18,6 +18,6 @@ Les compteurs de filtres représentent les produits. La liste additionne les qua
 
 L’attribution se fait en mémoire pour les commandes de démonstration. La sortie intervient à l’expédition ou lors du retrait effectif. Aucun délai de réservation ne tourne dans la maquette. Il n’y a ni base partagée avec le magasin ni persistance après rechargement.
 
-Créer un produit avec son prix de base, puis ajouter les options depuis sa fiche. À la première option, nommer la configuration de base pour conserver ses exemplaires et son prix. Chaque option supplémentaire démarre sans exemplaire. La maquette gère des configurations nommées et tarifées individuellement. Elle ne publie rien dans le catalogue et ne génère pas automatiquement de combinaisons de plusieurs groupes d’options.
+Créer un produit avec son prix de base, puis ajouter les options depuis sa fiche. À la première option, nommer la configuration de base pour conserver ses exemplaires et son prix. Chaque option supplémentaire démarre sans exemplaire. « Ajouter un groupe » combine chaque valeur avec les configurations existantes. La première valeur reprend leurs exemplaires, leurs identifiants et leurs prix. Vérifier ce choix dans l’aperçu avant de confirmer. Les autres combinaisons sont facultatives, ont un prix individuel et démarrent à zéro exemplaire. « Ajouter une option » permet ensuite d’étendre un groupe. La maquette ne publie rien dans le catalogue.
 
 Tester avec `node test-stock.cjs` et `node test-orders.cjs` après la génération.

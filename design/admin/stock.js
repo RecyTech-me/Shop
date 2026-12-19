@@ -81,7 +81,7 @@ function drawStock(){
   const image=frames[p[6]]?photo(p):'<svg class="stock-icon"><use href="#'+categories[p[2]][1]+'"/></svg>';
   product.innerHTML='<div class="basket-image" aria-hidden="true">'+image+'</div>';
   const caption=makeText('span','');
-  caption.append(makeText('b',p[0]),makeText('small',p[1]+(groups.length>1?' · '+groups.length+' options':'')));
+  caption.append(makeText('b',p[0]),makeText('small',p[1]+(groups.length>1?' · '+groups.length+' configurations':'')));
   product.append(caption);link.append(product);
   for(const [k,label] of Object.entries(stockLabels)){
    const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' stock-zero'));
@@ -116,6 +116,7 @@ function drawAssigned(o){
  }
 }
 function openStock(path){
+ $('groupForm').hidden=true;
  const [key,unitId]=path.split('/');
  const groups=inventory.filter(g=>g.p[6]===key);
  currentStock=inventory.find(g=>g.key===key)||matchingGroup(groups,normalizeSearch($('stockQuery').value))||groups[0];
@@ -171,6 +172,7 @@ function drawUnits(message='',highlight){
 }
 let adjustQuantity=false;
 function openUnitForm(adjust=false){
+ $('groupForm').hidden=true;
  $('optionForm').hidden=true;
  const g=currentStock;
  adjustQuantity=adjust;
@@ -239,6 +241,9 @@ $('productForm').onsubmit=e=>{
  location.hash='stock/'+p[6];
 };
 function drawOptions(group){
+ $('groupForm').hidden=true;
+ const axes=productAxes.get(group.p);
+ $('optionsTitle').textContent=axes?axes.join(' · '):'Options';
  const panel=$('stockOptions');
  panel.replaceChildren();
  for(const g of groupsFor(group.p)){
@@ -257,6 +262,8 @@ function drawOptions(group){
  }
 }
 $('newOption').onclick=()=>{
+ if(productAxes.has(currentStock.p)){openGroup(true);return}
+ $('groupForm').hidden=true;
  $('unitForm').hidden=true;
  $('optionForm').reset();
  $('optionError').textContent='';
@@ -285,4 +292,123 @@ $('optionForm').onsubmit=e=>{
  $('optionForm').hidden=true;
  drawUnits('Option ajoutée · '+name);
  $('newUnit').focus({preventScroll:true});
+};
+
+// Configurations keep their stable IDs so existing units and orders stay linked.
+const productAxes=new Map();
+let extending=false, proposals=[], axisDraft=[];
+function clearProposals(){
+ proposals=[];
+ $('proposal').hidden=true;
+ $('proposalRows').replaceChildren();
+ $('groupError').textContent='';
+ $('generate').textContent='Voir les combinaisons';
+}
+function addValue(value=''){
+ const row=makeText('div','','value-field');
+ const label=makeText('label','Valeur');
+ const input=document.createElement('input');
+ input.required=true;input.maxLength=55;input.value=value;
+ input.placeholder=$('axisValues').children.length?'Ex. 512 Go':'Ex. 256 Go';
+ label.append(input);row.append(label);
+ if($('axisValues').children.length>=(extending?1:2)){
+  const remove=makeText('button','Retirer','drop-value');remove.type='button';
+  remove.onclick=()=>{row.remove();clearProposals()};
+  row.append(remove);
+ }
+ $('axisValues').append(row);
+ return input;
+}
+function openGroup(extend){
+ extending=extend;
+ $('unitForm').hidden=$('optionForm').hidden=true;
+ $('groupForm').hidden=false;
+ $('groupTitle').textContent=extend?'Ajouter une option':'Nouveau groupe d’options';
+ $('axisNameLabel').hidden=$('axisName').disabled=extend;
+ $('axisChoiceLabel').hidden=!extend;
+ $('axisName').value='';
+ $('axisChoice').replaceChildren();
+ (productAxes.get(currentStock.p)||[]).forEach((axis,i)=>$('axisChoice').add(new Option(axis,i)));
+ $('axisValues').replaceChildren();
+ const first=addValue();
+ if(!extend)addValue();
+ clearProposals();
+ (extend?first:$('axisName')).focus();
+}
+$('newGroup').onclick=()=>openGroup(false);
+$('addValue').onclick=()=>{clearProposals();addValue().focus()};
+$('closeGroup').onclick=()=>{$('groupForm').hidden=true;$(extending?'newOption':'newGroup').focus()};
+for(const id of ['axisName','axisChoice','axisValues']){
+ $(id).oninput=clearProposals;
+ $(id).onchange=clearProposals;
+}
+const configName=(axes,values)=>values.map((v,i)=>axes[i]+' · '+v).join(' / ');
+function previewGroup(){
+ const p=currentStock.p,groups=groupsFor(p);
+ const prior=productAxes.get(p)||[];
+ const axis=$('axisName').value.trim();
+ const values=Array.from($('axisValues').querySelectorAll('input'),el=>el.value.trim());
+ const fail=text=>{$('groupError').textContent=text};
+ if(!extending&&(!axis||prior.some(a=>normalizedLabel(a)===normalizedLabel(axis))))return fail('Choisissez un nom de groupe distinct.');
+ const index=extending?Number($('axisChoice').value):prior.length;
+ const known=extending?groups.map(g=>normalizedLabel(g.values[index])):[];
+ const keys=values.map(normalizedLabel);
+ if(keys.some(k=>!k||known.includes(k))||new Set(keys).size!==keys.length)return fail('Chaque valeur doit être renseignée et unique dans ce groupe.');
+ const legacy=!prior.length&&groups.length>1;
+ axisDraft=extending?prior.slice():[...prior,axis];
+ if(legacy){
+  const firstAxis=groups.every(g=>g.v.name.endsWith(' de RAM'))?'RAM':'Configuration';
+  if(normalizedLabel(firstAxis)===normalizedLabel(axis))return fail('Ce groupe existe déjà. Utilisez « Ajouter une option ».');
+  axisDraft.unshift(firstAxis);
+ }
+ const seen=new Set();
+ clearProposals();
+ for(const g of groups){
+  for(const [i,value] of values.entries()){
+   const vals=legacy?[axisDraft[0]==='RAM'?g.v.name.replace(/ de RAM$/,''):g.v.name]:(g.values||[]).slice();
+   if(extending)vals[index]=value;else vals.push(value);
+   const key=JSON.stringify(vals);
+   if(seen.has(key))continue;
+   seen.add(key);
+   const row=makeText('div','','config-row');
+   const keep=!extending&&i===0;
+   const check=document.createElement('input');
+   check.type='checkbox';check.checked=true;check.disabled=keep;
+   const name=configName(axisDraft,vals);
+   const caption=makeText('label',name,'co-check');
+   caption.prepend(check);
+   const price=document.createElement('input');
+   price.type='number';price.min=0;price.max=99999;price.step='0.01';price.required=true;
+   price.value=g.v.price.toFixed(2);price.readOnly=keep;
+   price.setAttribute('aria-label','Prix de '+name);
+   const cost=makeText('label','','config-price');cost.append(price,'CHF');
+   check.onchange=()=>{price.disabled=!check.checked};
+   row.append(caption,makeText('small',keep?'Stock existant conservé':'Sans stock'),cost);
+   proposals.push({g,vals,keep,check,price,name});
+   $('proposalRows').append(row);
+  }
+ }
+ $('proposalHint').textContent=extending?'Cochez les configurations à créer et ajustez leurs prix.':'La première valeur (« '+values[0]+' ») sera attribuée aux configurations existantes. Décochez les nouvelles combinaisons inutiles.';
+ $('proposal').hidden=false;
+ $('generate').textContent='Enregistrer les configurations';
+ $('proposal').scrollIntoView?.({block:'nearest'});
+}
+$('groupForm').onsubmit=e=>{
+ e.preventDefault();
+ if($('groupForm').hidden)return;
+ if(!proposals.length){previewGroup();return}
+ const additions=proposals.filter(r=>!r.keep&&r.check.checked);
+ if(!additions.length){$('groupError').textContent='Sélectionnez au moins une nouvelle configuration.';return}
+ const p=currentStock.p;
+ for(const r of proposals.filter(r=>r.keep)){
+  r.g.values=r.vals;r.g.v.name=r.name;r.g.name=p[0]+' · '+r.name;
+ }
+ let next=groupsFor(p).length;
+ for(const r of additions){
+  const v={id:'opt'+(++next),name:r.name,price:Number(r.price.value),stock:0};
+  inventory.push({p,v,values:r.vals,bulk:currentStock.bulk,key:p[6]+'-'+v.id,units:[],name:p[0]+' · '+r.name});
+ }
+ productAxes.set(p,axisDraft);
+ clearProposals();
+ drawUnits('Configurations enregistrées.');
 };

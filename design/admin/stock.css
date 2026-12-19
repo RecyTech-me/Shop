@@ -78,3 +78,26 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 @media(max-width:900px){.stock-tools .find-order{max-width:none}.stock-tools{justify-content:start}}
 @media(max-width:600px){.stock-tools .find-order{flex-basis:100%}#stockOptions button{min-width:0;flex:1 1 145px;padding:12px}#optionForm .co-fields,#productForm .co-fields{grid-template-columns:minmax(0,1fr)}}
 .stock-placeholder{padding:8px 20px;color:var(--muted)}
+.group-tools{display:flex;flex-wrap:wrap;gap:0 20px}
+#newGroup,#closeGroup,#addValue,.drop-value{font-size:14px;color:var(--green);font-weight:700;min-height:44px}
+.group-tools button:hover,#closeGroup:hover,#addValue:hover,.drop-value:hover{text-decoration:underline}
+#groupForm{margin:0 0 20px}
+#axisValues,#proposal{margin-top:18px}
+#proposal{border-top:1px solid var(--line);padding-top:20px}
+#proposal h2{margin-bottom:6px}
+#proposalHint{margin:0 0 12px}
+#groupForm select,.config-row input[type=number]{border-radius:10px;padding:0 10px;min-height:44px;background:white;font-size:16px;border:1px solid #a9b6aa;width:100%;min-width:0}
+#axisName,#axisChoice{max-width:440px;display:block;margin-top:7px}
+.value-field{display:flex;align-items:end;gap:10px;min-width:0}
+.value-field label{flex:1}
+.config-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,28%) 155px;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.config-row .co-check{margin:0;font-weight:700;overflow-wrap:anywhere}
+.config-row .co-check input{flex:none}
+.config-row small{color:var(--muted)}
+.config-price{display:flex;align-items:center;gap:7px}
+.config-price input{text-align:right}
+.config-row:has(:disabled) .config-price input:disabled{background:#f3f5f2}
+#groupError{color:#933622}
+#groupError:empty{display:none}
+#optionsTitle{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:720px){#axisValues{grid-template-columns:minmax(0,1fr)}.config-row{grid-template-columns:minmax(0,1fr) minmax(108px,38%);gap:6px 12px}.config-row>:first-child{grid-column:1/-1}.config-price{font-size:12px}.config-row input[type=number]{padding:0 5px}#groupForm .track-actions{gap:10px}}

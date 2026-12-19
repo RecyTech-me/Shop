@@ -23,7 +23,23 @@
 <div id="stockDetail" hidden>
 <a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
 <div class="orders-top"><h1 id="stockName" tabindex="-1"></h1><button id="newUnit" class="basket-save">Ajouter un exemplaire</button></div>
-<div class="option-title"><h2>Options</h2><button id="newOption">+ Ajouter une option</button></div>
+<div class="option-title"><h2 id="optionsTitle">Options</h2><div class="group-tools"><button id="newOption">+ Ajouter une option</button><button id="newGroup">+ Ajouter un groupe</button></div></div>
+<form id="groupForm" class="co-panel" method="dialog" hidden>
+<h2 id="groupTitle">Nouveau groupe d’options</h2>
+<div class="co-fields">
+<label id="axisNameLabel" class="wide">Nom du groupe<input id="axisName" maxlength="40" placeholder="Ex. Stockage" required></label>
+<label id="axisChoiceLabel" class="wide" hidden>Groupe<select id="axisChoice"></select></label>
+</div>
+<div class="co-fields" id="axisValues"></div>
+<button type="button" id="addValue">+ Ajouter une valeur</button>
+<div id="proposal" hidden>
+<h2>Configurations</h2>
+<p id="proposalHint"></p>
+<div id="proposalRows"></div>
+</div>
+<p id="groupError" role="alert"></p>
+<div class="track-actions"><button type="button" id="closeGroup">Annuler</button><button id="generate" class="basket-save">Voir les combinaisons</button></div>
+</form>
 <form id="optionForm" method="dialog" class="co-panel" hidden>
 <div class="co-fields">
 <label class="wide" id="baseLabel">Nom de la configuration existante<input id="baseName" required maxlength="70" placeholder="8 Go de RAM"></label>
