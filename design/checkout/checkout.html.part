@@ -54,7 +54,7 @@
 </aside>
 </div>
 <section id="checkoutDone" class="basket-empty" hidden>
-<svg aria-hidden="true"><use href="#check"/></svg>
+<span class="done-icon" aria-hidden="true"></span>
 <p id="doneSummary"></p><p>Aucune commande envoyée, aucun montant débité.</p>
 <a href="#catalogue">Retour à la boutique</a>
 </section>

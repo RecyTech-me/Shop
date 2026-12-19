@@ -39,5 +39,6 @@
 <option value="sent">Expédition</option>
 <option value="delivered">Livraison effectuée</option>
 <option value="pickup">Retrait sur rendez-vous</option>
+<option value="refunded">Remboursement confirmé</option>
 </select></label>
 </main>

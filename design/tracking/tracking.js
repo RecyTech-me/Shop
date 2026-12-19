@@ -3,8 +3,9 @@ const addressKeys=['street','postal','town','billStreet','billPostal','billTown'
 let order, sequence=1000, action='', opener;
 function demoOrder(state){
  const pickup=state==='pickup';
- return {ref:'RT-1000',demo:true,stage:Math.max(0,['paid','preparing','sent','delivered'].indexOf(state)),
-  payment:state==='failed'?'failed':pickup?'due':'paid',method:pickup?'cash':'card',pickup,
+ const refunded=state==='refunded';
+ return {ref:'RT-1000',demo:true,cancelled:refunded,dates:['2026-12-15','2026-12-16','2026-12-17','2026-12-18'],stage:Math.max(0,['paid','preparing','sent','delivered'].indexOf(state)),
+  payment:refunded?'refunded':state==='failed'?'failed':pickup?'due':'paid',method:pickup?'cash':'card',pickup,
   firstName:'Alex',lastName:'Martin',contactEmail:'alex@example.org',street:'Rue Exemple 12',postal:'2000',town:'Neuchâtel',
   lines:[makeLine(products[2],getVariants(products[2])[1],false,1),makeLine(products[3],getVariants(products[3])[0],true,1)],
   fee:pickup?0:21,requests:[]};
@@ -13,7 +14,7 @@ order=demoOrder('paid');
 function captureOrder(){
  const pickup=$('pickup').checked;
  const method=Object.keys(checkoutMethods).find(key=>$(key+'Pay').checked);
- order={ref:'RT-'+(++sequence),stage:0,pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
+ order={ref:'RT-'+(++sequence),stage:0,dates:[new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())],pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
   lines:cartItems.map(x=>({...x})),fee:pickup?0:quoteDelivery(cartItems).fee,requests:[]};
  for(const key of contactKeys.concat(addressKeys))if(!$(key).matches(':disabled'))order[key]=$(key).value.trim();
 }
@@ -48,8 +49,13 @@ function renderOrder(message=''){
  $('orderRef').textContent='n° '+order.ref;
  $('orderState').textContent=cancelled?'Commande annulée':canPay()?'Paiement échoué':waiting?'En attente du virement':labels[stage];
  $('orderSteps').hidden=cancelled||canPay()||waiting;
- $('orderSteps').innerHTML=steps.map((name,i)=>'<li class="'+(i<=stage?'passed':'')+'" '+(i===stage?'aria-current="step"':'')+'>'+name+'</li>').join('');
- $('orderNote').textContent=cancelled?(payment==='paid'?'Votre remboursement reste à traiter par RecyTech.':'Aucun remboursement nécessaire.'):
+ const dateLabel=new Intl.DateTimeFormat('fr-CH',{day:'numeric',month:'short',timeZone:'UTC'});
+ $('orderSteps').innerHTML=steps.map((name,i)=>{
+  const date=i<=stage&&order.dates[i];
+  const stamp=date?'<time datetime="'+date+'">'+dateLabel.format(new Date(date))+'</time>':'';
+  return '<li class="'+(i<=stage?'passed':'')+'" '+(i===stage?'aria-current="step"':'')+'><span>'+name+stamp+'</span></li>';
+ }).join('');
+ $('orderNote').textContent=cancelled?(payment==='refunded'?'RecyTech a confirmé le remboursement.':payment==='paid'?'Votre remboursement reste à traiter par RecyTech.':'Aucun remboursement nécessaire.'):
   canPay()?'Vous pouvez reprendre le paiement sans créer une nouvelle commande.':
   waiting?'La préparation débutera après réception de votre virement.':
   stage===3?'Pour une demande de retour ou de garantie, sélectionnez l’article concerné.':
@@ -64,8 +70,8 @@ function renderOrder(message=''){
  $('orderAddress').textContent=pickup?'Sur rendez-vous':order.street+'\n'+order.postal+' '+order.town;
  $('orderBilling').hidden=!order.billStreet;
  $('orderBilling').textContent=order.billStreet?'Facturation\n'+order.billStreet+'\n'+order.billPostal+' '+order.billTown:'';
- $('paymentBadge').textContent=cancelled?(payment==='paid'?'À rembourser':'Annulé'):({failed:'Échoué',paid:'Payé',due:pickup&&method==='cash'?'Au retrait':'En attente'})[payment];
- $('paymentBadge').classList.toggle('warn',payment==='failed'||!!cancelled);
+ $('paymentBadge').textContent=cancelled?(payment==='refunded'?'Remboursé':payment==='paid'?'À rembourser':'Annulé'):({failed:'Échoué',paid:'Payé',due:pickup&&method==='cash'?'Au retrait':'En attente'})[payment];
+ $('paymentBadge').dataset.state=cancelled&&payment!=='refunded'?(payment==='paid'?'due':'cancelled'):payment;
  $('orderMethod').textContent=checkoutMethods[method];
  $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
  refreshPhotos($('orderLines'),true);

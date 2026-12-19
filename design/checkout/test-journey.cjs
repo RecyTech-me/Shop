@@ -56,6 +56,8 @@ async function journey(){
  assert.equal(q('#grandTotal').textContent,'121.00 CHF')
  await nav('#orderButton','commande')
  total('121.00')
+ assert.equal(q('#checkoutLines .co-item b').textContent,'Dell OptiPlex 7060')
+ assert.equal(q('#checkoutLines .line-count').textContent,'Qté 1')
  click('#reviewButton')
  assert(!q('#checkoutForm').checkValidity())
  fill({firstName:' ',lastName:'Test',contactEmail:'test',street:'Rue A 1',postal:'123',town:'Test'})

@@ -199,11 +199,11 @@ main.shell{flex:1 0 auto}
 .bundle-images .mouse{right:24%;top:75%;width:13%;height:20%}
 #cartPage{padding-top:25px}
 #cartPage h1{font-size:clamp(36px,4vw,54px);letter-spacing:-1.4px;line-height:1.08;margin:0 0 28px}
-#cartPage .back-link{min-height:44px;margin:0 0 12px}
-.basket-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,31%);gap:32px;align-items:start}
+#cartPage .back-link{min-height:44px;margin:0 0 6px}
+.basket-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,31%);gap:24px;align-items:start}
 .basket-lines,.basket-summary,.basket-empty{background:white;border:1px solid var(--line);border-radius:20px}
 .basket-lines{padding:0 24px;min-width:0}
-.basket-item{display:grid;grid-template-columns:128px minmax(0,1fr) auto minmax(114px,auto);grid-template-areas:"image info qty amount" "editor editor editor editor";align-items:center;gap:0 20px;padding:24px 0}
+.basket-item{display:grid;grid-template-columns:128px minmax(0,1fr) auto minmax(114px,auto);grid-template-areas:"image info qty amount" "editor editor editor editor";align-items:center;gap:0 20px;padding:20px 0}
 .basket-item+.basket-item{border-top:1px solid var(--line)}
 .basket-image{grid-area:image;width:100%;height:112px;display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;border-radius:12px}
 .basket-image .framed,.basket-image img.original{height:100%;width:100%;max-width:min(100%,var(--native-w));max-height:min(100%,var(--native-h));object-fit:contain;stroke:none}
@@ -219,7 +219,7 @@ main.shell{flex:1 0 auto}
 .basket-amount strong,.basket-summary strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .basket-amount strong{font:800 21px/1.2 var(--heading);letter-spacing:-.45px}
 .basket-amount small{color:var(--muted);font-size:12px}
-.basket-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:-8px}
+.basket-actions{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap;margin-bottom:-8px}
 .basket-actions button,.basket-cancel{min-height:44px;font-size:13px;color:var(--green);font-weight:700}
 .basket-actions button:hover,.basket-cancel:hover{text-decoration:underline}
 .basket-actions [data-remove]{color:var(--muted)}
@@ -230,7 +230,7 @@ main.shell{flex:1 0 auto}
 .basket-editor .accessory-option:first-child{margin-top:0}
 .edit-controls{display:flex;align-items:center;justify-content:flex-end;gap:20px;margin-top:14px}
 .basket-save,.basket-next,.basket-empty a{background:var(--green);color:white;font-weight:700;border-radius:12px;min-height:46px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:12px}
-.basket-summary{padding:25px}
+.basket-summary{padding:26px}
 .basket-summary h2,.basket-empty h2{font:800 26px/1.1 var(--heading);letter-spacing:-.6px;margin:0 0 23px}
 .basket-summary p{display:flex;justify-content:space-between;gap:12px;margin:0 0 14px;font-size:14px;color:var(--muted);align-items:baseline}
 .basket-summary p span:last-child{text-align:right}
@@ -244,8 +244,8 @@ main.shell{flex:1 0 auto}
 .basket-empty h2{margin-bottom:12px}
 @media(max-width:1150px){.basket-layout{gap:20px}.basket-item{grid-template-columns:90px minmax(0,1fr) auto;grid-template-areas:"image info amount" "image info qty" "editor editor editor";gap:8px 16px}.basket-item .quantity{justify-self:end}.basket-lines{padding:0 18px}.basket-amount strong{font-size:19px}}
 @media(max-width:860px){.basket-layout{grid-template-columns:minmax(0,1fr)}.basket-summary{padding:20px}.basket-item{grid-template-columns:110px minmax(0,1fr) auto}.basket-summary h2{font-size:23px;margin-bottom:18px}}
-@media(max-width:580px){#cartPage{padding-top:10px}#cartPage h1{margin-bottom:18px}.basket-lines{padding:0 15px}.basket-item{grid-template-columns:clamp(74px,23vw,108px) minmax(0,1fr);grid-template-areas:"image info" "qty amount" "editor editor";padding:18px 0;gap:12px 14px}.basket-item .quantity{justify-self:start}.basket-image{height:84px}.basket-info h2{font-size:18px}.basket-info p{font-size:13px}.basket-actions{gap:16px}.basket-editor{margin:0;padding:14px 0 0}.basket-editor .option-grid{grid-template-columns:1fr}.basket-editor .selection-card{min-height:56px}.basket-editor .accessory-option{flex-wrap:wrap;gap:8px}.basket-lines,.basket-summary{border-radius:16px}.basket-item:not(:has(.basket-editor)){grid-template-rows:auto auto;grid-template-areas:"image info" "qty amount"}.basket-total strong{font-size:23px}.basket-summary p{font-size:13px}.basket-item .quantity{width:108px}.basket-amount small{font-size:11px}.basket-amount{justify-self:end}}
-.basket-image{padding:10px;box-sizing:border-box}
+@media(max-width:580px){#cartPage{padding-top:10px}#cartPage h1{margin-bottom:18px}.basket-lines{padding:0 15px}.basket-item{grid-template-columns:clamp(74px,23vw,108px) minmax(0,1fr);grid-template-areas:"image info" "qty amount" "editor editor";padding:18px 0;gap:12px 14px}.basket-item .quantity{justify-self:start}.basket-image{height:84px}.basket-info h2{font-size:18px}.basket-info p{font-size:13px}.basket-actions{gap:0 12px}.basket-editor{margin:0;padding:14px 0 0}.basket-editor .option-grid{grid-template-columns:1fr}.basket-editor .selection-card{min-height:56px}.basket-editor .accessory-option{flex-wrap:wrap;gap:8px}.basket-lines,.basket-summary{border-radius:16px}.basket-item:not(:has(.basket-editor)){grid-template-rows:auto auto;grid-template-areas:"image info" "qty amount"}.basket-total strong{font-size:23px}.basket-summary p{font-size:13px}.basket-item .quantity{width:108px}.basket-amount small{font-size:11px}.basket-amount{justify-self:end}}
+.basket-image{padding:6px;box-sizing:border-box}
 .basket-image .framed,.basket-image img.original{max-width:100%;max-height:100%;object-fit:contain;object-position:center}
 .basket-image .packshot{border-radius:8px}
 #shippingOptions{min-width:0;border:0;margin:20px 0 0;padding:0;display:grid;gap:9px}
@@ -278,12 +278,24 @@ main.shell{flex:1 0 auto}
 @media(max-width:720px){#feeHelp{width:44px;height:44px}#shippingOptions label,.accessory-option{padding:12px 10px;gap:8px}}
 @media(forced-colors:active){.accessory-option input,#shippingOptions input{appearance:auto}}
 
+/* Shared controls and line icons across the shopping flow. */
+:root{
+ --pen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4'/%3E%3C/svg%3E");
+ --tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l4.5 4.5L19 7'/%3E%3C/svg%3E")
+}
+.basket-actions [data-action="edit"],.co-heading :is(button,a){display:inline-flex;align-items:center;gap:6px}
+.basket-actions [data-action="edit"]:before,.co-heading :is(button,a):before{content:"";width:15px;height:15px;background:currentColor;mask:var(--pen) center/contain no-repeat}
+@media(prefers-reduced-motion:no-preference){
+ .basket-editor,#checkoutForm,#checkoutDone,#reviewPanel,#trackForm,#orderDetails,#orderSteps li,#billingAddress{animation:enter-page .16s ease-out}
+ #shippingOptions label,.selection-card,.co-methods label,.basket-next,.basket-save,#paymentBadge,#cancelOrder{transition:background-color .16s,border-color .16s,color .16s}
+}
+
 #checkout{padding-top:25px}
-#checkout .back-link{min-height:44px;margin-bottom:12px}
+#checkout .back-link{min-height:44px;margin-bottom:6px}
 #checkout h1{font-size:clamp(34px,4vw,54px);letter-spacing:-1.4px;line-height:1.08;margin-bottom:28px}
-.co-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(335px,1fr);gap:32px;align-items:start}
-.co-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px 32px;min-width:0}
-.co-panel section+section{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}
+.co-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(335px,1fr);gap:24px;align-items:start}
+.co-panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:26px;min-width:0}
+.co-panel section+section{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
 .co-panel h2,.co-side h2{font:800 25px/1.14 var(--heading);letter-spacing:-.55px;margin:0 0 18px}
 .co-heading{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin-bottom:14px}
 .co-heading h2{margin:0}
@@ -313,28 +325,42 @@ main.shell{flex:1 0 auto}
 .co-panel p{line-height:1.55;color:var(--muted);font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:12px 0 0}
 .co-side{position:sticky;top:20px;min-width:0}
 #checkoutLines{padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line);display:grid;gap:16px}
-.co-item{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px}
-.co-item .basket-image{grid-area:auto;padding:2px;height:55px;border-radius:8px}
+.co-item{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.co-item .basket-image{grid-area:auto;padding:2px;height:66px;border-radius:8px}
 .co-item .basket-image .packshot{background:var(--tint)}
 .co-item b{overflow-wrap:anywhere}
-.co-item small{display:block;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.45}
+.co-item small{display:block;font-size:13px;color:var(--muted);margin-top:4px;line-height:1.45}
 .co-side #coSavingRow{color:var(--green)}
 @media(max-width:950px){.co-layout{gap:18px}.co-panel,.co-side{padding:20px}}
-@media(max-width:800px){.co-layout{grid-template-columns:minmax(0,1fr)}.co-side{position:static}#checkout{padding-top:12px}#checkout h1{margin-bottom:18px}.co-panel h2,.co-side h2{font-size:22px}.co-panel,.co-side{border-radius:16px;padding:17px}.co-panel section+section{padding-top:17px;margin-top:18px}.co-item{grid-template-columns:48px minmax(0,1fr) auto;gap:9px;font-size:13px}.co-heading{gap:0 12px;margin-bottom:10px}.co-fields,.co-address{gap:12px}}
-@media(max-width:380px){.co-fields{grid-template-columns:1fr}.co-item{grid-template-columns:minmax(0,1fr) auto}.co-item .basket-image{display:none}.co-panel,.co-side{padding:14px}.co-methods label{padding:10px;gap:8px}}
+@media(max-width:800px){.co-layout{grid-template-columns:minmax(0,1fr)}.co-side{position:static}#checkout{padding-top:12px}#checkout h1{margin-bottom:18px}.co-panel h2,.co-side h2{font-size:22px}.co-panel,.co-side{border-radius:16px;padding:17px}.co-panel section+section{padding-top:17px;margin-top:18px}.co-item{grid-template-columns:56px minmax(0,1fr) auto;gap:9px;font-size:14px}.co-heading{gap:0 12px;margin-bottom:10px}.co-fields,.co-address{gap:12px}}
+@media(max-width:380px){.co-fields{grid-template-columns:1fr}.co-item{grid-template-columns:48px minmax(0,1fr)}.co-item .basket-image{grid-row:span 2;height:48px}.co-item strong{grid-column:2}.co-panel,.co-side{padding:14px}.co-methods label{padding:10px;gap:8px}}
 @media(forced-colors:active){.co-methods input,.co-check input{appearance:auto}}
+
+.co-panel section:first-child h2{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3Cpath d='M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2'/%3E%3C/svg%3E")}
+.co-panel section:nth-child(2) h2{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9'%3E%3Ccircle cx='12' cy='10' r='2.7'/%3E%3Cpath d='M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'/%3E%3C/svg%3E")}
+.co-panel section:nth-child(3) h2{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round'%3E%3Crect x='2' y='5' width='20' height='14' rx='3'/%3E%3Cpath d='M2 10h20M6 15h3'/%3E%3C/svg%3E")}
+.co-panel section h2{display:flex;align-items:center;gap:10px}
+.co-panel section h2:before{content:"";flex:none;width:21px;height:21px;background:var(--green);mask:var(--symbol) center/contain no-repeat}
+.co-item .line-count{font-weight:700;white-space:nowrap;color:var(--ink)}
+.co-item b{line-height:1.3}
+#reviewPanel .co-heading{margin:0}
+#reviewPanel p{font-size:16px;margin-top:3px}
+#checkoutDone .done-icon{display:grid;place-items:center;background:var(--tint);width:56px;height:56px;border-radius:50%;margin:0 auto 16px}
+.done-icon:before{content:"";width:32px;height:32px;background:var(--green);mask:var(--tick) center/contain no-repeat}
+#checkoutDone #doneSummary{font-size:18px;color:var(--ink);font-weight:700;margin-bottom:10px}
+@media(max-width:600px){#checkoutDone a{width:100%}.co-panel section h2{gap:7px}.co-panel section h2:before{width:18px;height:18px}}
 #tracking{padding-top:25px}
 .track-actions,.track-links,#demoTools{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
-.track-top{margin:12px 0 28px}
+.track-top{margin:6px 0 28px}
 .track-top h1{font-size:clamp(34px,4vw,54px);line-height:1.08;letter-spacing:-1.4px}
 #orderRef{color:var(--green);white-space:nowrap}
 #demoTools{font-size:14px;color:var(--muted)}
 .track-left{display:grid;gap:20px;min-width:0}
 .track-progress h2{margin-bottom:12px}
-#orderSteps{display:flex;padding:0;margin:26px 0;list-style:none}
+#orderSteps{display:flex;padding:0;margin:22px 0;list-style:none}
 #orderSteps li{flex:1;text-align:center;position:relative;font-size:13px;font-weight:600;color:var(--muted)}
 #orderSteps li:before{display:block;content:"";width:16px;height:16px;border-radius:50%;background:white;border:2px solid var(--line);margin:0 auto 10px;position:relative;z-index:1}
-#orderSteps li+li:after{content:"";position:absolute;top:9px;left:-50%;height:2px;width:100%;background:var(--line)}
+#orderSteps li+li:after{content:"";position:absolute;top:9px;left:-50%;height:3px;width:100%;background:var(--line)}
 #orderSteps .passed:before,#orderSteps .passed:after{background:var(--green);border-color:var(--green)}
 #orderSteps [aria-current]{color:var(--green);font-weight:800}
 #orderSteps [aria-current]:before{box-shadow:0 0 0 5px var(--tint);background:white;border:6px solid var(--green);width:8px;height:8px}
@@ -344,7 +370,7 @@ main.shell{flex:1 0 auto}
 #tracking .co-heading button,.track-links button,#closeAction,#demoTools select{font:700 14px var(--body);color:var(--green);min-height:44px}
 #tracking button:hover:not(.basket-save){text-decoration:underline}
 #paymentBadge{padding:6px 12px;background:var(--tint);color:var(--green);font-size:13px;font-weight:700;border-radius:24px}
-#paymentBadge.warn{color:#883726;background:#fff0e8}
+#paymentBadge[data-state="failed"]{color:#883726;background:#fff0e8}
 #orderLines{display:grid;gap:18px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:20px}
 #tracking .basket-total{margin-bottom:0}
 #tracking #cancelOrder,#tracking .danger{color:#963724}
@@ -366,11 +392,11 @@ main.shell{flex:1 0 auto}
 #trackMessage:empty,.track-links:not(:has(button:not([hidden]))){display:none}
 #checkoutDone .shopAgain{background:white;color:var(--green)}
 @media(max-width:600px){
- #tracking{padding-top:10px}.track-top{margin:0 0 20px}#orderRef{display:block;margin-top:5px;font-size:.82em}
+ #tracking{padding-top:10px}.track-top{margin:6px 0 20px}#orderRef{display:block;margin-top:5px;font-size:.82em}
  .track-left{gap:14px}#orderSteps{display:grid;gap:0;margin:18px 0 0}
- #orderSteps li{display:flex;text-align:left;gap:14px;min-height:38px;font-size:14px}
+ #orderSteps li{display:flex;text-align:left;gap:14px;min-height:48px;font-size:14px}
  #orderSteps li:before{margin:0 0 0 5px}
- #orderSteps li+li:after{height:38px;width:2px;left:14px;top:-28px}
+ #orderSteps li+li:after{height:48px;width:3px;left:14px;top:-38px}
  #orderSteps li:last-child{min-height:24px}
  #resolvePayment{width:100%;padding:10px}#demoTools{justify-content:flex-start}
  .track-actions{gap:12px}.track-actions .basket-save{flex:1;padding:10px}
@@ -381,6 +407,15 @@ main.shell{flex:1 0 auto}
 #trackForm label{display:block;min-width:0}
 #tracking .co-heading button{padding:0 3px}
 @media(max-width:1000px) and (min-width:801px){#orderSteps li{font-size:12px}}
+#orderSteps time{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:3px}
+#orderSteps .passed:not([aria-current]):before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l4.5 4.5L19 7'/%3E%3C/svg%3E") center/16px no-repeat}
+#paymentBadge{display:inline-flex;gap:5px;align-items:center}
+#paymentBadge[data-state="paid"]:before{content:"";width:15px;height:15px;mask:var(--tick) center/contain no-repeat;background:currentColor}
+#paymentBadge[data-state="due"]{background:#fff4cd;color:#684b00}
+#paymentBadge[data-state="refunded"]{background:#e6f1fc;color:#245578}
+#paymentBadge[data-state="cancelled"]{background:#eef1ef;color:#44594e}
+#tracking .back-link{min-height:44px;margin:0}
+@media(max-width:600px){#orderSteps li{align-items:flex-start}#orderSteps li:before{flex:none}#orderSteps time{margin-top:0}}
 </style>
 </head>
 <body>
@@ -506,7 +541,7 @@ main.shell{flex:1 0 auto}
 </aside>
 </div>
 <section id="checkoutDone" class="basket-empty" hidden>
-<svg aria-hidden="true"><use href="#check"/></svg>
+<span class="done-icon" aria-hidden="true"></span>
 <p id="doneSummary"></p><p>Aucune commande envoyée, aucun montant débité.</p>
 <a id="followOrder" href="#suivi">Suivre ma commande</a> <a class="shopAgain" href="#catalogue">Retour à la boutique</a>
 </section>
@@ -552,6 +587,7 @@ main.shell{flex:1 0 auto}
 <option value="sent">Expédition</option>
 <option value="delivered">Livraison effectuée</option>
 <option value="pickup">Retrait sur rendez-vous</option>
+<option value="refunded">Remboursement confirmé</option>
 </select></label>
 </main>
 <footer class="site-footer">
@@ -1005,7 +1041,7 @@ function checkoutPrice(){
 function checkoutLine(x){
  const p=itemProduct(x);
  const options=[getVariants(p).length>1?x.configuration:'',x.accessory?'Câble vidéo':''].filter(Boolean);
- return '<div class="co-item"><div class="basket-image" aria-hidden="true">'+photo(p)+'</div><div><b>'+x.quantity+' × '+x.name+'</b><small>'+options.join(' · ')+'</small></div><strong>'+format(lineTotal(x))+'</strong></div>';
+ return '<div class="co-item"><div class="basket-image" aria-hidden="true">'+photo(p)+'</div><div><b>'+x.name+'</b><small><span class="line-count">Qté '+x.quantity+'</span>'+(options.length?' · '+options.join(' · '):'')+'</small></div><strong>'+format(lineTotal(x))+'</strong></div>';
 }
 function reviewContact(){
  const val=id=>$(id).value.trim();
@@ -1078,8 +1114,9 @@ const addressKeys=['street','postal','town','billStreet','billPostal','billTown'
 let order, sequence=1000, action='', opener;
 function demoOrder(state){
  const pickup=state==='pickup';
- return {ref:'RT-1000',demo:true,stage:Math.max(0,['paid','preparing','sent','delivered'].indexOf(state)),
-  payment:state==='failed'?'failed':pickup?'due':'paid',method:pickup?'cash':'card',pickup,
+ const refunded=state==='refunded';
+ return {ref:'RT-1000',demo:true,cancelled:refunded,dates:['2026-12-15','2026-12-16','2026-12-17','2026-12-18'],stage:Math.max(0,['paid','preparing','sent','delivered'].indexOf(state)),
+  payment:refunded?'refunded':state==='failed'?'failed':pickup?'due':'paid',method:pickup?'cash':'card',pickup,
   firstName:'Alex',lastName:'Martin',contactEmail:'alex@example.org',street:'Rue Exemple 12',postal:'2000',town:'Neuchâtel',
   lines:[makeLine(products[2],getVariants(products[2])[1],false,1),makeLine(products[3],getVariants(products[3])[0],true,1)],
   fee:pickup?0:21,requests:[]};
@@ -1088,7 +1125,7 @@ order=demoOrder('paid');
 function captureOrder(){
  const pickup=$('pickup').checked;
  const method=Object.keys(checkoutMethods).find(key=>$(key+'Pay').checked);
- order={ref:'RT-'+(++sequence),stage:0,pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
+ order={ref:'RT-'+(++sequence),stage:0,dates:[new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())],pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
   lines:cartItems.map(x=>({...x})),fee:pickup?0:quoteDelivery(cartItems).fee,requests:[]};
  for(const key of contactKeys.concat(addressKeys))if(!$(key).matches(':disabled'))order[key]=$(key).value.trim();
 }
@@ -1123,8 +1160,13 @@ function renderOrder(message=''){
  $('orderRef').textContent='n° '+order.ref;
  $('orderState').textContent=cancelled?'Commande annulée':canPay()?'Paiement échoué':waiting?'En attente du virement':labels[stage];
  $('orderSteps').hidden=cancelled||canPay()||waiting;
- $('orderSteps').innerHTML=steps.map((name,i)=>'<li class="'+(i<=stage?'passed':'')+'" '+(i===stage?'aria-current="step"':'')+'>'+name+'</li>').join('');
- $('orderNote').textContent=cancelled?(payment==='paid'?'Votre remboursement reste à traiter par RecyTech.':'Aucun remboursement nécessaire.'):
+ const dateLabel=new Intl.DateTimeFormat('fr-CH',{day:'numeric',month:'short',timeZone:'UTC'});
+ $('orderSteps').innerHTML=steps.map((name,i)=>{
+  const date=i<=stage&&order.dates[i];
+  const stamp=date?'<time datetime="'+date+'">'+dateLabel.format(new Date(date))+'</time>':'';
+  return '<li class="'+(i<=stage?'passed':'')+'" '+(i===stage?'aria-current="step"':'')+'><span>'+name+stamp+'</span></li>';
+ }).join('');
+ $('orderNote').textContent=cancelled?(payment==='refunded'?'RecyTech a confirmé le remboursement.':payment==='paid'?'Votre remboursement reste à traiter par RecyTech.':'Aucun remboursement nécessaire.'):
   canPay()?'Vous pouvez reprendre le paiement sans créer une nouvelle commande.':
   waiting?'La préparation débutera après réception de votre virement.':
   stage===3?'Pour une demande de retour ou de garantie, sélectionnez l’article concerné.':
@@ -1139,8 +1181,8 @@ function renderOrder(message=''){
  $('orderAddress').textContent=pickup?'Sur rendez-vous':order.street+'\n'+order.postal+' '+order.town;
  $('orderBilling').hidden=!order.billStreet;
  $('orderBilling').textContent=order.billStreet?'Facturation\n'+order.billStreet+'\n'+order.billPostal+' '+order.billTown:'';
- $('paymentBadge').textContent=cancelled?(payment==='paid'?'À rembourser':'Annulé'):({failed:'Échoué',paid:'Payé',due:pickup&&method==='cash'?'Au retrait':'En attente'})[payment];
- $('paymentBadge').classList.toggle('warn',payment==='failed'||!!cancelled);
+ $('paymentBadge').textContent=cancelled?(payment==='refunded'?'Remboursé':payment==='paid'?'À rembourser':'Annulé'):({failed:'Échoué',paid:'Payé',due:pickup&&method==='cash'?'Au retrait':'En attente'})[payment];
+ $('paymentBadge').dataset.state=cancelled&&payment!=='refunded'?(payment==='paid'?'due':'cancelled'):payment;
  $('orderMethod').textContent=checkoutMethods[method];
  $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
  refreshPhotos($('orderLines'),true);

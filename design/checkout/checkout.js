@@ -32,7 +32,7 @@ function checkoutPrice(){
 function checkoutLine(x){
  const p=itemProduct(x);
  const options=[getVariants(p).length>1?x.configuration:'',x.accessory?'Câble vidéo':''].filter(Boolean);
- return '<div class="co-item"><div class="basket-image" aria-hidden="true">'+photo(p)+'</div><div><b>'+x.quantity+' × '+x.name+'</b><small>'+options.join(' · ')+'</small></div><strong>'+format(lineTotal(x))+'</strong></div>';
+ return '<div class="co-item"><div class="basket-image" aria-hidden="true">'+photo(p)+'</div><div><b>'+x.name+'</b><small><span class="line-count">Qté '+x.quantity+'</span>'+(options.length?' · '+options.join(' · '):'')+'</small></div><strong>'+format(lineTotal(x))+'</strong></div>';
 }
 function reviewContact(){
  const val=id=>$(id).value.trim();
