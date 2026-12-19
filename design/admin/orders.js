@@ -149,7 +149,7 @@ function drawOperations(){
  $('abortOp').hidden=!pending;
  $('processOrder').hidden=!op;
  $('processOrder').textContent=pending?'Confirmer':op?.[1]||'';
- $('operationHint').textContent=pending?op[2]:op?'':order.payment==='failed'?'Le client peut réessayer ou changer de moyen de paiement depuis son suivi.':$('orderNote').textContent;
+ $('operationHint').textContent=pending?op[2]:op?'':order.expired?'Réservation expirée. Les articles ont été libérés.':order.payment==='failed'?'Le client peut réessayer ou changer de moyen de paiement depuis son suivi.':$('orderNote').textContent;
  $('cases').hidden=!order.requests.length;
  $('caseList').replaceChildren();
  for(const r of order.requests){
@@ -160,16 +160,22 @@ function drawOperations(){
 }
 $('abortOp').onclick=()=>{pending=null;drawOperations();$('processOrder').focus()};
 $('processOrder').onclick=()=>{
+ expireReservations();
  const op=nextOperation(order);
  if(!op||!$('tracking').classList.contains('admin-view')||$('tracking').hidden)return;
  if(!pending){pending=op[0];drawOperations();$('abortOp').focus();return}
  if(pending!==op[0])return;
+ const states=(order.assigned||[]).map(x=>unitState(x.unit));
  if(pending==='refund')order.payment='refunded';
  else if(pending==='paid')order.payment='paid';
  else order.dates[++order.stage]=todayCH();
+ (order.assigned||[]).forEach(({group,unit},i)=>{
+  if(states[i]!==unitState(unit))noteMovement(group,unit,'Sortie',order.pickup?'Retrait':'Expédition');
+ });
  pending=null;renderOrder();drawOperations();$('trackTitle').focus();
 };
 function route(){
+ stopScanner();
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
  const selected=records.find(o=>path==='dossier/'+o.ref);

@@ -6,7 +6,7 @@ function patch(key,value){
  html=html.replace(key,()=>value)
 }
 patch('RecyTech — Suivi V2','RecyTech — Commandes · Administration')
-patch('</style>',read('orders.css')+read('stock.css')+read('products.css')+'</style>')
+patch('</style>',read('orders.css')+read('stock.css')+read('products.css')+read('inventory.css')+'</style>')
 patch('<div class="header-right">','<nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a></nav><div class="header-right" hidden>')
 patch('<main class="shell" id="listing">',read('orders.html.part')+read('stock.html.part')+read('products.html.part')+'<main class="shell" id="listing" hidden>')
 patch('<footer class="site-footer">','<footer class="site-footer" hidden>')
@@ -22,7 +22,7 @@ patch('total:(cents-discount)/100+order.fee','total:(cents-discount)/100+record.
 const shopRoute=html.match(/function route\(\)\{[\s\S]*?\n\}/)
 if(!shopRoute)throw Error('Missing shop route')
 patch(shopRoute[0],'')
-patch('updateCart();route();',read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\n'+read('photos.js')+'\nroute();')
+patch('updateCart();route();',read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\n'+read('photos.js')+'\n'+read('inventory.js')+'\nroute();')
 new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1])
 fs.writeFileSync(__dirname+'/orders-v1-standalone.html',html)
 fs.writeFileSync(__dirname+'/stock-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — Stock · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='stock'"))

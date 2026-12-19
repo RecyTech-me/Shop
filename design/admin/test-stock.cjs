@@ -4,7 +4,7 @@ const file=__dirname+'/stock-v1-standalone.html'
 const html=require('node:fs').readFileSync(file,'utf8')
 const errors=[]
 const virtualConsole=new VirtualConsole().on('jsdomError',e=>{errors.push(e.message);console.error(e.message.slice(0,160))})
-const w=new JSDOM(html,{url:require('node:url').pathToFileURL(file).href,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole,beforeParse(w){w.scrollTo=(x,y)=>{w.scrollY=y}}}).window
+const w=new JSDOM(html,{url:require('node:url').pathToFileURL(file).href,runScripts:'dangerously',pretendToBeVisual:true,virtualConsole,beforeParse(w){w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){this.open=false};w.scrollTo=(x,y)=>{w.scrollY=y}}}).window
 const q=s=>w.document.querySelector(s)
 const visible=s=>q(s)&&!q(s).closest('[hidden]')
 function click(s){assert(visible(s)&&!q(s).matches(':disabled'),s);q(s).click()}
@@ -46,9 +46,9 @@ async function run(){
  searchStock('test-123')
  assert.equal(q('#stockList').children.length,1)
  await open('optiplex7060')
- click('#units button')
+ click('#units button');fill('#moveType','hold');fill('#moveReason','Réparation');click('#saveMove')
  assert.match(q('#stockSummary').textContent,/Disponibles 8/)
- click('#units button')
+ click('#units button');fill('#moveType','free');click('#saveMove')
  assert.match(q('#stockSummary').textContent,/Disponibles 9/)
  await stock();searchStock('')
  await open('optiplex7060');click('[data-variant="16"]')
@@ -62,7 +62,7 @@ async function run(){
  assert.equal(q('#stockOptions [aria-pressed="true"]').dataset.variant,'16')
  await stock();searchStock('')
  await open('keyboard')
- click('#units button');fill('#stockQty','0');click('#unitForm .basket-save')
+ click('#units button');fill('#stockQty','0');fill('#quantityReason','Don');click('#unitForm .basket-save')
  assert.match(q('#stockSummary').textContent,/Disponibles 0Réservés 2/)
  await stock();click('[data-stock="empty"]');checkZeroCells()
  assert.equal(q('#stockList').children.length,1)

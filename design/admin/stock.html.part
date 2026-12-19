@@ -4,9 +4,10 @@
 <h1 tabindex="-1" id="stockTitle">Stock</h1>
 <div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label></div>
 </div>
-<div id="stockFilters" role="group" aria-label="Filtrer les produits"></div>
+<div class="stock-bar"><div id="warehouseStats"></div><div class="audit-tools"><button id="historyBtn">Historique</button><button id="exportStock">Exporter CSV</button><button class="basket-save" id="auditBtn">Inventaire physique</button></div></div>
+<div class="stock-bar stock-filters"><div id="stockFilters" role="group" aria-label="Filtrer les produits"></div><select id="warehouseCategory" aria-label="Catégorie"><option value="">Toutes les catégories</option></select></div>
 <section class="orders-table" aria-label="Stock par produit">
-<div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>À vérifier</span><span></span></div>
+<div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>Indisponibles</span><span></span></div>
 <div id="stockList"></div>
 <div id="emptyStock" hidden><p>Aucun produit trouvé.</p><button id="resetStock">Réinitialiser les filtres</button></div>
 </section></div>
@@ -36,15 +37,38 @@
 <p id="lotHint">Vous pouvez coller toute une colonne depuis un tableur.</p>
 <label id="missingLabel" class="co-check"><input type="checkbox" id="missingSerial"><span id="missingText">Aucun numéro disponible</span></label>
 </div>
+<label id="adjustReason" hidden>Motif de l’ajustement<input id="quantityReason" maxlength="120"></label>
 <p id="unitError" role="alert"></p>
 <div class="track-actions"><button id="closeUnit" type="button">Annuler</button><button class="basket-save" id="saveUnits">Enregistrer</button></div>
 </form>
 <p role="status" id="stockNotice"></p>
 <div id="stockSummary" role="group" aria-label="Filtrer les exemplaires"></div>
 <p id="holdHelp" hidden>Ces appareils restent dans l’inventaire et ne sont pas disponibles à la vente.</p>
+<div id="selectionBar" hidden><label><input type="checkbox" id="selectVisible"> <span id="selectionCount">Tout sélectionner</span></label><button id="bulkChange" hidden>Gérer la sélection</button></div>
 <div id="units" class="orders-table"></div>
 <button id="moreRows" hidden>Afficher la suite</button>
 </section>
 </div>
 </div>
+<dialog id="movementDialog" class="warehouse-dialog"><form class="co-panel" id="movementForm" method="dialog">
+<h2 id="moveTitle"></h2><p id="moveInfo"></p>
+<label>Action<select id="moveType"></select></label>
+<label id="moveSerialLabel">Service Tag ou numéro de série<input id="moveSerial" maxlength="60"></label>
+<label id="moveTargetLabel">Configuration de destination<select id="moveTarget"></select></label>
+<label id="moveReasonLabel">Motif<select id="moveReason"></select></label>
+<label>Précision facultative<input id="moveNotes" maxlength="160"></label>
+<p id="moveError" role="alert"></p>
+<div class="track-actions"><button type="button" id="abortMove">Annuler</button><button class="basket-save" id="saveMove">Confirmer</button></div></form></dialog>
+<dialog id="stockDialog" class="warehouse-dialog"><div class="co-panel">
+<div class="co-heading"><h2 id="warehouseTitle"></h2><button id="closeWarehouse">Fermer</button></div>
+<section id="auditArea">
+<form id="scanForm" class="scan-tools"><input id="scanValue" placeholder="Service Tag ou identifiant interne" aria-label="Identifiant à contrôler" autocomplete="off" required><button class="basket-save">Pointer</button><button type="button" id="cameraButton">Caméra</button></form>
+<video id="cameraView" autoplay muted playsinline hidden></video>
+<p id="scanStatus" role="status"></p>
+<div id="auditSummary"></div>
+<div id="auditRows"></div>
+<div class="track-actions"><button id="resetAudit">Recommencer</button><button id="auditExport" class="basket-save">Exporter les écarts</button></div>
+</section>
+<section id="historyArea" hidden><input type="search" placeholder="Produit, identifiant, commande ou motif" aria-label="Rechercher un mouvement" id="historyQuery"><div id="historyRows"></div></section>
+</div></dialog>
 </main>

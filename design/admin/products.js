@@ -200,7 +200,7 @@ $('variantAction').onsubmit=e=>{
  $('variantDialog').close();
 };
 function linked(g){
- return g.units.some(u=>u.ref)||records.some(o=>o.lines.some(x=>x.product===g.p[6]&&x.variant===g.v.id));
+ return g.units.some(u=>u.ref||u.exit)||records.some(o=>o.lines.some(x=>x.product===g.p[6]&&x.variant===g.v.id));
 }
 $('publishProduct').onclick=()=>{
  if(!cleanEditor())return;
@@ -255,7 +255,7 @@ function removeVariant(g){
  if(packs.length){$('variantNotice').textContent='Configuration utilisée dans le pack '+packs.join(', ')+'. Modifiez sa composition avant de continuer.';return}
  const targets=variantsOf(edited).filter(x=>x!==g);
  if(!targets.length){$('variantNotice').textContent='Conservez une configuration ou archivez le produit.';return}
- const archive=linked(g),move=g.units.filter(u=>!u.ref);
+ const archive=linked(g),move=g.units.filter(u=>!u.ref&&!u.exit);
  const select=document.createElement('select');
  select.required=true;
  select.add(new Option('Choisissez la configuration de destination',''));
@@ -265,7 +265,8 @@ function removeVariant(g){
   if(move.length){
    const target=targets.find(t=>t.key===select.value);
    if(!target)return 'Sélectionnez une configuration.';
-   target.units.push(...move);g.units=g.units.filter(u=>u.ref);
+   for(const u of move)noteMovement(target,u,'Transfert','Depuis '+g.name);
+   target.units.push(...move);g.units=g.units.filter(u=>u.ref||u.exit);
   }
   if(archive)g.archived=true;
   else inventory.splice(inventory.indexOf(g),1);

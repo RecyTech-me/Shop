@@ -21,7 +21,7 @@ function allocate(o){
   for(let i=0;i<line.quantity;i++)for(const [product,variant] of parts){
    const group=inventory.find(g=>g.key===product+'-'+variant);
    if(group?.archived)return false;
-   const unit=group?.units.find(u=>!u.ref&&!u.hold&&!needed.some(n=>n.unit===u));
+   const unit=group?.units.find(u=>!u.ref&&!u.hold&&!u.exit&&!needed.some(n=>n.unit===u));
    if(!unit)return false;
    needed.push({group,unit});
   }
@@ -42,11 +42,12 @@ for(const o of records){
 }
 demoUnit(inventory.find(g=>g.key==='optiplex7060-8')).hold=true;
 function unitState(u){
+ if(u.exit)return 'gone';
  if(u.ref&&!u.ref.cancelled)return u.ref.stage===3||(!u.ref.pickup&&u.ref.stage===2)?'gone':'reserved';
  return u.hold?'hold':'free';
 }
-const stockLabels={free:'Disponibles',reserved:'Réservés',hold:'À vérifier'};
-const statusText={free:'Disponible',reserved:'Réservé',hold:'À vérifier',gone:'Sorti'};
+const stockLabels={free:'Disponibles',reserved:'Réservés',hold:'Indisponibles'};
+const statusText={free:'Disponible',reserved:'Réservé',hold:'Indisponible',gone:'Sorti'};
 const countsFor=g=>g.units.reduce((n,u)=>{n[unitState(u)]++;return n},{free:0,reserved:0,hold:0,gone:0});
 const filters={all:'Tout',...stockLabels,empty:'En rupture'};
 function makeText(tag,text,cls){
@@ -64,7 +65,7 @@ function matchingGroup(groups,term){
 }
 function drawStock(){
  const term=normalizeSearch($('stockQuery').value);
- const data=stockProducts().map(p=>{
+ const data=stockProducts().filter(p=>!$('warehouseCategory').value||p[2]===Number($('warehouseCategory').value)).map(p=>{
   const groups=groupsFor(p);
   const n=countsFor({units:groups.flatMap(g=>g.units)});
   return {p,groups,n};
@@ -75,6 +76,7 @@ function drawStock(){
   button.setAttribute('aria-pressed',String(k===stockFilter));
   button.lastChild.textContent=subset(k).length;
  }
+ drawWarehouseStats(subset(stockFilter));
  const list=$('stockList');list.replaceChildren();
  for(const {p,groups,n} of subset(stockFilter)){
   const link=document.createElement('a');link.href='#stock/'+p[6];link.className='stock-row';
@@ -102,7 +104,7 @@ for(const [k,label] of Object.entries(filters)){
  $('stockFilters').append(button);
 }
 $('stockQuery').oninput=drawStock;
-$('resetStock').onclick=()=>{stockFilter='all';$('stockQuery').value='';drawStock()};
+$('resetStock').onclick=()=>{stockFilter='all';$('warehouseCategory').value='';$('stockQuery').value='';drawStock()};
 $('stockList').onclick=()=>{stockY=window.scrollY};
 function drawAssigned(o){
  const box=$('assigned');box.replaceChildren();
@@ -135,6 +137,7 @@ function openStock(path){
 }
 function drawUnits(message='',highlight){
  const g=currentStock,n=countsFor(g),list=$('units');
+ resetSelection();
  $('stockSummary').hidden=$('units').hidden=false;
  $('newUnit').hidden=!!g.archived||catalog.get(g.p)?.state==='archived';
  $('editCatalog').href='#produits/'+g.p[6];
@@ -186,21 +189,11 @@ function drawUnits(message='',highlight){
   const name=makeText('b',g.bulk?g.name:u.serial||u.id);
   if(!g.bulk)name.append(makeText('small',u.serial?'N° de série · '+u.id:'Identifiant interne'));
   row.append(name,makeText('span',statusText[state],state));
-  if(state==='reserved'||state==='gone'){
-   const a=makeText('a',u.ref.ref+' →');a.href='#dossier/'+u.ref.ref;row.append(a);
-  }else{
-   const button=makeText('button',u.hold?'Remettre en stock':'Marquer à vérifier');
-   button.onclick=()=>{
-    if(u.ref&&!u.ref.cancelled)return;
-    u.hold=!u.hold;
-    resetUnitView();drawUnits((u.serial||u.id)+' · '+statusText[unitState(u)],u.id);
-    list.querySelector('button')?.focus();
-   };
-   row.append(button);
-  }
+  decorateUnit(row,name,g,u,state);
   if(match(u))row.style.background='var(--tint)';
   list.append(row);
  }
+ updateSelection();
 }
 let adjustQuantity=false;
 const serialsFromField=()=>$('serialInput').value.split(/[\r\n,;\t]+/).map(s=>s.trim().toUpperCase()).filter(Boolean);
@@ -224,6 +217,9 @@ function openUnitForm(adjust=false){
  if(g.archived||catalog.get(g.p)?.state==='archived')return;
  adjustQuantity=adjust;
  $('unitForm').reset();
+ $('selectionBar').hidden=true;
+ $('adjustReason').hidden=!adjust;
+ $('quantityReason').required=adjust;
  $('unitForm').hidden=false;
  $('stockSummary').hidden=$('units').hidden=$('holdHelp').hidden=$('moreRows').hidden=true;
  $('newUnit').hidden=true;
@@ -262,8 +258,12 @@ $('unitForm').onsubmit=e=>{
  const added=[];
  if(g.bulk){
   const delta=qty-(adjustQuantity?countsFor(g).free:0);
-  for(let i=0;i<delta;i++)addUnit(g);
-  for(let i=0;i< -delta;i++)g.units.splice(g.units.findIndex(u=>unitState(u)==='free'),1);
+  const reason=$('quantityReason').value.trim();
+  if(adjustQuantity&&!reason)return fail('Précisez le motif de l’ajustement.');
+  for(let i=0;i<delta;i++)noteMovement(g,addUnit(g),'Entrée',reason||'Ajout au stock');
+  for(const u of g.units.filter(u=>unitState(u)==='free').slice(0,Math.max(0,-delta))){
+   u.exit=reason;noteMovement(g,u,'Sortie',reason);
+  }
  }else{
   const serials=serialsFromField();
   if(serials.length>qty)return fail('Plus de numéros que d’appareils. Vérifiez la quantité.');
@@ -277,6 +277,7 @@ $('unitForm').onsubmit=e=>{
   for(let i=0;i<qty;i++)added.push(addUnit(g,serials[i]));
  }
  $('unitForm').hidden=true;
+ for(const u of added)noteMovement(g,u,'Entrée','Ajout au stock');
  const single=added[0];
  resetUnitView();
  drawUnits(g.bulk?'Quantité mise à jour.':qty===1?'Exemplaire ajouté · '+(single.serial||single.id):qty+' exemplaires ajoutés.',new Set(added.map(u=>u.id)));
