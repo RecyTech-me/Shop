@@ -9,3 +9,5 @@ Open `product-v1-standalone.html` directly as a self-contained offline prototype
 - No production changes.
 
 - Header divider restored; entire catalogue cards are semantic links. Both prototype entry points now offer the same navigation.
+
+Selections are retained per product in memory. The specification follows the RAM selection. The purchase button shows a total only for multiple units. Continue shopping returns to the listing. Available quantities account for current cart lines. The example bundle consumes one 8 GB OptiPlex 7060, P2417H, KB522 and mouse. This composition is for testing only.
