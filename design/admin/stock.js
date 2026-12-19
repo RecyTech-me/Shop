@@ -20,6 +20,7 @@ function allocate(o){
   const parts=line.product==='noel'?bundleParts:[[line.product,line.variant]];
   for(let i=0;i<line.quantity;i++)for(const [product,variant] of parts){
    const group=inventory.find(g=>g.key===product+'-'+variant);
+   if(group?.archived)return false;
    const unit=group?.units.find(u=>!u.ref&&!u.hold&&!needed.some(n=>n.unit===u));
    if(!unit)return false;
    needed.push({group,unit});
@@ -78,7 +79,7 @@ function drawStock(){
  for(const {p,groups,n} of subset(stockFilter)){
   const link=document.createElement('a');link.href='#stock/'+p[6];link.className='stock-row';
   const product=document.createElement('div');product.className='stock-product';
-  const image=frames[p[6]]?photo(p):'<svg class="stock-icon"><use href="#'+categories[p[2]][1]+'"/></svg>';
+  const image=productPicture(p);
   product.innerHTML='<div class="basket-image" aria-hidden="true">'+image+'</div>';
   const caption=makeText('span','');
   caption.append(makeText('b',p[0]),makeText('small',p[1]+(groups.length>1?' · '+groups.length+' configurations':'')));
@@ -111,7 +112,7 @@ function drawAssigned(o){
  for(const {group,unit} of o.assigned){
   const a=makeText('a','');
   a.href='#stock/'+group.key+'/'+unit.id;
-  a.append(makeText('span',group.name),makeText('b',group.bulk?'1 ×':unit.serial||unit.id));
+  a.append(makeText('span',group.originalName||group.name),makeText('b',group.bulk?'1 ×':unit.serial||unit.id));
   box.append(a);
  }
 }
@@ -121,9 +122,9 @@ function openStock(path){
  resetUnitView();
  $('groupForm').hidden=true;
  const [key,unitId]=path.split('/');
- const groups=inventory.filter(g=>g.p[6]===key);
+ const groups=inventory.filter(g=>g.p[6]===key).sort((a,b)=>Number(!!a.archived)-Number(!!b.archived));
  currentStock=inventory.find(g=>g.key===key)||matchingGroup(groups,normalizeSearch($('stockQuery').value))||groups[0];
- $('optionForm').hidden=$('productForm').hidden=true;
+ $('optionForm').hidden=true;
  $('stockDetail').hidden=!currentStock;
  $('inventory').hidden=!!currentStock;
  $('unitForm').hidden=true;
@@ -134,12 +135,14 @@ function openStock(path){
 }
 function drawUnits(message='',highlight){
  const g=currentStock,n=countsFor(g),list=$('units');
- $('stockSummary').hidden=$('units').hidden=$('newUnit').hidden=false;
+ $('stockSummary').hidden=$('units').hidden=false;
+ $('newUnit').hidden=!!g.archived||catalog.get(g.p)?.state==='archived';
+ $('editCatalog').href='#produits/'+g.p[6];
  $('stockName').textContent=g.p[0];
  $('stockType').textContent=g.p[1];
- if($('stockHero').dataset.key!==g.p[6]){
+ {
   $('stockHero').dataset.key=g.p[6];
-  $('stockHero').innerHTML=frames[g.p[6]]?photo(g.p):'<svg class="stock-icon"><use href="#'+categories[g.p[2]][1]+'"/></svg>';
+  $('stockHero').innerHTML=productPicture(g.p);
   refreshPhotos($('stockHero'),true);
  }
  $('unitHeading').textContent=g.v.name;
@@ -170,7 +173,7 @@ function drawUnits(message='',highlight){
   const row=makeText('div','','unit');
   row.append(makeText('b','Stock disponible'),makeText('strong',n.free,'free'));
   const adjust=makeText('button','Ajuster la quantité');
-  adjust.onclick=()=>openUnitForm(true);row.append(adjust);list.append(row);
+  adjust.hidden=$('newUnit').hidden;adjust.onclick=()=>openUnitForm(true);row.append(adjust);list.append(row);
  }
  const visible=g.units.filter(u=>!(g.bulk&&unitState(u)==='free')&&(unitFilter==='all'||unitFilter===unitState(u))).sort((a,b)=>rank(a)-rank(b));
  $('moreRows').hidden=visible.length<=rowLimit;
@@ -218,6 +221,7 @@ function updateBatch(){
 function openUnitForm(adjust=false){
  $('groupForm').hidden=$('optionForm').hidden=true;
  const g=currentStock;
+ if(g.archived||catalog.get(g.p)?.state==='archived')return;
  adjustQuantity=adjust;
  $('unitForm').reset();
  $('unitForm').hidden=false;
@@ -282,27 +286,6 @@ let productSequence=0;
 const productTypes=['Ordinateur portable','Ordinateur fixe','Écran','Périphérique','Vidéoprojecteur'];
 productTypes.forEach((name,i)=>$('productType').add(new Option(name,i+1)));
 const normalizedLabel=text=>normalizeSearch(text).replace(/\s+/g,' ');
-$('newProduct').onclick=()=>{
- $('productForm').reset();
- $('productError').textContent='';
- $('productForm').hidden=false;
- $('productName').focus();
-};
-$('closeProduct').onclick=()=>{$('productForm').hidden=true;$('newProduct').focus()};
-$('productForm').onsubmit=e=>{
- e.preventDefault();
- const name=$('productName').value.trim(),type=Number($('productType').value);
- if(stockProducts().some(p=>normalizedLabel(p[0])===normalizedLabel(name))){
-  $('productError').textContent='Ce produit existe déjà. Ouvrez sa fiche pour lui ajouter une option.';
-  return;
- }
- const price=Number($('basePrice').value);
- const p=[name,productTypes[type-1],type,price,0,false,'custom'+(++productSequence),false,false];
- const v={id:'base',name:'Configuration standard',price,stock:0};
- inventory.unshift({p,v,key:p[6]+'-base',units:[],bulk:type===4,name});
- $('stockQuery').value='';stockFilter='all';stockY=0;
- location.hash='stock/'+p[6];
-};
 function drawOptions(group){
  $('groupForm').hidden=true;
 
@@ -314,7 +297,7 @@ function drawOptions(group){
   const button=makeText('button','');
   button.dataset.variant=g.v.id;
   button.setAttribute('aria-pressed',String(group===g));
-  button.append(makeText('b',g.v.name),makeText('small',format(g.v.price)),makeText('span',n.free+' dispo.'));
+  button.append(makeText('b',g.v.name+(g.archived?' · Archivée':'')),makeText('small',format(g.v.price)),makeText('span',n.free+' dispo.'));
   button.onclick=()=>{
    resetUnitView();currentStock=g;
    $('unitForm').hidden=$('optionForm').hidden=true;
@@ -327,13 +310,13 @@ function drawOptions(group){
  if(selected){panel.scrollLeft=selected.offsetLeft-panel.firstElementChild.offsetLeft;panel.scrollTop=selected.offsetTop-panel.firstElementChild.offsetTop}
 }
 $('newOption').onclick=()=>{
- if(!$('unitForm').hidden)drawUnits();
+
  if(productAxes.has(currentStock.p)){openGroup(true);return}
  $('groupForm').hidden=true;
  $('unitForm').hidden=true;
  $('optionForm').reset();
  $('optionError').textContent='';
- $('baseLabel').hidden=$('baseName').disabled=groupsFor(currentStock.p).length>1;
+ $('baseLabel').hidden=$('baseName').disabled=groupsFor(currentStock.p).filter(g=>!g.archived).length>1;
  $('optionPrice').value=currentStock.v.price.toFixed(2);
  $('optionForm').hidden=false;
  $($('baseName').disabled?'optionName':'baseName').focus();
@@ -341,7 +324,7 @@ $('newOption').onclick=()=>{
 $('closeOption').onclick=()=>{$('optionForm').hidden=true;$('newOption').focus()};
 $('optionForm').onsubmit=e=>{
  e.preventDefault();
- const p=currentStock.p,groups=groupsFor(p);
+ const p=currentStock.p,groups=groupsFor(p).filter(g=>!g.archived);
  const base=$('baseName').value.trim(),name=$('optionName').value.trim();
  const labels=groups.length===1?[base]:groups.map(g=>g.v.name);
  if(!name||!labels[0]||labels.some(l=>normalizedLabel(l)===normalizedLabel(name))){
@@ -352,12 +335,11 @@ $('optionForm').onsubmit=e=>{
   groups[0].v.name=base;
   groups[0].name=p[0]+' · '+base;
  }
- const v={id:'opt'+(groups.length+1),name,price:Number($('optionPrice').value),stock:0};
+ const v={id:nextVariantId(p),name,price:Number($('optionPrice').value),stock:0};
  currentStock={p,v,bulk:currentStock.bulk,key:p[6]+'-'+v.id,units:[],name:p[0]+' · '+name};
  inventory.push(currentStock);resetUnitView();
  $('optionForm').hidden=true;
- drawUnits('Option ajoutée · '+name);
- $('newUnit').focus({preventScroll:true});
+ renderVariants();
 };
 
 // Configurations keep their stable IDs so existing units and orders stay linked.
@@ -386,7 +368,7 @@ function addValue(value=''){
  return input;
 }
 function openGroup(extend){
- if(!$('unitForm').hidden)drawUnits();
+
  extending=extend;
  $('unitForm').hidden=$('optionForm').hidden=true;
  $('groupForm').hidden=false;
@@ -411,7 +393,7 @@ for(const id of ['axisName','axisChoice','axisValues']){
 }
 const configName=(axes,values)=>values.map((v,i)=>axes[i]+' · '+v).join(' / ');
 function previewGroup(){
- const p=currentStock.p,groups=groupsFor(p);
+ const p=currentStock.p,groups=groupsFor(p).filter(g=>!g.archived);
  const prior=productAxes.get(p)||[];
  const axis=$('axisName').value.trim();
  const values=Array.from($('axisValues').querySelectorAll('input'),el=>el.value.trim());
@@ -470,12 +452,12 @@ $('groupForm').onsubmit=e=>{
  for(const r of proposals.filter(r=>r.keep)){
   r.g.values=r.vals;r.g.v.name=r.name;r.g.name=p[0]+' · '+r.name;
  }
- let next=groupsFor(p).length;
+
  for(const r of additions){
-  const v={id:'opt'+(++next),name:r.name,price:Number(r.price.value),stock:0};
+  const v={id:nextVariantId(p),name:r.name,price:Number(r.price.value),stock:0};
   inventory.push({p,v,values:r.vals,bulk:currentStock.bulk,key:p[6]+'-'+v.id,units:[],name:p[0]+' · '+r.name});
  }
  productAxes.set(p,axisDraft);
  clearProposals();
- drawUnits('Configurations enregistrées.');
+ $('groupForm').hidden=true;renderVariants();
 };

@@ -12,13 +12,13 @@ Le tableau affiche 20 commandes par page. Les boutons Date et Montant inversent 
 
 ## Stock
 
-Ouvrir stock-v1-standalone.html ou utiliser le lien Stock de l’administration. Les deux fichiers autonomes sont générés à partir des mêmes sources. Naviguer dans le même onglet pour conserver les modifications entre les commandes et le stock.
+Ouvrir stock-v1-standalone.html ou utiliser le lien Stock de l’administration. Les trois fichiers autonomes sont générés à partir des mêmes sources. Naviguer dans le même onglet pour conserver les modifications entre les commandes et le stock.
 
 Les compteurs de filtres représentent les produits. La liste additionne les quantités de toutes les configurations. Une recherche par numéro ouvre la configuration correspondante. Les quantités disponibles initiales reprennent les valeurs du catalogue fictif. Les appareils réservés, sortis et à vérifier ont été ajoutés séparément. Chaque appareil possède un numéro interne. Le numéro constructeur est demandé sauf s’il est indisponible. Les périphériques sont gérés en quantité. Les composants des packs sont attribués individuellement. Le câble vidéo reste une option sans inventaire dédié.
 
 L’attribution se fait en mémoire pour les commandes de démonstration. La sortie intervient à l’expédition ou lors du retrait effectif. Aucun délai de réservation ne tourne dans la maquette. Il n’y a ni base partagée avec le magasin ni persistance après rechargement.
 
-Créer un produit avec son prix de base, puis ajouter les options depuis sa fiche. À la première option, nommer la configuration de base pour conserver ses exemplaires et son prix. Chaque option supplémentaire démarre sans exemplaire. « Ajouter un groupe » combine chaque valeur avec les configurations existantes. La première valeur reprend leurs exemplaires, leurs identifiants et leurs prix. Vérifier ce choix dans l’aperçu avant de confirmer. Les autres combinaisons sont facultatives, ont un prix individuel et démarrent à zéro exemplaire. « Ajouter une option » permet ensuite d’étendre un groupe. La maquette ne publie rien dans le catalogue.
+Dans Produits, créer un produit avec son prix de base, puis ajouter les options depuis sa fiche. À la première option, nommer la configuration de base pour conserver ses exemplaires et son prix. Chaque option supplémentaire démarre sans exemplaire. « Ajouter un groupe » combine chaque valeur avec les configurations existantes. La première valeur reprend leurs exemplaires, leurs identifiants et leurs prix. Vérifier ce choix dans l’aperçu avant de confirmer. Les autres combinaisons sont facultatives, ont un prix individuel et démarrent à zéro exemplaire. « Ajouter une option » permet ensuite d’étendre un groupe. La maquette ne publie rien dans le catalogue.
 
 Tester avec `node test-stock.cjs` et `node test-orders.cjs` après la génération.
 
@@ -27,3 +27,11 @@ Tester avec `node test-stock.cjs` et `node test-orders.cjs` après la générati
 Dans la fiche produit, sélectionner une configuration puis « Ajouter au stock ». La maquette accepte 1 à 999 exemplaires par saisie. Coller les numéros par ligne ou depuis un tableur. La quantité augmente si davantage de numéros sont collés. Pour les appareils restants sans numéro constructeur, confirmer la génération des identifiants internes. Un doublon bloque toute la saisie avant la création des exemplaires. Les périphériques restent gérés par quantité.
 
 « À vérifier » est un état manuel qui exclut un appareil des disponibilités. Seuls les appareils libres peuvent être mis de côté. « Remettre en stock » permet de les rendre à nouveau disponibles.
+
+## Produits
+
+Ouvrir products-v1-standalone.html. Les fiches, médias locaux, catégories, prix, configurations et packs sont modifiables dans Produits. Stock gère les exemplaires, leurs identifiants et les quantités. Les publications restent fictives. Les photos sélectionnées sont affichées à partir du navigateur, sans téléversement. La quantité disponible d’un pack dépend du composant limitant. Les catégories d’appareils et les périphériques en quantité ont des modes de suivi distincts, fixés à la création.
+
+Une configuration en cours d’utilisation dans un pack doit être retirée de sa composition avant suppression ou archivage. Les exemplaires hors commande peuvent être transférés après vérification. Les commandes historiques conservent leurs prix et références. Les changements n’affectent pas les autres onglets ou le site en production.
+
+Exécuter `node test-products.cjs` pour les scénarios Produits. Les tests DOM simulent la boîte de dialogue et les URL locales des photos. Ils ne vérifient pas la mise en page ni le décodage des fichiers image.

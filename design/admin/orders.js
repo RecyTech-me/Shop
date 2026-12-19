@@ -173,14 +173,17 @@ function route(){
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
  const selected=records.find(o=>path==='dossier/'+o.ref);
+ const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
  for(const link of $('adminNav').children){
-  if(link.hash===(stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  if(link.hash===(productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
- $('orders').hidden=stockView||!!selected;
+ $('productAdmin').hidden=!productView;
+ $('orders').hidden=productView||stockView||!!selected;
  $('tracking').hidden=!selected;
+ if(productView){openProductAdmin(path.slice(9));return}
  if(stockView){openStock(path.slice(6));return}
  if(!selected){
   drawOrders();transitionTo($('orders'));
