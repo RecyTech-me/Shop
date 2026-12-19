@@ -33,7 +33,7 @@ function productList(){
  }
  const rows=$('catalogRows');rows.replaceChildren();
  for(const [p,m] of filter(publicationFilter)){
-  const link=makeText('a','','catalog-row');link.href='#produits/'+p[6];
+  const link=makeText('a','','product-link');link.href='#produits/'+p[6];
   const info=makeText('div','','stock-product');
   info.innerHTML='<div class="basket-image" aria-hidden="true">'+productPicture(p)+'</div>';
   const desc=makeText('span',''),groups=variantsOf(p);
@@ -42,9 +42,16 @@ function productList(){
   const badge=makeText('span',publication[m.state],'pub '+m.state);
   const prices=m.parts?[m.price]:groups.map(g=>g.v.price);
   const price=(new Set(prices).size>1?'Dès ':'')+format(Math.min(...prices));
-  link.append(info,badge,makeText('span',availableCount(p),'available'),makeText('b',price));
-  link.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#arrow"/></svg>');
-  rows.append(link);
+  const count=makeText(m.parts?'span':'a',availableCount(p),'available');
+  if(!m.parts){
+   count.href='#stock/'+p[6];
+   count.setAttribute('aria-label','Stock de '+p[0]+' · '+count.textContent+' disponibles');
+  }
+  const row=makeText('div','','catalog-row');
+  link.append(info);
+  row.append(link,badge,count,makeText('b',price));
+  row.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#arrow"/></svg>');
+  rows.append(row);
  }
  $('catalogEmpty').hidden=!!rows.children.length;
  refreshPhotos(rows,true);
@@ -169,7 +176,7 @@ $('productForm').onsubmit=e=>{
  removed.forEach(releasePhoto);
  dirty=false;
  if(!edited){publicationFilter='all';$('findProduct').value='';location.hash='produits/'+p[6]}
- else{openProductAdmin(p[6]);$('lifeHint').textContent='Fiche enregistrée.'}
+ else{openProductAdmin(p[6]);notifySaved('Fiche enregistrée.')}
 };
 function renderPublication(){
  const m=catalog.get(edited),archived=m.state==='archived';

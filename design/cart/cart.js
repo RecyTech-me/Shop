@@ -65,6 +65,7 @@ function changeLine(i,action,id,cable){
   if(duplicate)i=mergeLine(updated);else cartItems.splice(i,0,updated);
   choices.set(p[6],{selectedVariant:getVariants(p).findIndex(opt=>opt.id===id),quantity:1,accessory:updated.accessory});
   editing=-1;focus='edit';
+  notifySaved('Panier mis à jour.');
  }
  updateCart();
  const panel=$('cartItems');

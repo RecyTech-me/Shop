@@ -12,8 +12,8 @@
 .co-check input:indeterminate{background:var(--green);border-color:var(--green)}
 .co-check input:indeterminate::after{content:"";width:10px;height:2px;background:white;border:0;transform:none}
 #stockPage .co-check input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
-.unit-pick{position:relative;padding-left:30px}
-.unit-pick input{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.unit-pick{position:relative;padding-left:40px;min-height:44px;align-content:center;overflow-wrap:anywhere}
+.unit-pick label{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
 .warehouse-dialog{color:var(--ink);background:white;width:min(94vw,740px);max-height:90vh;border-radius:20px;border:0;padding:0}
 .warehouse-dialog::backdrop{background:#102f2466}
 #movementDialog{width:min(94vw,500px)}
@@ -36,3 +36,9 @@
 #cameraView{display:block;width:100%;height:180px;object-fit:cover;margin-top:12px;border-radius:12px}
 @media(max-width:640px){.audit-tools{width:100%;gap:6px}.audit-tools .basket-save{width:100%}.stock-filters select{width:100%}.audit-line span,.scan-tools input{flex-basis:100%}.audit-line{gap:6px}#warehouseStats{justify-content:start}.warehouse-dialog .co-heading h2{font-size:21px}.warehouse-dialog .co-panel{padding:16px}}
 #stockPage h1[tabindex="-1"]:focus{outline:none}
+
+#stockNotice:not(:empty){background:var(--tint);padding:12px 16px;border-radius:12px;scroll-margin:24px}
+#adminNav a,#stockSummary button,.row-buttons button,.variant-row a{display:inline-flex;align-items:center;min-height:44px}
+#stockSummary button{gap:5px}
+#stockOptions button[aria-pressed=true]{scroll-margin:8px}
+#stockPage .stock-number small{color:var(--muted)}

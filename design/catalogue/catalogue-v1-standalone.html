@@ -207,6 +207,21 @@ main.shell{flex:1 0 auto}
 .bundle-images .tower{right:3%;top:5%;width:35%;height:68%}
 .bundle-images .keyboard{left:10%;top:73%;width:45%;height:27%}
 .bundle-images .mouse{right:24%;top:75%;width:13%;height:20%}
+
+:root{--muted:#40584e}
+main h1[tabindex="-1"]:focus{outline:none}
+main :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+main input::placeholder{color:#52665c;opacity:1}
+#savedNotice{position:fixed;z-index:60;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;padding:13px 20px;max-width:90vw;width:max-content;font-weight:600;pointer-events:none}
+#savedNotice:empty{display:none}
+.rail-more{mask-image:linear-gradient(90deg,transparent 0,#000 var(--left-edge,0px),#000 calc(100% - var(--right-edge,0px)),transparent 100%)}
+@media(max-width:720px){
+ html:has(#productPage:not([hidden])){scroll-padding-bottom:96px}
+ body:has(#productPage:not([hidden])) footer{padding-bottom:calc(85px + env(safe-area-inset-bottom))}
+ #buySlot.docked:before{content:"";position:fixed;z-index:21;inset:auto 0 0;height:calc(80px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);pointer-events:none}
+ #buySlot.docked #addButton{position:fixed;z-index:22;inset:auto 16px calc(12px + env(safe-area-inset-bottom));width:auto;box-shadow:0 2px 5px #102f2415}
+ #productPage .quantity button{min-width:44px;min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -250,13 +265,14 @@ main.shell{flex:1 0 auto}
     <fieldset id="configuration"><legend>Configuration</legend><div class="option-grid" id="variantOptions"></div></fieldset>
     <fieldset id="accessoryField"><legend>Accessoires</legend><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></fieldset>
     <div class="purchase-summary"><div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div><div class="quantity" aria-label="Quantité"><button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button><output id="qtyValue" aria-live="polite">1</output><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button></div></div>
-    <button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button>
+    <div id="buySlot"><button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button></div>
     <div class="purchase-info"><span><svg aria-hidden="true"><use href="#shield"/></svg>Garantie 12 mois</span><span><svg aria-hidden="true"><use href="#truck"/></svg>Livraison ou retrait</span></div>
   </section>
   <section class="product-specs"><h2>Caractéristiques</h2><dl id="specList"></dl></section>
 </div>
 </main>
 <dialog id="miniCart" aria-labelledby="cartTitle"><div class="cart-heading"><h2 id="cartTitle">Votre panier</h2><button class="close-cart" id="closeCart" aria-label="Fermer">×</button></div><div id="cartItems"></div><div class="cart-totals"><span>Sous-total</span><span id="cartTotal">0.00 CHF</span></div><button class="cart-continue" id="continueShopping">Continuer mes achats</button></dialog>
+<div id="savedNotice" role="status"></div>
 <footer class="site-footer">
 <div class="shell">
 <div class="footer-body">
@@ -509,6 +525,41 @@ $('variantOptions').addEventListener('change',e=>{if(e.target.name==='configurat
 $('videoCable').addEventListener('change',e=>{accessory=e.target.checked;updatePurchase()});
 $('decreaseQty').addEventListener('click',()=>{quantity--;updatePurchase()});
 $('increaseQty').addEventListener('click',()=>{quantity++;updatePurchase()});
+let savedTimer;
+function notifySaved(message){
+ clearTimeout(savedTimer);
+ $('savedNotice').textContent=message;
+ savedTimer=setTimeout(()=>$('savedNotice').textContent='',2400);
+}
+window.addEventListener('hashchange',()=>{$('savedNotice').textContent=''});
+function updateDock(){
+ const slot=$('buySlot'),button=$('addButton');
+ const rect=slot.getBoundingClientRect();
+ const dock=innerWidth<=720&&rect.width>0&&(rect.bottom>innerHeight-8||rect.top<0);
+ if(dock)slot.style.minHeight=button.offsetHeight+'px';
+ else slot.style.minHeight='';
+ slot.classList.toggle('docked',dock);
+}
+if(window.ResizeObserver){
+ for(const rail of document.querySelectorAll('#categoryNav,#stockOptions,#stockSummary,#orderFilters,#stockFilters,#catalogFilters')){
+  function edges(){
+   const end=rail.scrollWidth-rail.clientWidth;
+   rail.classList.toggle('rail-more',end>2);
+   rail.style.setProperty('--left-edge',rail.scrollLeft>2?'32px':'0px');
+   rail.style.setProperty('--right-edge',rail.scrollLeft<end-2?'32px':'0px');
+  }
+  rail.addEventListener('scroll',edges,{passive:true});
+  new ResizeObserver(edges).observe(rail);
+  new MutationObserver(edges).observe(rail,{childList:true,subtree:true});
+ }
+ const sizeWatcher=new ResizeObserver(updateDock);
+ sizeWatcher.observe($('productPage'));
+ sizeWatcher.observe($('addButton'));
+ window.addEventListener('resize',updateDock);
+ window.addEventListener('scroll',updateDock,{passive:true});
+ window.addEventListener('hashchange',()=>requestAnimationFrame(updateDock));
+}
+
 function updateCart(){
  const count=cartItems.reduce((n,x)=>n+x.quantity,0);
  $('cartCount').textContent=count;
@@ -530,6 +581,7 @@ $('closeCart').addEventListener('click',()=>$('miniCart').close());
 $('continueShopping').addEventListener('click',()=>{$('miniCart').close();if(currentProduct)location.hash='catalogue'});
 $('cartItems').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(b){cartItems.splice(Number(b.dataset.remove),1);updateCart()}});
 window.addEventListener('hashchange',route);
+
 updateCart();route();
 
 </script>

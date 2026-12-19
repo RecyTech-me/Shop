@@ -197,6 +197,21 @@ main.shell{flex:1 0 auto}
 .bundle-images .tower{right:3%;top:5%;width:35%;height:68%}
 .bundle-images .keyboard{left:10%;top:73%;width:45%;height:27%}
 .bundle-images .mouse{right:24%;top:75%;width:13%;height:20%}
+
+:root{--muted:#40584e}
+main h1[tabindex="-1"]:focus{outline:none}
+main :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+main input::placeholder{color:#52665c;opacity:1}
+#savedNotice{position:fixed;z-index:60;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;padding:13px 20px;max-width:90vw;width:max-content;font-weight:600;pointer-events:none}
+#savedNotice:empty{display:none}
+.rail-more{mask-image:linear-gradient(90deg,transparent 0,#000 var(--left-edge,0px),#000 calc(100% - var(--right-edge,0px)),transparent 100%)}
+@media(max-width:720px){
+ html:has(#productPage:not([hidden])){scroll-padding-bottom:96px}
+ body:has(#productPage:not([hidden])) footer{padding-bottom:calc(85px + env(safe-area-inset-bottom))}
+ #buySlot.docked:before{content:"";position:fixed;z-index:21;inset:auto 0 0;height:calc(80px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);pointer-events:none}
+ #buySlot.docked #addButton{position:fixed;z-index:22;inset:auto 16px calc(12px + env(safe-area-inset-bottom));width:auto;box-shadow:0 2px 5px #102f2415}
+ #productPage .quantity button{min-width:44px;min-height:44px}
+}
 #cartPage{padding-top:25px}
 #cartPage h1{font-size:clamp(36px,4vw,54px);letter-spacing:-1.4px;line-height:1.08;margin:0 0 28px}
 #cartPage .back-link{min-height:44px;margin:0 0 6px}
@@ -290,6 +305,11 @@ main.shell{flex:1 0 auto}
  #shippingOptions label,.selection-card,.co-methods label,.basket-next,.basket-save,#paymentBadge,#cancelOrder{transition:background-color .16s,border-color .16s,color .16s}
 }
 
+.basket-actions button{min-height:44px}
+.basket-actions [data-action=remove]{color:var(--muted);font-weight:500}
+.basket-actions [data-action=edit]{font-weight:700;color:var(--green)}
+.basket-info h2 a{position:relative;display:inline-block}.basket-info h2 a:after{content:"";position:absolute;inset:-10px 0 -9px}.basket-item .quantity button{min-width:44px}
+
 #checkout{padding-top:25px}
 #checkout .back-link{min-height:44px;margin-bottom:6px}
 #checkout h1{font-size:clamp(34px,4vw,54px);letter-spacing:-1.4px;line-height:1.08;margin-bottom:28px}
@@ -349,6 +369,15 @@ main.shell{flex:1 0 auto}
 .done-icon:before{content:"";width:32px;height:32px;background:var(--green);mask:var(--tick) center/contain no-repeat}
 #checkoutDone #doneSummary{font-size:18px;color:var(--ink);font-weight:700;margin-bottom:10px}
 @media(max-width:600px){#checkoutDone a{width:100%}.co-panel section h2{gap:7px}.co-panel section h2:before{width:18px;height:18px}}
+
+#nextStep{max-width:46ch;margin:12px auto;color:var(--ink);line-height:1.5}
+#reviewPanel a,.co-heading a,.co-heading button{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:720px){
+ #checkout .co-panel{padding:16px}
+ #checkoutForm section+section{margin-top:14px;padding-top:14px}
+ #checkoutForm .co-fields,#checkoutForm .co-address{row-gap:10px}
+ #checkoutForm .co-heading{margin-bottom:4px}
+}
 </style>
 </head>
 <body>
@@ -392,7 +421,7 @@ main.shell{flex:1 0 auto}
     <fieldset id="configuration"><legend>Configuration</legend><div class="option-grid" id="variantOptions"></div></fieldset>
     <p class="included-power" id="includedPower" hidden><svg aria-hidden="true"><use href="#check"/></svg><span id="powerLabel"></span></p><fieldset id="accessoryField"><legend>Accessoires en option</legend><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></fieldset>
     <div class="purchase-summary"><div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div><div class="quantity" aria-label="Quantité"><button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button><output id="qtyValue" aria-live="polite">1</output><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button></div></div>
-    <button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button>
+    <div id="buySlot"><button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button></div>
     <div class="purchase-info"><span><svg aria-hidden="true"><use href="#shield"/></svg>Garantie 12 mois</span><span><svg aria-hidden="true"><use href="#truck"/></svg>Livraison ou retrait</span></div>
   </section>
   <section class="product-specs"><h2>Caractéristiques</h2><dl id="specList"></dl></section>
@@ -418,6 +447,7 @@ main.shell{flex:1 0 auto}
 <section id="cartEmpty" class="basket-empty" hidden><svg aria-hidden="true"><use href="#bag"/></svg><h2>Votre panier est vide</h2><p>Retrouvez les appareils disponibles dans la boutique.</p><a href="#catalogue">Voir les produits</a></section>
 </main>
 
+<div id="savedNotice" role="status"></div>
 <main id="checkout" class="shell" hidden>
 <a class="back-link" id="checkoutBack" href="#panier"><svg aria-hidden="true"><use href="#arrow"/></svg><span id="checkoutBackLabel">Retour au panier</span></a>
 <h1 tabindex="-1" id="checkoutTitle">Finaliser ma commande</h1>
@@ -458,9 +488,9 @@ main.shell{flex:1 0 auto}
 </section>
 </form>
 <section id="reviewPanel" class="co-panel" hidden>
-<section><div class="co-heading"><h2>Coordonnées</h2><a href="#commande">Modifier</a></div><p id="verifyContact"></p></section>
-<section><div class="co-heading"><h2 id="verifyMode">Livraison</h2><a href="#commande">Modifier</a></div><p id="verifyAddress"></p><p id="verifyBilling" hidden></p></section>
-<section><div class="co-heading"><h2>Paiement</h2><a href="#commande">Modifier</a></div><p id="verifyPayment"></p></section>
+<section><div class="co-heading"><h2>Coordonnées</h2><a href="#commande" data-edit="firstName" aria-label="Modifier les coordonnées">Modifier</a></div><p id="verifyContact"></p></section>
+<section><div class="co-heading"><h2 id="verifyMode">Livraison</h2><a href="#commande" data-edit="street" aria-label="Modifier la livraison">Modifier</a></div><p id="verifyAddress"></p><p id="verifyBilling" hidden></p></section>
+<section><div class="co-heading"><h2>Paiement</h2><a href="#commande" data-edit="paymentMethods" aria-label="Modifier le paiement">Modifier</a></div><p id="verifyPayment"></p></section>
 </section>
 <aside class="basket-summary co-side">
 <div class="co-heading"><h2>Ma commande</h2><a href="#panier">Modifier</a></div>
@@ -475,7 +505,7 @@ main.shell{flex:1 0 auto}
 </div>
 <section id="checkoutDone" class="basket-empty" hidden>
 <span class="done-icon" aria-hidden="true"></span>
-<p id="doneSummary"></p><p>Aucune commande envoyée, aucun montant débité.</p>
+<p id="doneSummary"></p><p id="nextStep"></p><p>Aucune commande envoyée, aucun montant débité.</p>
 <a href="#catalogue">Retour à la boutique</a>
 </section>
 </main>
@@ -807,6 +837,41 @@ $('variantOptions').addEventListener('change',e=>{if(e.target.name==='configurat
 $('videoCable').addEventListener('change',e=>{accessory=getModel(currentProduct).accessory&&e.target.checked;updatePurchase()});
 $('decreaseQty').addEventListener('click',()=>{quantity--;updatePurchase()});
 $('increaseQty').addEventListener('click',()=>{quantity++;updatePurchase()});
+let savedTimer;
+function notifySaved(message){
+ clearTimeout(savedTimer);
+ $('savedNotice').textContent=message;
+ savedTimer=setTimeout(()=>$('savedNotice').textContent='',2400);
+}
+window.addEventListener('hashchange',()=>{$('savedNotice').textContent=''});
+function updateDock(){
+ const slot=$('buySlot'),button=$('addButton');
+ const rect=slot.getBoundingClientRect();
+ const dock=innerWidth<=720&&rect.width>0&&(rect.bottom>innerHeight-8||rect.top<0);
+ if(dock)slot.style.minHeight=button.offsetHeight+'px';
+ else slot.style.minHeight='';
+ slot.classList.toggle('docked',dock);
+}
+if(window.ResizeObserver){
+ for(const rail of document.querySelectorAll('#categoryNav,#stockOptions,#stockSummary,#orderFilters,#stockFilters,#catalogFilters')){
+  function edges(){
+   const end=rail.scrollWidth-rail.clientWidth;
+   rail.classList.toggle('rail-more',end>2);
+   rail.style.setProperty('--left-edge',rail.scrollLeft>2?'32px':'0px');
+   rail.style.setProperty('--right-edge',rail.scrollLeft<end-2?'32px':'0px');
+  }
+  rail.addEventListener('scroll',edges,{passive:true});
+  new ResizeObserver(edges).observe(rail);
+  new MutationObserver(edges).observe(rail,{childList:true,subtree:true});
+ }
+ const sizeWatcher=new ResizeObserver(updateDock);
+ sizeWatcher.observe($('productPage'));
+ sizeWatcher.observe($('addButton'));
+ window.addEventListener('resize',updateDock);
+ window.addEventListener('scroll',updateDock,{passive:true});
+ window.addEventListener('hashchange',()=>requestAnimationFrame(updateDock));
+}
+
 let editing=-1;
 const itemProduct=x=>products.find(p=>p[6]===x.product);
 const itemVariant=x=>getVariants(itemProduct(x)).find(v=>v.id===x.variant);
@@ -874,6 +939,7 @@ function changeLine(i,action,id,cable){
   if(duplicate)i=mergeLine(updated);else cartItems.splice(i,0,updated);
   choices.set(p[6],{selectedVariant:getVariants(p).findIndex(opt=>opt.id===id),quantity:1,accessory:updated.accessory});
   editing=-1;focus='edit';
+  notifySaved('Panier mis à jour.');
  }
  updateCart();
  const panel=$('cartItems');
@@ -939,6 +1005,11 @@ function reviewContact(){
  $('verifyBilling').hidden=$('billingAddress').disabled;
  $('verifyBilling').textContent=$('billingAddress').disabled?'':'Facturation\n'+val('billStreet')+'\n'+val('billPostal')+' '+val('billTown');
 }
+let editSection='';
+$('reviewPanel').addEventListener('click',event=>{
+ const link=event.target.closest('[data-edit]');
+ if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)editSection=link.dataset.edit;
+});
 function openCheckout(step){
  const done=step==='simulation'&&simulated&&!cartItems.length;
  if(!done){
@@ -964,8 +1035,16 @@ function openCheckout(step){
   if(review)reviewContact();
  }
  transitionTo($('checkout'));
- $('checkoutTitle').focus({preventScroll:true});
- window.scrollTo(0,0);
+ if(editSection&&!done&&!review){
+  const target=editSection==='paymentMethods'?$('paymentMethods').querySelector(':checked'):
+   editSection==='street'&&$('pickup').checked?$('deliveryTitle').nextElementSibling:$(editSection);
+  target.focus({preventScroll:true});
+  target.closest('section').scrollIntoView?.({block:'center'});
+ }else{
+  $('checkoutTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+ editSection='';
  return true;
 }
 $('orderButton').addEventListener('click',()=>{location.hash='commande'});
@@ -979,6 +1058,9 @@ $('checkoutForm').addEventListener('submit',e=>{
 $('simulateButton').addEventListener('click',()=>{
  if(!cartItems.length||$('reviewPanel').hidden||!$('checkoutForm').checkValidity())return;
  $('doneSummary').textContent=[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');
+ $('nextStep').textContent=$('transferPay').checked?'Ouvrez le suivi pour retrouver le montant et la référence du virement.':
+  $('pickup').checked?$('collectNote').textContent+' '+($('cashPay').checked?'Le règlement se fait en espèces au retrait.':''):
+  'Consultez le suivi pour voir la préparation et l’expédition de vos articles.';
  simulated=true;
  cartItems.length=0;
  choices.clear();

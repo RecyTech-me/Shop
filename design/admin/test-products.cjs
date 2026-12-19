@@ -94,7 +94,7 @@ async function run(){
  click('#publishProduct')
  assert.equal(q('#publicationState').textContent,'Publié')
  await list()
- assert.equal(q('a[href="#produits/custom2"] .available').textContent,'17')
+ assert.equal(q('a[href="#produits/custom2"] ~ .available').textContent,'17')
  assert.deepEqual(errors,[])
  w.close()
  console.log('Product checks passed')

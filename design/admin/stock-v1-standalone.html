@@ -197,6 +197,21 @@ main.shell{flex:1 0 auto}
 .bundle-images .tower{right:3%;top:5%;width:35%;height:68%}
 .bundle-images .keyboard{left:10%;top:73%;width:45%;height:27%}
 .bundle-images .mouse{right:24%;top:75%;width:13%;height:20%}
+
+:root{--muted:#40584e}
+main h1[tabindex="-1"]:focus{outline:none}
+main :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+main input::placeholder{color:#52665c;opacity:1}
+#savedNotice{position:fixed;z-index:60;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:14px;padding:13px 20px;max-width:90vw;width:max-content;font-weight:600;pointer-events:none}
+#savedNotice:empty{display:none}
+.rail-more{mask-image:linear-gradient(90deg,transparent 0,#000 var(--left-edge,0px),#000 calc(100% - var(--right-edge,0px)),transparent 100%)}
+@media(max-width:720px){
+ html:has(#productPage:not([hidden])){scroll-padding-bottom:96px}
+ body:has(#productPage:not([hidden])) footer{padding-bottom:calc(85px + env(safe-area-inset-bottom))}
+ #buySlot.docked:before{content:"";position:fixed;z-index:21;inset:auto 0 0;height:calc(80px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);pointer-events:none}
+ #buySlot.docked #addButton{position:fixed;z-index:22;inset:auto 16px calc(12px + env(safe-area-inset-bottom));width:auto;box-shadow:0 2px 5px #102f2415}
+ #productPage .quantity button{min-width:44px;min-height:44px}
+}
 #cartPage{padding-top:25px}
 #cartPage h1{font-size:clamp(36px,4vw,54px);letter-spacing:-1.4px;line-height:1.08;margin:0 0 28px}
 #cartPage .back-link{min-height:44px;margin:0 0 6px}
@@ -290,6 +305,11 @@ main.shell{flex:1 0 auto}
  #shippingOptions label,.selection-card,.co-methods label,.basket-next,.basket-save,#paymentBadge,#cancelOrder{transition:background-color .16s,border-color .16s,color .16s}
 }
 
+.basket-actions button{min-height:44px}
+.basket-actions [data-action=remove]{color:var(--muted);font-weight:500}
+.basket-actions [data-action=edit]{font-weight:700;color:var(--green)}
+.basket-info h2 a{position:relative;display:inline-block}.basket-info h2 a:after{content:"";position:absolute;inset:-10px 0 -9px}.basket-item .quantity button{min-width:44px}
+
 #checkout{padding-top:25px}
 #checkout .back-link{min-height:44px;margin-bottom:6px}
 #checkout h1{font-size:clamp(34px,4vw,54px);letter-spacing:-1.4px;line-height:1.08;margin-bottom:28px}
@@ -349,6 +369,15 @@ main.shell{flex:1 0 auto}
 .done-icon:before{content:"";width:32px;height:32px;background:var(--green);mask:var(--tick) center/contain no-repeat}
 #checkoutDone #doneSummary{font-size:18px;color:var(--ink);font-weight:700;margin-bottom:10px}
 @media(max-width:600px){#checkoutDone a{width:100%}.co-panel section h2{gap:7px}.co-panel section h2:before{width:18px;height:18px}}
+
+#nextStep{max-width:46ch;margin:12px auto;color:var(--ink);line-height:1.5}
+#reviewPanel a,.co-heading a,.co-heading button{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:720px){
+ #checkout .co-panel{padding:16px}
+ #checkoutForm section+section{margin-top:14px;padding-top:14px}
+ #checkoutForm .co-fields,#checkoutForm .co-address{row-gap:10px}
+ #checkoutForm .co-heading{margin-bottom:4px}
+}
 #tracking{padding-top:25px}
 .track-actions,.track-links,#demoTools{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
 .track-top{margin:6px 0 28px}
@@ -416,6 +445,12 @@ main.shell{flex:1 0 auto}
 #paymentBadge[data-state="cancelled"]{background:#eef1ef;color:#44594e}
 #tracking .back-link{min-height:44px;margin:0}
 @media(max-width:600px){#orderSteps li{align-items:flex-start}#orderSteps li:before{flex:none}#orderSteps time{margin-top:0}}
+
+.payment-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-weight:600;font-size:14px;margin-bottom:16px}
+#transferInfo{border-top:1px solid var(--line);padding-top:16px;line-height:1.5}
+#transferInfo p{margin:6px 0}
+#bankRequest{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:var(--green);font-weight:700}
+#trackMessage:not(:empty){padding:12px 16px;border-radius:12px;background:var(--tint)}
 .admin-label{color:var(--green);font-weight:700;font-size:15px}
 #orders{padding-top:36px}
 .orders-top,.op-buttons{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -679,8 +714,6 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 .catalog-row>:nth-child(4){text-align:right}
 .catalog-row>:nth-child(3){text-align:center}
 .catalog-head{background:#f2f6ef;font-size:13px;font-weight:700;color:var(--muted)}
-a.catalog-row{border-top:1px solid var(--line)}
-a.catalog-row:hover{background:#f3faf2}
 .catalog-row>svg{color:var(--green);width:18px}
 .pub{justify-self:start;border-radius:22px;padding:6px 11px;background:#edf1ee;font-size:13px;font-weight:700;color:var(--muted)}
 .pub.live{color:var(--green);background:var(--tint)}
@@ -769,6 +802,14 @@ a.catalog-row:hover{background:#f3faf2}
 .view-actions :is(a,button){display:flex;align-items:center;min-height:44px;font-size:14px;color:var(--green);font-weight:700}
 #closePhoto{margin-left:auto}
 @media(max-width:400px){#photoPanel .photo-row{grid-template-columns:68px minmax(0,1fr);gap:8px}#photoPanel .photo-buttons button:last-child{font-size:13px}}
+
+#catalogRows .catalog-row{position:relative;border-top:1px solid var(--line)}
+#catalogRows .catalog-row:hover{background:#f3faf2}
+.product-link{min-width:0}
+.product-link:after{content:'';position:absolute;inset:0}
+.product-link:focus-visible:after{outline:2px solid var(--green);outline-offset:-3px}
+#catalogRows a.available{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;justify-self:center;color:var(--green);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:720px){.catalog-row .product-link{grid-column:1/-1}#catalogRows a.available{justify-self:end;gap:4px}}
 .stock-bar,.audit-tools,#warehouseStats,#selectionBar,.scan-tools,.audit-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px}
 .stock-bar{margin-top:22px}
 #warehouseStats{color:var(--muted);font-size:14px}
@@ -783,8 +824,8 @@ a.catalog-row:hover{background:#f3faf2}
 .co-check input:indeterminate{background:var(--green);border-color:var(--green)}
 .co-check input:indeterminate::after{content:"";width:10px;height:2px;background:white;border:0;transform:none}
 #stockPage .co-check input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
-.unit-pick{position:relative;padding-left:30px}
-.unit-pick input{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.unit-pick{position:relative;padding-left:40px;min-height:44px;align-content:center;overflow-wrap:anywhere}
+.unit-pick label{position:absolute;left:-10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
 .warehouse-dialog{color:var(--ink);background:white;width:min(94vw,740px);max-height:90vh;border-radius:20px;border:0;padding:0}
 .warehouse-dialog::backdrop{background:#102f2466}
 #movementDialog{width:min(94vw,500px)}
@@ -807,6 +848,12 @@ a.catalog-row:hover{background:#f3faf2}
 #cameraView{display:block;width:100%;height:180px;object-fit:cover;margin-top:12px;border-radius:12px}
 @media(max-width:640px){.audit-tools{width:100%;gap:6px}.audit-tools .basket-save{width:100%}.stock-filters select{width:100%}.audit-line span,.scan-tools input{flex-basis:100%}.audit-line{gap:6px}#warehouseStats{justify-content:start}.warehouse-dialog .co-heading h2{font-size:21px}.warehouse-dialog .co-panel{padding:16px}}
 #stockPage h1[tabindex="-1"]:focus{outline:none}
+
+#stockNotice:not(:empty){background:var(--tint);padding:12px 16px;border-radius:12px;scroll-margin:24px}
+#adminNav a,#stockSummary button,.row-buttons button,.variant-row a{display:inline-flex;align-items:center;min-height:44px}
+#stockSummary button{gap:5px}
+#stockOptions button[aria-pressed=true]{scroll-margin:8px}
+#stockPage .stock-number small{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1012,7 +1059,7 @@ a.catalog-row:hover{background:#f3faf2}
     <fieldset id="configuration"><legend>Configuration</legend><div class="option-grid" id="variantOptions"></div></fieldset>
     <p class="included-power" id="includedPower" hidden><svg aria-hidden="true"><use href="#check"/></svg><span id="powerLabel"></span></p><fieldset id="accessoryField"><legend>Accessoires en option</legend><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></fieldset>
     <div class="purchase-summary"><div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div><div class="quantity" aria-label="Quantité"><button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button><output id="qtyValue" aria-live="polite">1</output><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button></div></div>
-    <button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button>
+    <div id="buySlot"><button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button></div>
     <div class="purchase-info"><span><svg aria-hidden="true"><use href="#shield"/></svg>Garantie 12 mois</span><span><svg aria-hidden="true"><use href="#truck"/></svg>Livraison ou retrait</span></div>
   </section>
   <section class="product-specs"><h2>Caractéristiques</h2><dl id="specList"></dl></section>
@@ -1038,6 +1085,7 @@ a.catalog-row:hover{background:#f3faf2}
 <section id="cartEmpty" class="basket-empty" hidden><svg aria-hidden="true"><use href="#bag"/></svg><h2>Votre panier est vide</h2><p>Retrouvez les appareils disponibles dans la boutique.</p><a href="#catalogue">Voir les produits</a></section>
 </main>
 
+<div id="savedNotice" role="status"></div>
 <main id="checkout" class="shell" hidden>
 <a class="back-link" id="checkoutBack" href="#panier"><svg aria-hidden="true"><use href="#arrow"/></svg><span id="checkoutBackLabel">Retour au panier</span></a>
 <h1 tabindex="-1" id="checkoutTitle">Finaliser ma commande</h1>
@@ -1078,9 +1126,9 @@ a.catalog-row:hover{background:#f3faf2}
 </section>
 </form>
 <section id="reviewPanel" class="co-panel" hidden>
-<section><div class="co-heading"><h2>Coordonnées</h2><a href="#commande">Modifier</a></div><p id="verifyContact"></p></section>
-<section><div class="co-heading"><h2 id="verifyMode">Livraison</h2><a href="#commande">Modifier</a></div><p id="verifyAddress"></p><p id="verifyBilling" hidden></p></section>
-<section><div class="co-heading"><h2>Paiement</h2><a href="#commande">Modifier</a></div><p id="verifyPayment"></p></section>
+<section><div class="co-heading"><h2>Coordonnées</h2><a href="#commande" data-edit="firstName" aria-label="Modifier les coordonnées">Modifier</a></div><p id="verifyContact"></p></section>
+<section><div class="co-heading"><h2 id="verifyMode">Livraison</h2><a href="#commande" data-edit="street" aria-label="Modifier la livraison">Modifier</a></div><p id="verifyAddress"></p><p id="verifyBilling" hidden></p></section>
+<section><div class="co-heading"><h2>Paiement</h2><a href="#commande" data-edit="paymentMethods" aria-label="Modifier le paiement">Modifier</a></div><p id="verifyPayment"></p></section>
 </section>
 <aside class="basket-summary co-side">
 <div class="co-heading"><h2>Ma commande</h2><a href="#panier">Modifier</a></div>
@@ -1095,7 +1143,7 @@ a.catalog-row:hover{background:#f3faf2}
 </div>
 <section id="checkoutDone" class="basket-empty" hidden>
 <span class="done-icon" aria-hidden="true"></span>
-<p id="doneSummary"></p><p>Aucune commande envoyée, aucun montant débité.</p>
+<p id="doneSummary"></p><p id="nextStep"></p><p>Aucune commande envoyée, aucun montant débité.</p>
 <a id="followOrder" href="#suivi">Suivre ma commande</a> <a class="shopAgain" href="#catalogue">Retour à la boutique</a>
 </section>
 </main>
@@ -1104,8 +1152,12 @@ a.catalog-row:hover{background:#f3faf2}
 <div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande <span id="orderRef"></span></h1></div>
 <div class="co-layout">
 <div class="track-left">
+<p id="trackMessage" role="status"></p>
 <section class="co-panel track-progress" aria-live="polite">
 <h2 id="orderState"></h2>
+<div class="payment-summary"><span id="orderMethod"></span><span id="paymentBadge"></span></div>
+<div id="transferInfo" hidden><strong id="transferAmount"></strong><p id="transferRef"></p>
+<a id="bankRequest">Demander l’IBAN par e-mail</a></div>
 <ol id="orderSteps"></ol>
 <p id="orderNote"></p>
 <div id="assigned" hidden></div><div id="operations" hidden>
@@ -1117,7 +1169,7 @@ a.catalog-row:hover{background:#f3faf2}
 <section class="co-panel" id="cases" hidden><h2>Service après-vente</h2><div id="caseList"></div></section><div class="co-panel" id="orderDetails">
 <section><div class="co-heading"><h2>Coordonnées</h2><button id="editContact">Modifier</button></div><p id="orderContact"></p></section>
 <section><div class="co-heading"><h2 id="orderDelivery"></h2><button id="editDelivery">Modifier</button></div><p id="orderAddress"></p><p id="orderBilling" hidden></p></section>
-<section><div class="co-heading"><h2>Paiement</h2><span id="paymentBadge"></span></div><p id="orderMethod"></p></section>
+
 </div>
 <form id="trackForm" method="dialog" class="co-panel" autocomplete="off" hidden>
 <h2 id="actionTitle" tabindex="-1"></h2>
@@ -1126,7 +1178,7 @@ a.catalog-row:hover{background:#f3faf2}
 <div class="track-actions"><button type="button" id="closeAction">Fermer</button><button id="saveAction" class="basket-save">Enregistrer</button></div>
 </form>
 <div class="track-links"><button id="cancelOrder">Annuler la commande</button><button id="askReturn">Demander un retour</button><button id="askWarranty">Faire jouer la garantie</button></div>
-<p id="trackMessage" role="status"></p>
+
 </div>
 <aside class="basket-summary co-side">
 <h2>Récapitulatif</h2>
@@ -1452,6 +1504,41 @@ $('variantOptions').addEventListener('change',e=>{if(e.target.name==='configurat
 $('videoCable').addEventListener('change',e=>{accessory=getModel(currentProduct).accessory&&e.target.checked;updatePurchase()});
 $('decreaseQty').addEventListener('click',()=>{quantity--;updatePurchase()});
 $('increaseQty').addEventListener('click',()=>{quantity++;updatePurchase()});
+let savedTimer;
+function notifySaved(message){
+ clearTimeout(savedTimer);
+ $('savedNotice').textContent=message;
+ savedTimer=setTimeout(()=>$('savedNotice').textContent='',2400);
+}
+window.addEventListener('hashchange',()=>{$('savedNotice').textContent=''});
+function updateDock(){
+ const slot=$('buySlot'),button=$('addButton');
+ const rect=slot.getBoundingClientRect();
+ const dock=innerWidth<=720&&rect.width>0&&(rect.bottom>innerHeight-8||rect.top<0);
+ if(dock)slot.style.minHeight=button.offsetHeight+'px';
+ else slot.style.minHeight='';
+ slot.classList.toggle('docked',dock);
+}
+if(window.ResizeObserver){
+ for(const rail of document.querySelectorAll('#categoryNav,#stockOptions,#stockSummary,#orderFilters,#stockFilters,#catalogFilters')){
+  function edges(){
+   const end=rail.scrollWidth-rail.clientWidth;
+   rail.classList.toggle('rail-more',end>2);
+   rail.style.setProperty('--left-edge',rail.scrollLeft>2?'32px':'0px');
+   rail.style.setProperty('--right-edge',rail.scrollLeft<end-2?'32px':'0px');
+  }
+  rail.addEventListener('scroll',edges,{passive:true});
+  new ResizeObserver(edges).observe(rail);
+  new MutationObserver(edges).observe(rail,{childList:true,subtree:true});
+ }
+ const sizeWatcher=new ResizeObserver(updateDock);
+ sizeWatcher.observe($('productPage'));
+ sizeWatcher.observe($('addButton'));
+ window.addEventListener('resize',updateDock);
+ window.addEventListener('scroll',updateDock,{passive:true});
+ window.addEventListener('hashchange',()=>requestAnimationFrame(updateDock));
+}
+
 let editing=-1;
 const itemProduct=x=>products.find(p=>p[6]===x.product);
 const itemVariant=x=>getVariants(itemProduct(x)).find(v=>v.id===x.variant);
@@ -1519,6 +1606,7 @@ function changeLine(i,action,id,cable){
   if(duplicate)i=mergeLine(updated);else cartItems.splice(i,0,updated);
   choices.set(p[6],{selectedVariant:getVariants(p).findIndex(opt=>opt.id===id),quantity:1,accessory:updated.accessory});
   editing=-1;focus='edit';
+  notifySaved('Panier mis à jour.');
  }
  updateCart();
  const panel=$('cartItems');
@@ -1584,6 +1672,11 @@ function reviewContact(){
  $('verifyBilling').hidden=$('billingAddress').disabled;
  $('verifyBilling').textContent=$('billingAddress').disabled?'':'Facturation\n'+val('billStreet')+'\n'+val('billPostal')+' '+val('billTown');
 }
+let editSection='';
+$('reviewPanel').addEventListener('click',event=>{
+ const link=event.target.closest('[data-edit]');
+ if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)editSection=link.dataset.edit;
+});
 function openCheckout(step){
  const done=step==='simulation'&&simulated&&!cartItems.length;
  if(!done){
@@ -1609,8 +1702,16 @@ function openCheckout(step){
   if(review)reviewContact();
  }
  transitionTo($('checkout'));
- $('checkoutTitle').focus({preventScroll:true});
- window.scrollTo(0,0);
+ if(editSection&&!done&&!review){
+  const target=editSection==='paymentMethods'?$('paymentMethods').querySelector(':checked'):
+   editSection==='street'&&$('pickup').checked?$('deliveryTitle').nextElementSibling:$(editSection);
+  target.focus({preventScroll:true});
+  target.closest('section').scrollIntoView?.({block:'center'});
+ }else{
+  $('checkoutTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+ editSection='';
  return true;
 }
 $('orderButton').addEventListener('click',()=>{location.hash='commande'});
@@ -1624,6 +1725,9 @@ $('checkoutForm').addEventListener('submit',e=>{
 $('simulateButton').addEventListener('click',()=>{
  if(!cartItems.length||$('reviewPanel').hidden||!$('checkoutForm').checkValidity())return;
  $('doneSummary').textContent=[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');
+ $('nextStep').textContent=$('transferPay').checked?'Ouvrez le suivi pour retrouver le montant et la référence du virement.':
+  $('pickup').checked?$('collectNote').textContent+' '+($('cashPay').checked?'Le règlement se fait en espèces au retrait.':''):
+  'Consultez le suivi pour voir la préparation et l’expédition de vos articles.';
  captureOrder();
  simulated=true;
  cartItems.length=0;
@@ -1716,6 +1820,12 @@ function renderOrder(message=''){
  $('paymentBadge').textContent=cancelled?(payment==='refunded'?'Remboursé':payment==='paid'?'À rembourser':'Annulé'):({failed:'Échoué',paid:'Payé',due:pickup&&method==='cash'?'Au retrait':'En attente'})[payment];
  $('paymentBadge').dataset.state=cancelled&&payment!=='refunded'?(payment==='paid'?'due':'cancelled'):payment;
  $('orderMethod').textContent=checkoutMethods[method];
+ $('transferInfo').hidden=!waiting||!!cancelled||$('tracking').classList.contains('admin-view');
+ if(!$('transferInfo').hidden){
+  $('transferAmount').textContent='À verser à RecyTech · '+format(orderAmounts(method).total);
+  $('transferRef').textContent='Indiquez '+order.ref+' comme référence du virement.';
+  $('bankRequest').href='mailto:contact@recytech.me?subject='+encodeURIComponent('Coordonnées bancaires pour la commande '+order.ref);
+ }
  $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
  refreshPhotos($('orderLines'),true);
  const {subtotal,saving,total}=orderAmounts(method);
@@ -2198,6 +2308,7 @@ function drawUnits(message='',highlight){
  }
  $('holdHelp').hidden=unitFilter!=='hold';
  $('stockNotice').textContent=message;
+ if(message)$('stockNotice').scrollIntoView?.({block:'nearest'});
  $('newUnit').textContent='+ Ajouter au stock';
  list.replaceChildren();
  const query=normalizeSearch($('stockQuery').value);
@@ -2217,8 +2328,8 @@ function drawUnits(message='',highlight){
   const state=unitState(u);
 
   const row=makeText('div','','unit');
-  const name=makeText('b',g.bulk?g.name:u.serial||u.id);
-  if(!g.bulk)name.append(makeText('small',u.serial?'N° de série · '+u.id:'Identifiant interne'));
+  const name=makeText('b',g.bulk?g.name:u.serial?'N° de série · '+u.serial:'ID interne · '+u.id);
+  if(!g.bulk&&u.serial)name.append(makeText('small','ID interne · '+u.id));
   row.append(name,makeText('span',statusText[state],state));
   decorateUnit(row,name,g,u,state);
   if(match(u))row.style.background='var(--tint)';
@@ -2529,7 +2640,7 @@ function productList(){
  }
  const rows=$('catalogRows');rows.replaceChildren();
  for(const [p,m] of filter(publicationFilter)){
-  const link=makeText('a','','catalog-row');link.href='#produits/'+p[6];
+  const link=makeText('a','','product-link');link.href='#produits/'+p[6];
   const info=makeText('div','','stock-product');
   info.innerHTML='<div class="basket-image" aria-hidden="true">'+productPicture(p)+'</div>';
   const desc=makeText('span',''),groups=variantsOf(p);
@@ -2538,9 +2649,16 @@ function productList(){
   const badge=makeText('span',publication[m.state],'pub '+m.state);
   const prices=m.parts?[m.price]:groups.map(g=>g.v.price);
   const price=(new Set(prices).size>1?'Dès ':'')+format(Math.min(...prices));
-  link.append(info,badge,makeText('span',availableCount(p),'available'),makeText('b',price));
-  link.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#arrow"/></svg>');
-  rows.append(link);
+  const count=makeText(m.parts?'span':'a',availableCount(p),'available');
+  if(!m.parts){
+   count.href='#stock/'+p[6];
+   count.setAttribute('aria-label','Stock de '+p[0]+' · '+count.textContent+' disponibles');
+  }
+  const row=makeText('div','','catalog-row');
+  link.append(info);
+  row.append(link,badge,count,makeText('b',price));
+  row.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#arrow"/></svg>');
+  rows.append(row);
  }
  $('catalogEmpty').hidden=!!rows.children.length;
  refreshPhotos(rows,true);
@@ -2665,7 +2783,7 @@ $('productForm').onsubmit=e=>{
  removed.forEach(releasePhoto);
  dirty=false;
  if(!edited){publicationFilter='all';$('findProduct').value='';location.hash='produits/'+p[6]}
- else{openProductAdmin(p[6]);$('lifeHint').textContent='Fiche enregistrée.'}
+ else{openProductAdmin(p[6]);notifySaved('Fiche enregistrée.')}
 };
 function renderPublication(){
  const m=catalog.get(edited),archived=m.state==='archived';
@@ -2996,7 +3114,7 @@ function updateSelection(){
  $('bulkChange').hidden=!selectedUnits.size;
  $('selectVisible').checked=selectedUnits.size===visibleUnits.length;
  $('selectVisible').indeterminate=selectedUnits.size>0&&selectedUnits.size<visibleUnits.length;
- $('selectionCount').textContent=selectedUnits.size?selectedUnits.size+' sélectionné(s)':'Tout sélectionner';
+ $('selectionCount').textContent=selectedUnits.size?selectedUnits.size+' sélectionné'+(selectedUnits.size>1?'s':''):'Tout sélectionner';
 }
 $('selectVisible').onchange=e=>{
  for(const {u,input} of visibleUnits){
@@ -3019,7 +3137,8 @@ function decorateUnit(row,name,g,u,state){
  if(g.bulk)return;
  const input=document.createElement('input');input.type='checkbox';input.setAttribute('aria-label','Sélectionner '+(u.serial||u.id));
  input.onchange=()=>{if(input.checked)selectedUnits.add(u);else selectedUnits.delete(u);updateSelection()};
- visibleUnits.push({u,input});name.prepend(input);name.classList.add('unit-pick','co-check');
+ const label=document.createElement('label');label.className='co-check';
+ label.append(input);visibleUnits.push({u,input});name.prepend(label);name.classList.add('unit-pick');
  row.append(actionButton('Gérer',()=>openMovement([u])));
 }
 function openMovement(units){
@@ -3079,7 +3198,7 @@ $('movementForm').onsubmit=e=>{
   }
  }
  $('movementDialog').close();resetUnitView();
- drawUnits($('moveType').selectedOptions[0].textContent+' · '+moving.length+' exemplaire(s)',new Set(moving.map(u=>u.id)));
+ drawUnits('Modification enregistrée · '+moving.length+' exemplaire'+(moving.length>1?'s':''),new Set(moving.map(u=>u.id)));
 };
 function showDeadline(el){
  const mins=Math.max(0,Math.ceil((Number(el.dataset.deadline)-Date.now())/60000));

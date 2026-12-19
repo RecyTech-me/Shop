@@ -90,3 +90,8 @@
  .basket-editor,#checkoutForm,#checkoutDone,#reviewPanel,#trackForm,#orderDetails,#orderSteps li,#billingAddress{animation:enter-page .16s ease-out}
  #shippingOptions label,.selection-card,.co-methods label,.basket-next,.basket-save,#paymentBadge,#cancelOrder{transition:background-color .16s,border-color .16s,color .16s}
 }
+
+.basket-actions button{min-height:44px}
+.basket-actions [data-action=remove]{color:var(--muted);font-weight:500}
+.basket-actions [data-action=edit]{font-weight:700;color:var(--green)}
+.basket-info h2 a{position:relative;display:inline-block}.basket-info h2 a:after{content:"";position:absolute;inset:-10px 0 -9px}.basket-item .quantity button{min-width:44px}

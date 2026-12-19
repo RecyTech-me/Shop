@@ -43,6 +43,11 @@ function reviewContact(){
  $('verifyBilling').hidden=$('billingAddress').disabled;
  $('verifyBilling').textContent=$('billingAddress').disabled?'':'Facturation\n'+val('billStreet')+'\n'+val('billPostal')+' '+val('billTown');
 }
+let editSection='';
+$('reviewPanel').addEventListener('click',event=>{
+ const link=event.target.closest('[data-edit]');
+ if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)editSection=link.dataset.edit;
+});
 function openCheckout(step){
  const done=step==='simulation'&&simulated&&!cartItems.length;
  if(!done){
@@ -68,8 +73,16 @@ function openCheckout(step){
   if(review)reviewContact();
  }
  transitionTo($('checkout'));
- $('checkoutTitle').focus({preventScroll:true});
- window.scrollTo(0,0);
+ if(editSection&&!done&&!review){
+  const target=editSection==='paymentMethods'?$('paymentMethods').querySelector(':checked'):
+   editSection==='street'&&$('pickup').checked?$('deliveryTitle').nextElementSibling:$(editSection);
+  target.focus({preventScroll:true});
+  target.closest('section').scrollIntoView?.({block:'center'});
+ }else{
+  $('checkoutTitle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+ editSection='';
  return true;
 }
 $('orderButton').addEventListener('click',()=>{location.hash='commande'});
@@ -83,6 +96,9 @@ $('checkoutForm').addEventListener('submit',e=>{
 $('simulateButton').addEventListener('click',()=>{
  if(!cartItems.length||$('reviewPanel').hidden||!$('checkoutForm').checkValidity())return;
  $('doneSummary').textContent=[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');
+ $('nextStep').textContent=$('transferPay').checked?'Ouvrez le suivi pour retrouver le montant et la référence du virement.':
+  $('pickup').checked?$('collectNote').textContent+' '+($('cashPay').checked?'Le règlement se fait en espèces au retrait.':''):
+  'Consultez le suivi pour voir la préparation et l’expédition de vos articles.';
  simulated=true;
  cartItems.length=0;
  choices.clear();

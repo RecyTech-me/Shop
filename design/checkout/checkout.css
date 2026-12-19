@@ -57,3 +57,12 @@
 .done-icon:before{content:"";width:32px;height:32px;background:var(--green);mask:var(--tick) center/contain no-repeat}
 #checkoutDone #doneSummary{font-size:18px;color:var(--ink);font-weight:700;margin-bottom:10px}
 @media(max-width:600px){#checkoutDone a{width:100%}.co-panel section h2{gap:7px}.co-panel section h2:before{width:18px;height:18px}}
+
+#nextStep{max-width:46ch;margin:12px auto;color:var(--ink);line-height:1.5}
+#reviewPanel a,.co-heading a,.co-heading button{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:720px){
+ #checkout .co-panel{padding:16px}
+ #checkoutForm section+section{margin-top:14px;padding-top:14px}
+ #checkoutForm .co-fields,#checkoutForm .co-address{row-gap:10px}
+ #checkoutForm .co-heading{margin-bottom:4px}
+}

@@ -167,6 +167,7 @@ function drawUnits(message='',highlight){
  }
  $('holdHelp').hidden=unitFilter!=='hold';
  $('stockNotice').textContent=message;
+ if(message)$('stockNotice').scrollIntoView?.({block:'nearest'});
  $('newUnit').textContent='+ Ajouter au stock';
  list.replaceChildren();
  const query=normalizeSearch($('stockQuery').value);
@@ -186,8 +187,8 @@ function drawUnits(message='',highlight){
   const state=unitState(u);
 
   const row=makeText('div','','unit');
-  const name=makeText('b',g.bulk?g.name:u.serial||u.id);
-  if(!g.bulk)name.append(makeText('small',u.serial?'N° de série · '+u.id:'Identifiant interne'));
+  const name=makeText('b',g.bulk?g.name:u.serial?'N° de série · '+u.serial:'ID interne · '+u.id);
+  if(!g.bulk&&u.serial)name.append(makeText('small','ID interne · '+u.id));
   row.append(name,makeText('span',statusText[state],state));
   decorateUnit(row,name,g,u,state);
   if(match(u))row.style.background='var(--tint)';

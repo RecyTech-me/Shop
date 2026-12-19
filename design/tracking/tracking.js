@@ -73,6 +73,12 @@ function renderOrder(message=''){
  $('paymentBadge').textContent=cancelled?(payment==='refunded'?'Remboursé':payment==='paid'?'À rembourser':'Annulé'):({failed:'Échoué',paid:'Payé',due:pickup&&method==='cash'?'Au retrait':'En attente'})[payment];
  $('paymentBadge').dataset.state=cancelled&&payment!=='refunded'?(payment==='paid'?'due':'cancelled'):payment;
  $('orderMethod').textContent=checkoutMethods[method];
+ $('transferInfo').hidden=!waiting||!!cancelled||$('tracking').classList.contains('admin-view');
+ if(!$('transferInfo').hidden){
+  $('transferAmount').textContent='À verser à RecyTech · '+format(orderAmounts(method).total);
+  $('transferRef').textContent='Indiquez '+order.ref+' comme référence du virement.';
+  $('bankRequest').href='mailto:contact@recytech.me?subject='+encodeURIComponent('Coordonnées bancaires pour la commande '+order.ref);
+ }
  $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
  refreshPhotos($('orderLines'),true);
  const {subtotal,saving,total}=orderAmounts(method);

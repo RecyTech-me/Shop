@@ -37,7 +37,7 @@ function updateSelection(){
  $('bulkChange').hidden=!selectedUnits.size;
  $('selectVisible').checked=selectedUnits.size===visibleUnits.length;
  $('selectVisible').indeterminate=selectedUnits.size>0&&selectedUnits.size<visibleUnits.length;
- $('selectionCount').textContent=selectedUnits.size?selectedUnits.size+' sélectionné(s)':'Tout sélectionner';
+ $('selectionCount').textContent=selectedUnits.size?selectedUnits.size+' sélectionné'+(selectedUnits.size>1?'s':''):'Tout sélectionner';
 }
 $('selectVisible').onchange=e=>{
  for(const {u,input} of visibleUnits){
@@ -60,7 +60,8 @@ function decorateUnit(row,name,g,u,state){
  if(g.bulk)return;
  const input=document.createElement('input');input.type='checkbox';input.setAttribute('aria-label','Sélectionner '+(u.serial||u.id));
  input.onchange=()=>{if(input.checked)selectedUnits.add(u);else selectedUnits.delete(u);updateSelection()};
- visibleUnits.push({u,input});name.prepend(input);name.classList.add('unit-pick','co-check');
+ const label=document.createElement('label');label.className='co-check';
+ label.append(input);visibleUnits.push({u,input});name.prepend(label);name.classList.add('unit-pick');
  row.append(actionButton('Gérer',()=>openMovement([u])));
 }
 function openMovement(units){
@@ -120,7 +121,7 @@ $('movementForm').onsubmit=e=>{
   }
  }
  $('movementDialog').close();resetUnitView();
- drawUnits($('moveType').selectedOptions[0].textContent+' · '+moving.length+' exemplaire(s)',new Set(moving.map(u=>u.id)));
+ drawUnits('Modification enregistrée · '+moving.length+' exemplaire'+(moving.length>1?'s':''),new Set(moving.map(u=>u.id)));
 };
 function showDeadline(el){
  const mins=Math.max(0,Math.ceil((Number(el.dataset.deadline)-Date.now())/60000));
