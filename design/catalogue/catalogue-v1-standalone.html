@@ -77,6 +77,70 @@ main.shell{flex:1 0 auto}
 .footer-commitments .commitment svg{width:16px;height:16px;color:var(--green);flex-shrink:0;stroke-width:1.6}
 @media(max-width:720px){.filterpanel .reset{width:100%;min-height:44px;text-align:center}}
 
+[hidden]{display:none!important}
+.product{position:relative}
+.product{cursor:pointer}
+.product:focus-within{outline:2px solid var(--green);outline-offset:3px}
+#filterButton.has-filter{background:var(--tint);border-color:var(--green);color:var(--green)}
+#productPage{padding-top:26px}
+.back-link{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-size:14px;font-weight:700;margin-bottom:22px;min-height:32px}
+.back-link svg{transform:rotate(180deg);width:18px;height:18px}
+.product-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);grid-template-areas:"visual intro" "visual buy" "spec buy";column-gap:56px;row-gap:22px;align-items:start}
+.product-visual{grid-area:visual;border:1px solid var(--line);border-radius:24px;background:white;min-height:380px;aspect-ratio:1.25;display:grid;place-items:center;overflow:hidden;padding:36px;position:relative}
+.product-visual img{width:100%;height:100%;object-fit:contain;max-height:400px}
+.product-visual img.audit-photo{filter:brightness(1.19) saturate(.78);mix-blend-mode:multiply}
+.product-visual.seasonal{background:var(--tint);padding:0}
+.product-intro{grid-area:intro;min-width:0}
+.product-intro .type{font-size:14px;margin-bottom:7px}
+.product-intro h1{font-size:48px;line-height:1.05;letter-spacing:-1.3px;margin:0 0 12px}
+.product-intro .description{color:var(--muted);font-size:16px;line-height:1.55;margin:0}
+.product-intro .product-price{display:block;font:800 38px/1.1 var(--heading);letter-spacing:-.8px;color:var(--green);margin-top:18px}
+.purchase{grid-area:buy;min-width:0}
+.purchase fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}
+.purchase legend{font-weight:750;font-size:15px;padding:0;margin-bottom:10px}
+.option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.selection-card{display:flex;flex-direction:column;position:relative;align-items:start;gap:5px;min-height:82px;border:1px solid #A9B6AA;border-radius:12px;background:white;padding:13px 14px;cursor:pointer;min-width:0}
+.selection-card:has(input:checked){border:1px solid var(--green);background:var(--tint);box-shadow:inset 0 0 0 1px var(--green)}
+.selection-card:has(input:focus-visible){outline:2px solid var(--green);outline-offset:3px}
+.selection-card input{position:absolute;opacity:0;width:1px;height:1px}
+.selection-card strong{font-size:16px;padding-right:16px}
+.selection-card small{font-size:13px;color:var(--muted)}
+.selection-card:has(input:checked)::after{content:"✓";position:absolute;right:12px;top:12px;font-weight:800;color:var(--green)}
+.accessory-option{display:flex;align-items:center;gap:12px;min-height:50px;padding:12px;border:1px solid var(--line);border-radius:12px;background:white;cursor:pointer}
+.accessory-option input{accent-color:var(--green);width:19px;height:19px;margin:0;flex:none}
+.accessory-option span{flex:1}
+.accessory-option strong{font-size:14px;white-space:nowrap}
+.purchase-summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line);margin-top:7px}
+.purchase-summary .stock{font-size:14px;margin:0}.purchase-summary .stock.unavailable .dot{background:#849189}
+.quantity{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:white;min-height:48px;flex:none}
+.quantity button{width:42px;min-height:48px;font-size:20px;color:var(--green);font-weight:600}
+.quantity button:disabled{opacity:.35;cursor:not-allowed}
+.quantity output{min-width:28px;text-align:center;font-weight:750}
+.add-to-cart{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 18px;background:var(--green);color:white;border-radius:12px;font-size:16px;font-weight:750}
+.add-to-cart span:first-child{display:flex;align-items:center;gap:9px}
+.add-to-cart:disabled{opacity:.5;cursor:not-allowed}
+.add-to-cart:not(:disabled):hover{background:#095F39}
+.purchase-info{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:15px;color:var(--muted);font-size:13px}
+.purchase-info span{display:flex;align-items:center;gap:6px}
+.purchase-info svg{width:17px;height:17px;color:var(--green)}
+.product-specs{grid-area:spec;padding:14px 0 0;min-width:0}
+.product-specs h2{font:800 25px/1.2 var(--heading);margin:0 0 15px}
+.product-specs dl{margin:0}
+.product-specs dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.product-specs dt{color:var(--muted)}.product-specs dd{margin:0;font-weight:650}
+#miniCart{max-width:min(490px,calc(100% - 32px));width:100%;border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--paper);color:var(--ink);box-shadow:0 12px 60px #102F2433}
+#miniCart::backdrop{background:#102F2466}
+.cart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cart-heading h2{font:800 27px/1.1 var(--heading);margin:0}
+.close-cart{font-size:24px;width:44px;height:44px;border:1px solid var(--line);border-radius:50%}
+.cart-line{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.cart-line small{display:block;color:var(--muted);margin-top:4px}
+.cart-line button{color:var(--green);font-size:12px;text-decoration:underline;min-height:32px}
+.cart-totals{display:flex;justify-content:space-between;align-items:center;font-weight:750;margin:18px 0;font-size:18px}
+.cart-continue{width:100%;border:1px solid var(--green);color:var(--green);font-weight:750;border-radius:11px;height:46px}
+@media(max-width:900px){.product-layout{column-gap:28px}.product-visual{min-height:300px;padding:22px}.product-intro h1{font-size:39px}}
+@media(max-width:720px){#productPage{padding-top:16px}.back-link{font-size:13px;margin-bottom:13px}.product-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "visual" "buy" "spec";gap:20px}.product-intro h1{font-size:34px;letter-spacing:-.7px;margin-bottom:8px}.product-intro .type{font-size:12px}.product-intro .description{font-size:14px}.product-intro .product-price{font-size:30px;margin-top:12px}.product-visual{min-height:0;aspect-ratio:1.45;border-radius:16px;padding:16px}.product-visual img{max-height:230px}.purchase fieldset{margin-bottom:18px}.product-specs{padding-top:8px}.product-specs h2{font-size:23px}.purchase-info{gap:8px 14px;font-size:12px}.selection-card{min-height:76px}}
+
 </style>
 </head>
 <body>
@@ -101,7 +165,7 @@ main.shell{flex:1 0 auto}
 <header>
 <div class="shell nav">
 <a href="https://recytech.me/" class="brand" aria-label="RecyTech, site de l'association"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODg4IiBoZWlnaHQ9Ijg5MCIgdmlld0JveD0iMCAwIDg4OCA4OTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZWxsaXBzZSBjeD0iNDQ0LjAwMSIgY3k9IjQ0NSIgcng9IjQ0NC4wMDEiIHJ5PSI0NDUiIGZpbGw9IiNmYWY5ZjIiLz4KPGVsbGlwc2UgY3g9IjQ0My41MDIiIGN5PSI0NDQuNSIgcng9IjM2Ny42NzIiIHJ5PSIzNjguNSIgZmlsbD0iI2ZhZjlmMiIgc3Ryb2tlLXdpZHRoPSI3MCIgc3Ryb2tlPSIjNEVBRTY2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTBfMTQ4XzIiIGZpbGw9IiNmYWY5ZjIiLz4KPG1hc2sgaWQ9InN0cm9rZTFfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjM5OC4wODYiIHk9IjcyMCIgd2lkdGg9IjE1MSIgaGVpZ2h0PSIxNTEiIGZpbGw9ImJsYWNrIj4KPHJlY3QgZmlsbD0id2hpdGUiIHg9IjM5OC4wODYiIHk9IjcyMCIgd2lkdGg9IjE1MSIgaGVpZ2h0PSIxNTEiLz4KPHVzZSB4bGluazpocmVmPSIjc3Ryb2tlMF8xNDhfMiIvPgo8L21hc2s+CjxwYXRoIGQ9Ik01MzcuMjkxIDc5NS43NUw1MzIuODAxIDcyOC4wMDJDNTMyLjgwMSA3MjguMDAxIDUzMi44IDcyOC4wMDEgNTMyLjc5OSA3MjguMDAxTDQwNi4wODggODEwLjQ5OUM0MDYuMDg3IDgxMC40OTkgNDA2LjA4NyA4MTAuNSA0MDYuMDg4IDgxMC41MDFMNTQxLjc3OSA4NjMuNDk5QzU0MS43OCA4NjMuNSA1NDEuNzggODYzLjQ5OSA1NDEuNzggODYzLjQ5OEw1MzcuMjkxIDc5NS43NVoiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZT0iI2ZhZjlmMiIgbWFzaz0idXJsKCNzdHJva2UxXzE0OF8yKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNzdHJva2UyXzE0OF8yIiBmaWxsPSIjMTczNzM2Ii8+CjxtYXNrIGlkPSJzdHJva2UzXzE0OF8yIiBtYXNrVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4PSIxMDcuNzAxIiB5PSI1NTIiIHdpZHRoPSI2NzIiIGhlaWdodD0iMTAyIiBmaWxsPSJibGFjayI+CjxyZWN0IGZpbGw9IndoaXRlIiB4PSIxMDcuNzAxIiB5PSI1NTIiIHdpZHRoPSI2NzIiIGhlaWdodD0iMTAyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTJfMTQ4XzIiLz4KPC9tYXNrPgo8cGF0aCBkPSJNMTMzLjg1MiA1ODIuNjk0QzEzNi45NjEgNTk2LjA1MSAxNDcuMDA4IDYyOC4yNzQgMTcxLjU4NCA2MjguMjc0SDcxNC4zNjhDNzM4Ljc3MiA2MjguMjc0IDc1MC40MjggNTk2LjgxMiA3NTQuMjg0IDU4My40MkM3NTUuMTU5IDU4MC4zNzkgNzUyLjgzNiA1NzcuNDk4IDc0OS42NzIgNTc3LjQ5NUwxMzguNTMzIDU3Ny4wMDVDMTM1LjQ2NyA1NzcuMDAyIDEzMy4xNTcgNTc5LjcwOCAxMzMuODUyIDU4Mi42OTRaIiBzdHJva2Utd2lkdGg9IjUwIiBzdHJva2U9IiNmYWY5ZjIiIG1hc2s9InVybCgjc3Ryb2tlM18xNDhfMikiLz4KPHBhdGggZD0iTTQzNS42NDQgODEwLjg2QzQzMi44NDMgODA5LjY3OCA0MzIuMzM0IDgwNS45MjYgNDM0LjcxOCA4MDQuMDM4TDUzNi4xMTQgNzIzLjc0N0M1MzguNjQ2IDcyMS43NDIgNTQyLjM4NiA3MjMuNDA3IDU0Mi41ODggNzI2LjYzTDU1MC41MjIgODUzLjA1QzU1MC43MDkgODU2LjAxNSA1NDcuNzExIDg1OC4xNDMgNTQ0Ljk3NCA4NTYuOTg4TDQzNS42NDQgODEwLjg2WiIgZmlsbD0iIzRFQUU2NiIvPgo8cmVjdCB4PSIzNTAuNDkzIiB5PSI2NDAuMDEyIiB3aWR0aD0iMTk0LjEwNiIgaGVpZ2h0PSIzOC4yMTM4IiByeD0iNy41IiBmaWxsPSIjMTczNzM2Ii8+CjxwYXRoIGQ9Ik0xNjguMzI5IDI1NUMxNjguMzI5IDIzMi45MDkgMTg2LjIzNyAyMTUgMjA4LjMyOSAyMTVINjc5LjQ1MUM3MDEuNTQyIDIxNSA3MTkuNDUxIDIzMi45MDkgNzE5LjQ1MSAyNTVWNTQyLjcxMkgxNjguMzI5VjI1NVoiIGZpbGw9IiMxNzM3MzYiLz4KPG1hc2sgaWQ9InN0cm9rZTRfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjEzOC4zMjkiIHk9IjE4NSIgd2lkdGg9IjYxMiIgaGVpZ2h0PSIzNTgiIGZpbGw9ImJsYWNrIj4KPHJlY3QgZmlsbD0id2hpdGUiIHg9IjEzOC4zMjkiIHk9IjE4NSIgd2lkdGg9IjYxMiIgaGVpZ2h0PSIzNTgiLz4KPHBhdGggZD0iTTE2OC4zMjkgMjU1QzE2OC4zMjkgMjMyLjkwOSAxODYuMjM3IDIxNSAyMDguMzI5IDIxNUg2NzkuNDUxQzcwMS41NDIgMjE1IDcxOS40NTEgMjMyLjkwOSA3MTkuNDUxIDI1NVY1NDIuNzEySDE2OC4zMjlWMjU1WiIvPgo8L21hc2s+CjxwYXRoIGQ9Ik0xMzguMzI5IDI1NUMxMzguMzI5IDIxNi4zNCAxNjkuNjY5IDE4NSAyMDguMzI5IDE4NUg2NzkuNDUxQzcxOC4xMSAxODUgNzQ5LjQ1MSAyMTYuMzQgNzQ5LjQ1MSAyNTVINjg5LjQ1MUM2ODkuNDUxIDI0OS40NzcgNjg0Ljk3MyAyNDUgNjc5LjQ1MSAyNDVIMjA4LjMyOUMyMDIuODA2IDI0NSAxOTguMzI5IDI0OS40NzcgMTk4LjMyOSAyNTVIMTM4LjMyOVpNNzE5LjQ1MSA1NDIuNzEySDE2OC4zMjlINzE5LjQ1MVpNMTM4LjMyOSA1NDIuNzEyVjI1NUMxMzguMzI5IDIxNi4zNCAxNjkuNjY5IDE4NSAyMDguMzI5IDE4NVYyNDVDMjAyLjgwNiAyNDUgMTk4LjMyOSAyNDkuNDc3IDE5OC4zMjkgMjU1VjU0Mi43MTJIMTM4LjMyOVpNNjc5LjQ1MSAxODVDNzE4LjExIDE4NSA3NDkuNDUxIDIxNi4zNCA3NDkuNDUxIDI1NVY1NDIuNzEySDY4OS40NTFWMjU1QzY4OS40NTEgMjQ5LjQ3NyA2ODQuOTczIDI0NSA2NzkuNDUxIDI0NVYxODVaIiBmaWxsPSIjZmFmOWYyIiBtYXNrPSJ1cmwoI3N0cm9rZTRfMTQ4XzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTVfMTQ4XzIiIGZpbGw9IiM0RUFFNjYiLz4KPG1hc2sgaWQ9InN0cm9rZTZfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjI4NC4yOTIiIHk9Ijc3IiB3aWR0aD0iMzE5IiBoZWlnaHQ9IjQzMCIgZmlsbD0iYmxhY2siPgo8cmVjdCBmaWxsPSJ3aGl0ZSIgeD0iMjg0LjI5MiIgeT0iNzciIHdpZHRoPSIzMTkiIGhlaWdodD0iNDMwIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTVfMTQ4XzIiLz4KPC9tYXNrPgo8cGF0aCBkPSJNNDQ4LjYxNiAxMDkuMDUzQzYwOC41OTcgMjU2LjA3OSA2MjIuNjA3IDQ3NyA0NDIuMjI2IDQ3N0MyNjEuODQ0IDQ3NyAyODEuODQyIDI1Ni4wNzcgNDQxLjkwOSAxMDkuMDUxQzQ0My43OTQgMTA3LjMxOCA0NDYuNzMxIDEwNy4zMiA0NDguNjE2IDEwOS4wNTNaIiBzdHJva2Utd2lkdGg9IjYwIiBzdHJva2U9IiNmYWY5ZjIiIG1hc2s9InVybCgjc3Ryb2tlNl8xNDhfMikiLz4KPHBhdGggZD0iTTQzMC4wMzIgMjA5Ljk2OUM0MzAuMDMyIDIwMi4yNTQgNDM2LjI4NiAxOTYgNDQ0LjAwMSAxOTZWMTk2QzQ1MS43MTUgMTk2IDQ1Ny45NjkgMjAyLjI1NCA0NTcuOTY5IDIwOS45NjlWNTc3SDQzMC4wMzJWMjA5Ljk2OVoiIGZpbGw9IiNmYWY5ZjIiLz4KPHBhdGggZD0iTTM1Ny45NTQgMzQ5Ljg3NkMzNTIuOTk3IDM0NC42OTQgMzUzLjE3MSAzMzYuNDY1IDM1OC4zNDIgMzMxLjQ5NlYzMzEuNDk2QzM2My41MTMgMzI2LjUyOCAzNzEuNzI0IDMyNi43MDEgMzc2LjY4MSAzMzEuODgzTDQ0OC41NDIgNDA3LjAxM0w0MjkuODE2IDQyNS4wMDZMMzU3Ljk1NCAzNDkuODc2WiIgZmlsbD0iI2ZhZjlmMiIvPgo8cGF0aCBkPSJNNTI5LjM2NSAzNDkuODc2QzUzNC4zMjIgMzQ0LjY5NCA1MzQuMTQ4IDMzNi40NjUgNTI4Ljk3NyAzMzEuNDk2VjMzMS40OTZDNTIzLjgwNiAzMjYuNTI4IDUxNS41OTUgMzI2LjcwMSA1MTAuNjM5IDMzMS44ODNMNDM4Ljc3NyA0MDcuMDEzTDQ1Ny41MDMgNDI1LjAwNkw1MjkuMzY1IDM0OS44NzZaIiBmaWxsPSIjZmFmOWYyIi8+CjxkZWZzPgo8cGF0aCBpZD0ic3Ryb2tlMF8xNDhfMiIgZD0iTTQwNi4wODggODEwLjUwMUM0MDYuMDg3IDgxMC41IDQwNi4wODcgODEwLjQ5OSA0MDYuMDg4IDgxMC40OTlMNTMyLjc5OSA3MjguMDAxQzUzMi44IDcyOC4wMDEgNTMyLjgwMSA3MjguMDAxIDUzMi44MDEgNzI4LjAwMkw1MzcuMjkxIDc5NS43NUw1NDEuNzggODYzLjQ5OEM1NDEuNzggODYzLjQ5OSA1NDEuNzggODYzLjUgNTQxLjc3OSA4NjMuNDk5TDQwNi4wODggODEwLjUwMVoiLz4KPHBhdGggaWQ9InN0cm9rZTJfMTQ4XzIiIGQ9Ik0xNzEuNTg0IDYyOC4yNzRDMTQ3LjAwOCA2MjguMjc0IDEzNi45NjEgNTk2LjA1MSAxMzMuODUyIDU4Mi42OTRDMTMzLjE1NyA1NzkuNzA4IDEzNS40NjcgNTc3LjAwMiAxMzguNTMzIDU3Ny4wMDVMNzQ5LjY3MiA1NzcuNDk1Qzc1Mi44MzYgNTc3LjQ5OCA3NTUuMTU5IDU4MC4zNzkgNzU0LjI4NCA1ODMuNDJDNzUwLjQyOCA1OTYuODEyIDczOC43NzIgNjI4LjI3NCA3MTQuMzY4IDYyOC4yNzRIMTcxLjU4NFoiLz4KPHBhdGggaWQ9InN0cm9rZTVfMTQ4XzIiIGQ9Ik00NDIuMjI2IDQ3N0M2MjIuNjA3IDQ3NyA2MDguNTk3IDI1Ni4wNzkgNDQ4LjYxNiAxMDkuMDUzQzQ0Ni43MzEgMTA3LjMyIDQ0My43OTQgMTA3LjMxOCA0NDEuOTA5IDEwOS4wNTFDMjgxLjg0MiAyNTYuMDc3IDI2MS44NDQgNDc3IDQ0Mi4yMjYgNDc3WiIvPgo8L2RlZnM+Cjwvc3ZnPgo=" alt="">RecyTech</a>
-<div class="header-right"><button class="cart" data-preview="Panier — non implémenté dans cette maquette" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count">0</span></button></div>
+<div class="header-right"><button class="cart" id="cartButton" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count" id="cartCount">0</span></button></div>
 </div>
 </header>
 <main class="shell" id="catalogue">
@@ -111,6 +175,22 @@ main.shell{flex:1 0 auto}
 <div class="filterpanel" id="filterPanel"><label>Prix min. (CHF)<input type="number" id="minPrice" min="0" step="5" placeholder="0"></label><label>Prix max. (CHF)<input type="number" id="maxPrice" min="0" step="5" placeholder="200"></label><button class="reset" id="reset">Réinitialiser</button></div>
 <div class="catalogue" id="products"></div>
 </main>
+<main class="shell" id="productPage" hidden>
+<a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>
+<div class="product-layout">
+  <div class="product-intro"><div class="type" id="detailType"></div><h1 id="detailTitle" tabindex="-1"></h1><p class="description" id="detailDescription"></p><span class="product-price" id="unitPrice"></span></div>
+  <div class="product-visual" id="detailVisual"></div>
+  <section class="purchase" aria-label="Configuration et achat">
+    <fieldset id="configuration"><legend>Configuration</legend><div class="option-grid" id="variantOptions"></div></fieldset>
+    <fieldset id="accessoryField"><legend>Accessoires</legend><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></fieldset>
+    <div class="purchase-summary"><div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div><div class="quantity" aria-label="Quantité"><button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button><output id="qtyValue" aria-live="polite">1</output><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button></div></div>
+    <button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button>
+    <div class="purchase-info"><span><svg aria-hidden="true"><use href="#shield"/></svg>Garantie 12 mois</span><span><svg aria-hidden="true"><use href="#truck"/></svg>Livraison ou retrait</span></div>
+  </section>
+  <section class="product-specs"><h2>Caractéristiques</h2><dl id="specList"></dl></section>
+</div>
+</main>
+<dialog id="miniCart" aria-labelledby="cartTitle"><div class="cart-heading"><h2 id="cartTitle">Votre panier</h2><button class="close-cart" id="closeCart" aria-label="Fermer">×</button></div><div id="cartItems"></div><div class="cart-totals"><span>Sous-total</span><span id="cartTotal">0.00 CHF</span></div><button class="cart-continue" id="continueShopping">Continuer mes achats</button></dialog>
 <footer class="site-footer">
 <div class="shell">
 <div class="footer-body">
@@ -163,9 +243,10 @@ function render(){
  const query=$('searchInput').value.trim().toLocaleLowerCase('fr'),min=$('minPrice').value,max=$('maxPrice').value;
  let matches=products.filter(x=>(!active||active===x[2])&&x[4]>0&&(!query||(x[0]+' '+x[1]).toLocaleLowerCase('fr').includes(query))&&(!min||x[3]>=Number(min))&&(!max||x[3]<=Number(max)));
  const sort=sortOrder;if(sort==='priceUp')matches.sort((a,b)=>a[3]-b[3]);if(sort==='priceDown')matches.sort((a,b)=>b[3]-a[3]);if(sort==='name')matches.sort((a,b)=>a[0].localeCompare(b[0],'fr'));
+ $('filterButton').classList.toggle('has-filter',Boolean(min||max));
  $('results').textContent=matches.length+' produit'+(matches.length===1?'':'s');
  $('categoryNav').innerHTML=categories.map(([name,icon],i)=>'<button class="chip '+(active===i?'active':'')+'" aria-pressed="'+(active===i)+'" data-category="'+i+'">'+svg(icon)+name+'</button>').join('');
- $('products').innerHTML=matches.map(p=>'<article class="product '+(p[8]?'seasonal':'')+'"><div class="photo">'+(p[8]?packPhoto():'<img class="'+(p[7]?'audit-photo':'')+'" src="'+imageAssets[p[6]]+'" alt="'+p[0]+'">')+'</div><div class="details"><div class="type">'+p[1]+'</div><h2 class="title">'+p[0]+'</h2><div class="bottom"><div><div class="priceblock">'+(p[5]?'<span class="from">Dès</span>':'')+'<span class="price">'+format(p[3])+'</span></div><div class="stock"><span class="dot"></span>'+p[4]+' en stock</div></div><button class="arrow" aria-label="Voir '+p[0]+'" data-preview="Fiche produit — prochaine itération">'+svg('arrow')+'</button></div></div></article>').join('')||'<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez une autre recherche ou catégorie.</p><button class="reset" data-clear>Réinitialiser la recherche</button></div>';
+ $('products').innerHTML=matches.map(p=>'<a class="product '+(p[8]?'seasonal':'')+'" href="#produit/'+p[6]+'"><div class="photo">'+(p[8]?packPhoto():'<img class="'+(p[7]?'audit-photo':'')+'" src="'+imageAssets[p[6]]+'" alt="'+p[0]+'">')+'</div><div class="details"><div class="type">'+p[1]+'</div><h2 class="title">'+p[0]+'</h2><div class="bottom"><div><div class="priceblock">'+(p[5]?'<span class="from">Dès</span>':'')+'<span class="price">'+format(p[3])+'</span></div><div class="stock"><span class="dot"></span>'+p[4]+' en stock</div></div><span class="arrow" aria-hidden="true">'+svg('arrow')+'</span></div></div></a>').join('')||'<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez une autre recherche ou catégorie.</p><button class="reset" data-clear>Réinitialiser la recherche</button></div>';
 }
 $('categoryNav').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b){const left=$('categoryNav').scrollLeft;active=Number(b.dataset.category);render();$('categoryNav').scrollLeft=left;const selected=$('categoryNav').querySelector('.active');selected?.focus({preventScroll:true})}});
 ['searchInput','minPrice','maxPrice'].forEach(x=>$(x).addEventListener('input',render));
@@ -184,5 +265,72 @@ document.addEventListener('click',e=>{if(!e.target.closest('#sortControl'))close
 document.addEventListener('focusin',e=>{if(!e.target.closest('#sortControl')&&!$('sortMenu').hidden)closeSort()});
 let timeout;document.addEventListener('click',e=>{const b=e.target.closest('[data-preview]');if(b){$('note').textContent=b.dataset.preview;$('note').hidden=false;clearTimeout(timeout);timeout=setTimeout(()=>$('note').hidden=true,3600)}if(e.target.closest('[data-clear]'))reset()});
 render();
+const productModels={
+ optiplex7060:{description:'Un ordinateur fixe compact pour la bureautique, les études et le quotidien.',variants:[{id:'8',name:'8 Go de RAM',price:50,stock:8},{id:'16',name:'16 Go de RAM',price:65,stock:5}],specs:[['Format','Ordinateur fixe'],['Mémoire vive','8 ou 16 Go'],['Câble d’alimentation','Inclus']],accessory:true},
+ noel:{description:'Un poste complet avec ordinateur, écran, clavier et souris.',specs:[['Contenu','Ordinateur, écran, clavier et souris'],['Câble d’alimentation','Inclus']]},
+ p2417h:{description:'Écran Dell pour le travail et le quotidien.',specs:[['Type','Écran'],['Câble d’alimentation','Inclus']],accessory:true},
+};
+let currentProduct=null,selectedVariant=0,quantity=1,accessory=false;
+const cartItems=[];
+function getModel(p){return productModels[p[6]]||{description:p[1]+' reconditionné.',specs:[['Type',p[1]]],accessory:p[2]===3||p[2]===2}}
+function getVariants(p){return getModel(p).variants||[{id:'base',name:'Configuration standard',price:p[3],stock:p[4]}]}
+function getAvailable(p,v){return Math.max(0,v.stock-cartItems.filter(x=>x.product===p[6]&&x.variant===v.id).reduce((n,x)=>n+x.quantity,0))}
+function productPrice(){return getVariants(currentProduct)[selectedVariant].price+(accessory?5:0)}
+function updatePurchase(){
+ const variants=getVariants(currentProduct),v=variants[selectedVariant],stock=getAvailable(currentProduct,v);
+ quantity=Math.min(Math.max(quantity,1),Math.max(stock,1));
+ $('unitPrice').textContent=format(productPrice());
+ $('detailStock').textContent=stock?stock+' en stock':'Indisponible';$('detailStock').parentElement?.classList.toggle('unavailable',stock===0);
+ $('qtyValue').textContent=quantity;
+ $('decreaseQty').disabled=quantity<=1;
+ $('increaseQty').disabled=quantity>=stock;
+ $('addButton').disabled=stock===0;
+ $('addTotal').textContent=format(productPrice()*quantity);
+}
+function showProduct(p){
+ currentProduct=p;selectedVariant=0;quantity=1;accessory=false;
+ const model=getModel(p),variants=getVariants(p);
+ $('catalogue').hidden=true;$('productPage').hidden=false;
+ $('detailType').textContent=p[1];$('detailTitle').textContent=p[0];$('detailDescription').textContent=model.description;
+ $('detailVisual').classList.toggle('seasonal',Boolean(p[8]));
+ $('detailVisual').innerHTML=(p[8]?packPhoto():'<img class="'+(p[7]?'audit-photo':'')+'" src="'+imageAssets[p[6]]+'" alt="'+p[0]+'">');
+ $('configuration').hidden=variants.length===1;
+ $('variantOptions').innerHTML=variants.map((v,i)=>'<label class="selection-card"><input type="radio" name="configuration" value="'+i+'" '+(i===0?'checked':'')+'><strong>'+v.name+'</strong><small>'+format(v.price)+'</small></label>').join('');
+ $('accessoryField').hidden=!model.accessory;$('videoCable').checked=false;
+ $('specList').innerHTML=model.specs.map(([key,val])=>'<div><dt>'+key+'</dt><dd>'+val+'</dd></div>').join('');
+ updatePurchase();
+}
+function route(){
+ const slug=location.hash.slice(1);
+ const p=slug.startsWith('produit/')?products.find(x=>x[6]===slug.slice(8)):null;
+ if(p){showProduct(p);$('detailTitle').focus({preventScroll:true});window.scrollTo(0,0)}
+ else{$('productPage').hidden=true;$('catalogue').hidden=false;currentProduct=null;window.scrollTo(0,0)}
+}
+$('variantOptions').addEventListener('change',e=>{if(e.target.name==='configuration'){selectedVariant=Number(e.target.value);quantity=1;updatePurchase()}});
+$('videoCable').addEventListener('change',e=>{accessory=e.target.checked;updatePurchase()});
+$('decreaseQty').addEventListener('click',()=>{quantity--;updatePurchase()});
+$('increaseQty').addEventListener('click',()=>{quantity++;updatePurchase()});
+function updateCart(){
+ const count=cartItems.reduce((n,x)=>n+x.quantity,0);
+ $('cartCount').textContent=count;
+ $('cartButton').setAttribute('aria-label','Panier, '+count+' article'+(count===1?'':'s'));
+ $('cartItems').innerHTML=cartItems.length?cartItems.map((x,i)=>'<div class="cart-line"><div><strong>'+x.name+'</strong><small>'+x.configuration+(x.accessory?' · Câble vidéo':'')+' · Quantité : '+x.quantity+'</small><button type="button" data-remove="'+i+'">Retirer</button></div><strong>'+format(x.unit*x.quantity)+'</strong></div>').join(''):'<p>Votre panier est vide.</p>';
+ $('cartTotal').textContent=format(cartItems.reduce((n,x)=>n+x.unit*x.quantity,0));
+ if(currentProduct)updatePurchase();
+}
+$('addButton').addEventListener('click',()=>{
+ const p=currentProduct,v=getVariants(p)[selectedVariant];
+ if(quantity>getAvailable(p,v))return;
+ const existing=cartItems.find(x=>x.product===p[6]&&x.variant===v.id&&x.accessory===accessory);
+ if(existing)existing.quantity+=quantity;else cartItems.push({product:p[6],name:p[0],variant:v.id,configuration:v.name,accessory,quantity,unit:productPrice()});
+ updateCart();$('miniCart').showModal()
+});
+$('cartButton').addEventListener('click',()=>{updateCart();$('miniCart').showModal()});
+$('closeCart').addEventListener('click',()=>$('miniCart').close());
+$('continueShopping').addEventListener('click',()=>$('miniCart').close());
+$('cartItems').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(b){cartItems.splice(Number(b.dataset.remove),1);updateCart()}});
+window.addEventListener('hashchange',route);
+route();updateCart();
+
 </script>
 </body></html>

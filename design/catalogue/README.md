@@ -15,3 +15,5 @@ Draft for visual approval only; this is not the Shop V2 application.
 - Footer revision: page-level sticky footer via flex layout, no separate reassurance banner; contact, useful links and commitments grouped in three responsive sections.
 
 - Focus rings now use brand green, the filter reset is an outlined button, and footer commitments include small line icons.
+
+- Catalogue and product prototypes now share the same navigable content. Entire cards are semantic links, including photo, name, price, and arrow. Catalogue file opens on listing; product file opens on example.

@@ -79,7 +79,7 @@ main.shell{flex:1 0 auto}
 
 [hidden]{display:none!important}
 .product{position:relative}
-.product .arrow::after{content:"";position:absolute;inset:0;z-index:1}
+.product{cursor:pointer}
 .product:focus-within{outline:2px solid var(--green);outline-offset:3px}
 #filterButton.has-filter{background:var(--tint);border-color:var(--green);color:var(--green)}
 #productPage{padding-top:26px}
@@ -246,7 +246,7 @@ function render(){
  $('filterButton').classList.toggle('has-filter',Boolean(min||max));
  $('results').textContent=matches.length+' produit'+(matches.length===1?'':'s');
  $('categoryNav').innerHTML=categories.map(([name,icon],i)=>'<button class="chip '+(active===i?'active':'')+'" aria-pressed="'+(active===i)+'" data-category="'+i+'">'+svg(icon)+name+'</button>').join('');
- $('products').innerHTML=matches.map(p=>'<article class="product '+(p[8]?'seasonal':'')+'"><div class="photo">'+(p[8]?packPhoto():'<img class="'+(p[7]?'audit-photo':'')+'" src="'+imageAssets[p[6]]+'" alt="'+p[0]+'">')+'</div><div class="details"><div class="type">'+p[1]+'</div><h2 class="title">'+p[0]+'</h2><div class="bottom"><div><div class="priceblock">'+(p[5]?'<span class="from">Dès</span>':'')+'<span class="price">'+format(p[3])+'</span></div><div class="stock"><span class="dot"></span>'+p[4]+' en stock</div></div><a class="arrow" href="#produit/'+p[6]+'" aria-label="Voir '+p[0]+'">'+svg('arrow')+'</a></div></div></article>').join('')||'<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez une autre recherche ou catégorie.</p><button class="reset" data-clear>Réinitialiser la recherche</button></div>';
+ $('products').innerHTML=matches.map(p=>'<a class="product '+(p[8]?'seasonal':'')+'" href="#produit/'+p[6]+'"><div class="photo">'+(p[8]?packPhoto():'<img class="'+(p[7]?'audit-photo':'')+'" src="'+imageAssets[p[6]]+'" alt="'+p[0]+'">')+'</div><div class="details"><div class="type">'+p[1]+'</div><h2 class="title">'+p[0]+'</h2><div class="bottom"><div><div class="priceblock">'+(p[5]?'<span class="from">Dès</span>':'')+'<span class="price">'+format(p[3])+'</span></div><div class="stock"><span class="dot"></span>'+p[4]+' en stock</div></div><span class="arrow" aria-hidden="true">'+svg('arrow')+'</span></div></div></a>').join('')||'<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez une autre recherche ou catégorie.</p><button class="reset" data-clear>Réinitialiser la recherche</button></div>';
 }
 $('categoryNav').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b){const left=$('categoryNav').scrollLeft;active=Number(b.dataset.category);render();$('categoryNav').scrollLeft=left;const selected=$('categoryNav').querySelector('.active');selected?.focus({preventScroll:true})}});
 ['searchInput','minPrice','maxPrice'].forEach(x=>$(x).addEventListener('input',render));

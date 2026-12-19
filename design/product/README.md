@@ -7,3 +7,5 @@ Open `product-v1-standalone.html` directly as a self-contained offline prototype
 - Example 7060 options, prices and split stock (8 GB/50 CHF/8 units; 16 GB/65 CHF/5 units) and video cable (5 CHF) are provisional mock data, not verified offers. The pack and other products use existing catalogue fixtures. Detailed specifications for other products are intentionally incomplete pending the real product data. Existing images are catalogue reference crops, not production originals.
 - Logical tests using a DOM stub passed for configuration, stock, accessory, quantity, cart add/remove and hash navigation. The actual desktop and mobile browser layout is yet to be checked.
 - No production changes.
+
+- Header divider restored; entire catalogue cards are semantic links. Both prototype entry points now offer the same navigation.
