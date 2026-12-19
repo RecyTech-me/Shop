@@ -23,3 +23,5 @@ Revision 3 aligns card prices and stock, centers photos using measured framing b
 Run `node test-storefront.cjs` in this directory with the adjacent product folder present. It uses a simulated DOM for both offline entry points. The mobile illustration and font measurements are separate visual checks, not browser tests.
 
 A stable scrollbar gutter prevents page-width changes when the price panel expands. Page navigation uses a 170 ms fade and 5 px vertical entrance on the main region only, disabled with reduced motion.
+
+The prototype can run offline. With a connection it requests higher-resolution images directly from shop.recytech.me using public asset URLs from the catalogue export. The original is used after decoding if it has a larger pixel area. Embedded fallbacks are capped at their native framing size. Bundle imagery upgrades when all four components load. Remote assets were not reachable in the build environment.

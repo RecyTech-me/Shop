@@ -11,3 +11,5 @@ Open `product-v1-standalone.html` directly as a self-contained offline prototype
 - Header divider restored; entire catalogue cards are semantic links. Both prototype entry points now offer the same navigation.
 
 Selections are retained per product in memory. The specification follows the RAM selection. The purchase button shows a total only for multiple units. Continue shopping returns to the listing. Available quantities account for current cart lines. The example bundle consumes one 8 GB OptiPlex 7060, P2417H, KB522 and mouse. This composition is for testing only.
+
+The prototype can run offline. With a connection it requests higher-resolution images directly from shop.recytech.me using public asset URLs from the catalogue export. The original is used after decoding if it has a larger pixel area. Embedded fallbacks are capped at their native framing size. Bundle imagery upgrades when all four components load. Remote assets were not reachable in the build environment.

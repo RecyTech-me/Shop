@@ -43,3 +43,26 @@ for(const file of ['catalogue-v1-standalone.html','product-v1-standalone.html'])
  go('catalogue');go('produit/optiplex7060');assert.equal(nodes.detailStock.textContent,'5 en stock')
  console.log(file,'passed')
 }
+async function testPhotos(){
+ const source=require('node:path').join(__dirname,'catalogue-v1-standalone.html')
+ const script=fs.readFileSync(source,'utf8').match(/<script>([\s\S]*?)<\/script>/)[1]
+ const fragment=script.slice(script.indexOf('const frames='),script.indexOf('const photoObserver='))
+ let size=900
+ class MockImage{
+  style={setProperty(){}}
+  decode(){this.naturalWidth=this.naturalHeight=size;return size?Promise.resolve():Promise.reject(Error('offline'))}
+ }
+ const {improvePhoto,originalPhotos}=new Function('Image',fragment+';return {improvePhoto,originalPhotos}')(MockImage)
+ assert.equal(Object.keys(originalPhotos).length,11)
+ for(const dim of [0,100,900]){
+  size=dim
+  let replacement=null
+  const frame={dataset:{photo:'optiplex7060'},isConnected:true,getAttribute:()=> 'Dell OptiPlex 7060',replaceWith(img){replacement=img}}
+  improvePhoto(frame,'high')
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(Boolean(replacement),dim===900)
+  if(replacement)assert.equal(replacement.alt,'Dell OptiPlex 7060')
+ }
+ console.log('Image replacement, lower resolution and offline fallback passed')
+}
+testPhotos().catch(err=>{console.error(err);process.exitCode=1})
