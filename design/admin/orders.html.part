@@ -5,9 +5,12 @@
 </div>
 <div id="orderFilters" role="group" aria-label="Filtrer les commandes"></div>
 <section class="orders-table" aria-label="Liste des commandes">
-<div class="order-row order-head" aria-hidden="true"><span>Commande</span><span>Client</span><span>Statut</span><span>Paiement</span><span>Montant</span><span></span></div>
+<div class="order-row order-head"><span><button data-order-sort="date">Date <span aria-hidden="true"></span></button></span><span>Client</span><span>Statut</span><span>Paiement</span><span><button data-order-sort="amount">Montant <span aria-hidden="true"></span></button></span><span></span></div>
 <div id="orderRows"></div>
 <div id="noOrders" hidden><p>Aucune commande trouvée.</p><button id="clearOrders">Réinitialiser les filtres</button></div>
 </section>
-<p id="orderCount" role="status"></p>
+<nav id="orderPages" aria-label="Pages des commandes" hidden>
+<button id="prevOrders" aria-label="Page précédente">←</button><span id="pageLabel"></span><button id="nextOrders" aria-label="Page suivante">→</button>
+</nav>
+<span id="orderCount" role="status"></span>
 </main>
