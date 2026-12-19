@@ -546,6 +546,28 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
  #assigned a{flex-wrap:wrap;gap:2px 10px;padding:6px 0}
 }
 @media(max-width:400px){header:has(#adminNav) .nav{gap:4px}header:has(#adminNav) .brand{font-size:22px;gap:3px}header:has(#adminNav) .brand img{width:29px;height:29px}#adminNav a{padding:0 6px}}
+.stock-tools,.option-title,#stockOptions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.stock-tools{flex:1;justify-content:flex-end}
+.stock-tools .find-order{flex:1;max-width:370px}
+.option-title{justify-content:space-between;margin:22px 0 10px}
+.option-title h2{font:800 24px var(--heading);margin:0}
+#newOption,#closeOption,#closeProduct{color:var(--green);font-size:14px;font-weight:700;min-height:44px}
+#newOption:hover,#closeOption:hover,#closeProduct:hover{text-decoration:underline}
+#stockOptions{align-items:stretch;gap:10px}
+#stockOptions button{background:white;border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:grid;gap:5px;text-align:left;min-width:210px;max-width:100%;overflow-wrap:anywhere}
+#stockOptions button[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#eff8ec}
+#stockOptions small{font-size:14px;color:var(--muted)}
+#stockOptions b{color:var(--ink)}
+#stockOptions button:hover{border-color:var(--green)}
+#productForm,#optionForm{margin:18px 0}
+#productForm select{width:100%;display:block;font-size:16px;background:white;border:1px solid #a9b6aa;border-radius:11px;margin-top:7px;height:48px;padding:0 12px}
+#productError,#optionError{color:#933622}
+#productError:empty,#optionError:empty{display:none}
+#stockName,.stock-product b{overflow-wrap:anywhere}
+.stock-product .stock-icon{width:36px;height:36px;color:var(--green)}
+@media(max-width:900px){.stock-tools .find-order{max-width:none}.stock-tools{justify-content:start}}
+@media(max-width:600px){.stock-tools .find-order{flex-basis:100%}#stockOptions button{min-width:0;flex:1 1 145px;padding:12px}#optionForm .co-fields,#productForm .co-fields{grid-template-columns:minmax(0,1fr)}}
+.stock-placeholder{padding:8px 20px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -593,17 +615,38 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <div id="inventory">
 <div class="orders-top">
 <h1 tabindex="-1" id="stockTitle">Stock</h1>
-<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label>
+<div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label><button class="basket-save" id="newProduct">Créer un produit</button></div>
 </div>
-<div id="stockFilters" role="group" aria-label="Filtrer les références"></div>
-<section class="orders-table" aria-label="Stock par configuration">
+<form id="productForm" method="dialog" class="co-panel" hidden>
+<h2>Créer un produit</h2>
+<div class="co-fields">
+<label class="wide">Nom du produit<input id="productName" required maxlength="90" pattern=".*\S.*" placeholder="Dell OptiPlex 7060"></label>
+<label>Catégorie<select id="productType" required></select></label>
+<label>Prix de base (CHF)<input id="basePrice" type="number" min="0" step="0.01" max="99999" required inputmode="decimal"></label>
+</div>
+<p id="productError" role="alert"></p>
+<div class="track-actions"><button type="button" id="closeProduct">Annuler</button><button class="basket-save">Créer le produit</button></div>
+</form>
+<div id="stockFilters" role="group" aria-label="Filtrer les produits"></div>
+<section class="orders-table" aria-label="Stock par produit">
 <div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>À vérifier</span><span></span></div>
 <div id="stockList"></div>
-<div id="emptyStock" hidden><p>Aucune référence trouvée.</p><button id="resetStock">Réinitialiser les filtres</button></div>
+<div id="emptyStock" hidden><p>Aucun produit trouvé.</p><button id="resetStock">Réinitialiser les filtres</button></div>
 </section></div>
 <div id="stockDetail" hidden>
 <a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
 <div class="orders-top"><h1 id="stockName" tabindex="-1"></h1><button id="newUnit" class="basket-save">Ajouter un exemplaire</button></div>
+<div class="option-title"><h2>Options</h2><button id="newOption">+ Ajouter une option</button></div>
+<form id="optionForm" method="dialog" class="co-panel" hidden>
+<div class="co-fields">
+<label class="wide" id="baseLabel">Nom de la configuration existante<input id="baseName" required maxlength="70" placeholder="8 Go de RAM"></label>
+<label>Nouvelle option<input id="optionName" maxlength="70" required placeholder="16 Go de RAM"></label>
+<label>Prix final (CHF)<input id="optionPrice" type="number" min="0" max="99999" step="0.01" required inputmode="decimal"></label>
+</div>
+<p id="optionError" role="alert"></p>
+<div class="track-actions"><button type="button" id="closeOption">Annuler</button><button class="basket-save">Ajouter l’option</button></div>
+</form>
+<div id="stockOptions" role="group" aria-label="Configuration sélectionnée"></div>
 <p id="stockSummary"></p>
 <form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
 <h2 id="unitTitle"></h2>
@@ -1698,9 +1741,20 @@ function makeText(tag,text,cls){
 function unitMatches(u,term){
  return [u.serial,u.id,u.ref?.ref].some(value=>value&&normalizeSearch(value).includes(term));
 }
+const groupsFor=p=>inventory.filter(g=>g.p===p);
+const stockProducts=()=>[...new Set(inventory.map(g=>g.p))];
+function matchingGroup(groups,term){
+ if(!term)return;
+ return groups.find(g=>g.units.some(u=>unitMatches(u,term)))||
+  groups.find(g=>normalizeSearch(g.name+' '+g.p[1]).includes(term));
+}
 function drawStock(){
  const term=normalizeSearch($('stockQuery').value);
- const data=inventory.filter(g=>normalizeSearch(g.name+' '+g.p[1]).includes(term)||g.units.some(u=>unitMatches(u,term))).map(g=>({g,n:countsFor(g)}));
+ const data=stockProducts().map(p=>{
+  const groups=groupsFor(p);
+  const n=countsFor({units:groups.flatMap(g=>g.units)});
+  return {p,groups,n};
+ }).filter(({groups})=>!term||matchingGroup(groups,term));
  const subset=k=>data.filter(({n})=>k==='all'||(k==='empty'?n.free===0:n[k]>0));
  for(const button of $('stockFilters').children){
   const k=button.dataset.stock;
@@ -1708,12 +1762,13 @@ function drawStock(){
   button.lastChild.textContent=subset(k).length;
  }
  const list=$('stockList');list.replaceChildren();
- for(const {g,n} of subset(stockFilter)){
-  const link=document.createElement('a');link.href='#stock/'+g.key;link.className='stock-row';
+ for(const {p,groups,n} of subset(stockFilter)){
+  const link=document.createElement('a');link.href='#stock/'+p[6];link.className='stock-row';
   const product=document.createElement('div');product.className='stock-product';
-  product.innerHTML='<div class="basket-image" aria-hidden="true">'+photo(g.p)+'</div>';
+  const image=frames[p[6]]?photo(p):'<svg class="stock-icon"><use href="#'+categories[p[2]][1]+'"/></svg>';
+  product.innerHTML='<div class="basket-image" aria-hidden="true">'+image+'</div>';
   const caption=makeText('span','');
-  caption.append(makeText('b',g.p[0]),makeText('small',g.v.id==='base'?g.p[1]:g.v.name));
+  caption.append(makeText('b',p[0]),makeText('small',p[1]+(groups.length>1?' · '+groups.length+' options':'')));
   product.append(caption);link.append(product);
   for(const [k,label] of Object.entries(stockLabels)){
    const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' stock-zero'));
@@ -1749,7 +1804,9 @@ function drawAssigned(o){
 }
 function openStock(path){
  const [key,unitId]=path.split('/');
- currentStock=inventory.find(g=>g.key===key);
+ const groups=inventory.filter(g=>g.p[6]===key);
+ currentStock=inventory.find(g=>g.key===key)||matchingGroup(groups,normalizeSearch($('stockQuery').value))||groups[0];
+ $('optionForm').hidden=$('productForm').hidden=true;
  $('stockDetail').hidden=!currentStock;
  $('inventory').hidden=!!currentStock;
  $('unitForm').hidden=true;
@@ -1760,7 +1817,8 @@ function openStock(path){
 }
 function drawUnits(message='',highlight){
  const g=currentStock,n=countsFor(g),list=$('units');
- $('stockName').textContent=g.name;
+ $('stockName').textContent=g.p[0];
+ drawOptions(g);
  $('stockSummary').textContent=Object.entries(stockLabels).map(([k,label])=>label+' '+n[k]).join(' · ');
  $('stockNotice').textContent=message;
  $('newUnit').textContent=g.bulk?'Ajouter une quantité':'Ajouter un exemplaire';
@@ -1768,6 +1826,7 @@ function drawUnits(message='',highlight){
  const query=normalizeSearch($('stockQuery').value);
  const match=u=>highlight?u.id===highlight:query&&unitMatches(u,query);
  const rank=u=>match(u)?-1:({reserved:1,hold:0,free:2,gone:3})[unitState(u)];
+ if(!g.units.length&&!g.bulk)list.append(makeText('p','Aucun exemplaire pour cette configuration.','stock-placeholder'));
  if(g.bulk){
   const row=makeText('div','','unit');
   row.append(makeText('b','Stock disponible'),makeText('strong',n.free,'free'));
@@ -1799,6 +1858,7 @@ function drawUnits(message='',highlight){
 }
 let adjustQuantity=false;
 function openUnitForm(adjust=false){
+ $('optionForm').hidden=true;
  const g=currentStock;
  adjustQuantity=adjust;
  $('unitForm').reset();
@@ -1838,6 +1898,80 @@ $('unitForm').onsubmit=e=>{
  $('unitForm').hidden=true;
  drawUnits(added?'Exemplaire ajouté · '+(added.serial||added.id):'Quantité mise à jour.',added?.id);
  $('newUnit').focus();
+};
+
+let productSequence=0;
+const productTypes=['Ordinateur portable','Ordinateur fixe','Écran','Périphérique','Vidéoprojecteur'];
+productTypes.forEach((name,i)=>$('productType').add(new Option(name,i+1)));
+const normalizedLabel=text=>normalizeSearch(text).replace(/\s+/g,' ');
+$('newProduct').onclick=()=>{
+ $('productForm').reset();
+ $('productError').textContent='';
+ $('productForm').hidden=false;
+ $('productName').focus();
+};
+$('closeProduct').onclick=()=>{$('productForm').hidden=true;$('newProduct').focus()};
+$('productForm').onsubmit=e=>{
+ e.preventDefault();
+ const name=$('productName').value.trim(),type=Number($('productType').value);
+ if(stockProducts().some(p=>normalizedLabel(p[0])===normalizedLabel(name))){
+  $('productError').textContent='Ce produit existe déjà. Ouvrez sa fiche pour lui ajouter une option.';
+  return;
+ }
+ const price=Number($('basePrice').value);
+ const p=[name,productTypes[type-1],type,price,0,false,'custom'+(++productSequence),false,false];
+ const v={id:'base',name:'Configuration standard',price,stock:0};
+ inventory.unshift({p,v,key:p[6]+'-base',units:[],bulk:type===4,name});
+ $('stockQuery').value='';stockFilter='all';stockY=0;
+ location.hash='stock/'+p[6];
+};
+function drawOptions(group){
+ const panel=$('stockOptions');
+ panel.replaceChildren();
+ for(const g of groupsFor(group.p)){
+  const n=countsFor(g);
+  const button=makeText('button','');
+  button.dataset.variant=g.v.id;
+  button.setAttribute('aria-pressed',String(group===g));
+  button.append(makeText('b',g.v.name),makeText('small',format(g.v.price)+' · '+n.free+' disponible'+(n.free===1?'':'s')));
+  button.onclick=()=>{
+   currentStock=g;
+   $('unitForm').hidden=$('optionForm').hidden=true;
+   drawUnits();
+   panel.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
+  panel.append(button);
+ }
+}
+$('newOption').onclick=()=>{
+ $('unitForm').hidden=true;
+ $('optionForm').reset();
+ $('optionError').textContent='';
+ $('baseLabel').hidden=$('baseName').disabled=groupsFor(currentStock.p).length>1;
+ $('optionPrice').value=currentStock.v.price.toFixed(2);
+ $('optionForm').hidden=false;
+ $($('baseName').disabled?'optionName':'baseName').focus();
+};
+$('closeOption').onclick=()=>{$('optionForm').hidden=true;$('newOption').focus()};
+$('optionForm').onsubmit=e=>{
+ e.preventDefault();
+ const p=currentStock.p,groups=groupsFor(p);
+ const base=$('baseName').value.trim(),name=$('optionName').value.trim();
+ const labels=groups.length===1?[base]:groups.map(g=>g.v.name);
+ if(!name||!labels[0]||labels.some(l=>normalizedLabel(l)===normalizedLabel(name))){
+  $('optionError').textContent='Choisissez un nom distinct pour chaque option.';
+  return;
+ }
+ if(groups.length===1){
+  groups[0].v.name=base;
+  groups[0].name=p[0]+' · '+base;
+ }
+ const v={id:'opt'+(groups.length+1),name,price:Number($('optionPrice').value),stock:0};
+ currentStock={p,v,bulk:currentStock.bulk,key:p[6]+'-'+v.id,units:[],name:p[0]+' · '+name};
+ inventory.push(currentStock);
+ $('optionForm').hidden=true;
+ drawUnits('Option ajoutée · '+name);
+ $('newUnit').focus({preventScroll:true});
 };
 
 route();

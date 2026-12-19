@@ -14,8 +14,10 @@ Le tableau affiche 20 commandes par page. Les boutons Date et Montant inversent 
 
 Ouvrir stock-v1-standalone.html ou utiliser le lien Stock de l’administration. Les deux fichiers autonomes sont générés à partir des mêmes sources. Naviguer dans le même onglet pour conserver les modifications entre les commandes et le stock.
 
-Les compteurs de filtres représentent les références par configuration. Les quantités disponibles initiales reprennent les valeurs du catalogue fictif. Les appareils réservés, sortis et à vérifier ont été ajoutés séparément. Chaque appareil possède un numéro interne. Le numéro constructeur est demandé sauf s’il est indisponible. Les périphériques sont gérés en quantité. Les composants des packs sont attribués individuellement. Le câble vidéo reste une option sans inventaire dédié.
+Les compteurs de filtres représentent les produits. La liste additionne les quantités de toutes les configurations. Une recherche par numéro ouvre la configuration correspondante. Les quantités disponibles initiales reprennent les valeurs du catalogue fictif. Les appareils réservés, sortis et à vérifier ont été ajoutés séparément. Chaque appareil possède un numéro interne. Le numéro constructeur est demandé sauf s’il est indisponible. Les périphériques sont gérés en quantité. Les composants des packs sont attribués individuellement. Le câble vidéo reste une option sans inventaire dédié.
 
 L’attribution se fait en mémoire pour les commandes de démonstration. La sortie intervient à l’expédition ou lors du retrait effectif. Aucun délai de réservation ne tourne dans la maquette. Il n’y a ni base partagée avec le magasin ni persistance après rechargement.
+
+Créer un produit avec son prix de base, puis ajouter les options depuis sa fiche. À la première option, nommer la configuration de base pour conserver ses exemplaires et son prix. Chaque option supplémentaire démarre sans exemplaire. La maquette gère des configurations nommées et tarifées individuellement. Elle ne publie rien dans le catalogue et ne génère pas automatiquement de combinaisons de plusieurs groupes d’options.
 
 Tester avec `node test-stock.cjs` et `node test-orders.cjs` après la génération.

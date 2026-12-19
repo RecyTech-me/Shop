@@ -54,9 +54,20 @@ function makeText(tag,text,cls){
 function unitMatches(u,term){
  return [u.serial,u.id,u.ref?.ref].some(value=>value&&normalizeSearch(value).includes(term));
 }
+const groupsFor=p=>inventory.filter(g=>g.p===p);
+const stockProducts=()=>[...new Set(inventory.map(g=>g.p))];
+function matchingGroup(groups,term){
+ if(!term)return;
+ return groups.find(g=>g.units.some(u=>unitMatches(u,term)))||
+  groups.find(g=>normalizeSearch(g.name+' '+g.p[1]).includes(term));
+}
 function drawStock(){
  const term=normalizeSearch($('stockQuery').value);
- const data=inventory.filter(g=>normalizeSearch(g.name+' '+g.p[1]).includes(term)||g.units.some(u=>unitMatches(u,term))).map(g=>({g,n:countsFor(g)}));
+ const data=stockProducts().map(p=>{
+  const groups=groupsFor(p);
+  const n=countsFor({units:groups.flatMap(g=>g.units)});
+  return {p,groups,n};
+ }).filter(({groups})=>!term||matchingGroup(groups,term));
  const subset=k=>data.filter(({n})=>k==='all'||(k==='empty'?n.free===0:n[k]>0));
  for(const button of $('stockFilters').children){
   const k=button.dataset.stock;
@@ -64,12 +75,13 @@ function drawStock(){
   button.lastChild.textContent=subset(k).length;
  }
  const list=$('stockList');list.replaceChildren();
- for(const {g,n} of subset(stockFilter)){
-  const link=document.createElement('a');link.href='#stock/'+g.key;link.className='stock-row';
+ for(const {p,groups,n} of subset(stockFilter)){
+  const link=document.createElement('a');link.href='#stock/'+p[6];link.className='stock-row';
   const product=document.createElement('div');product.className='stock-product';
-  product.innerHTML='<div class="basket-image" aria-hidden="true">'+photo(g.p)+'</div>';
+  const image=frames[p[6]]?photo(p):'<svg class="stock-icon"><use href="#'+categories[p[2]][1]+'"/></svg>';
+  product.innerHTML='<div class="basket-image" aria-hidden="true">'+image+'</div>';
   const caption=makeText('span','');
-  caption.append(makeText('b',g.p[0]),makeText('small',g.v.id==='base'?g.p[1]:g.v.name));
+  caption.append(makeText('b',p[0]),makeText('small',p[1]+(groups.length>1?' · '+groups.length+' options':'')));
   product.append(caption);link.append(product);
   for(const [k,label] of Object.entries(stockLabels)){
    const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' stock-zero'));
@@ -105,7 +117,9 @@ function drawAssigned(o){
 }
 function openStock(path){
  const [key,unitId]=path.split('/');
- currentStock=inventory.find(g=>g.key===key);
+ const groups=inventory.filter(g=>g.p[6]===key);
+ currentStock=inventory.find(g=>g.key===key)||matchingGroup(groups,normalizeSearch($('stockQuery').value))||groups[0];
+ $('optionForm').hidden=$('productForm').hidden=true;
  $('stockDetail').hidden=!currentStock;
  $('inventory').hidden=!!currentStock;
  $('unitForm').hidden=true;
@@ -116,7 +130,8 @@ function openStock(path){
 }
 function drawUnits(message='',highlight){
  const g=currentStock,n=countsFor(g),list=$('units');
- $('stockName').textContent=g.name;
+ $('stockName').textContent=g.p[0];
+ drawOptions(g);
  $('stockSummary').textContent=Object.entries(stockLabels).map(([k,label])=>label+' '+n[k]).join(' · ');
  $('stockNotice').textContent=message;
  $('newUnit').textContent=g.bulk?'Ajouter une quantité':'Ajouter un exemplaire';
@@ -124,6 +139,7 @@ function drawUnits(message='',highlight){
  const query=normalizeSearch($('stockQuery').value);
  const match=u=>highlight?u.id===highlight:query&&unitMatches(u,query);
  const rank=u=>match(u)?-1:({reserved:1,hold:0,free:2,gone:3})[unitState(u)];
+ if(!g.units.length&&!g.bulk)list.append(makeText('p','Aucun exemplaire pour cette configuration.','stock-placeholder'));
  if(g.bulk){
   const row=makeText('div','','unit');
   row.append(makeText('b','Stock disponible'),makeText('strong',n.free,'free'));
@@ -155,6 +171,7 @@ function drawUnits(message='',highlight){
 }
 let adjustQuantity=false;
 function openUnitForm(adjust=false){
+ $('optionForm').hidden=true;
  const g=currentStock;
  adjustQuantity=adjust;
  $('unitForm').reset();
@@ -194,4 +211,78 @@ $('unitForm').onsubmit=e=>{
  $('unitForm').hidden=true;
  drawUnits(added?'Exemplaire ajouté · '+(added.serial||added.id):'Quantité mise à jour.',added?.id);
  $('newUnit').focus();
+};
+
+let productSequence=0;
+const productTypes=['Ordinateur portable','Ordinateur fixe','Écran','Périphérique','Vidéoprojecteur'];
+productTypes.forEach((name,i)=>$('productType').add(new Option(name,i+1)));
+const normalizedLabel=text=>normalizeSearch(text).replace(/\s+/g,' ');
+$('newProduct').onclick=()=>{
+ $('productForm').reset();
+ $('productError').textContent='';
+ $('productForm').hidden=false;
+ $('productName').focus();
+};
+$('closeProduct').onclick=()=>{$('productForm').hidden=true;$('newProduct').focus()};
+$('productForm').onsubmit=e=>{
+ e.preventDefault();
+ const name=$('productName').value.trim(),type=Number($('productType').value);
+ if(stockProducts().some(p=>normalizedLabel(p[0])===normalizedLabel(name))){
+  $('productError').textContent='Ce produit existe déjà. Ouvrez sa fiche pour lui ajouter une option.';
+  return;
+ }
+ const price=Number($('basePrice').value);
+ const p=[name,productTypes[type-1],type,price,0,false,'custom'+(++productSequence),false,false];
+ const v={id:'base',name:'Configuration standard',price,stock:0};
+ inventory.unshift({p,v,key:p[6]+'-base',units:[],bulk:type===4,name});
+ $('stockQuery').value='';stockFilter='all';stockY=0;
+ location.hash='stock/'+p[6];
+};
+function drawOptions(group){
+ const panel=$('stockOptions');
+ panel.replaceChildren();
+ for(const g of groupsFor(group.p)){
+  const n=countsFor(g);
+  const button=makeText('button','');
+  button.dataset.variant=g.v.id;
+  button.setAttribute('aria-pressed',String(group===g));
+  button.append(makeText('b',g.v.name),makeText('small',format(g.v.price)+' · '+n.free+' disponible'+(n.free===1?'':'s')));
+  button.onclick=()=>{
+   currentStock=g;
+   $('unitForm').hidden=$('optionForm').hidden=true;
+   drawUnits();
+   panel.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
+  panel.append(button);
+ }
+}
+$('newOption').onclick=()=>{
+ $('unitForm').hidden=true;
+ $('optionForm').reset();
+ $('optionError').textContent='';
+ $('baseLabel').hidden=$('baseName').disabled=groupsFor(currentStock.p).length>1;
+ $('optionPrice').value=currentStock.v.price.toFixed(2);
+ $('optionForm').hidden=false;
+ $($('baseName').disabled?'optionName':'baseName').focus();
+};
+$('closeOption').onclick=()=>{$('optionForm').hidden=true;$('newOption').focus()};
+$('optionForm').onsubmit=e=>{
+ e.preventDefault();
+ const p=currentStock.p,groups=groupsFor(p);
+ const base=$('baseName').value.trim(),name=$('optionName').value.trim();
+ const labels=groups.length===1?[base]:groups.map(g=>g.v.name);
+ if(!name||!labels[0]||labels.some(l=>normalizedLabel(l)===normalizedLabel(name))){
+  $('optionError').textContent='Choisissez un nom distinct pour chaque option.';
+  return;
+ }
+ if(groups.length===1){
+  groups[0].v.name=base;
+  groups[0].name=p[0]+' · '+base;
+ }
+ const v={id:'opt'+(groups.length+1),name,price:Number($('optionPrice').value),stock:0};
+ currentStock={p,v,bulk:currentStock.bulk,key:p[6]+'-'+v.id,units:[],name:p[0]+' · '+name};
+ inventory.push(currentStock);
+ $('optionForm').hidden=true;
+ drawUnits('Option ajoutée · '+name);
+ $('newUnit').focus({preventScroll:true});
 };

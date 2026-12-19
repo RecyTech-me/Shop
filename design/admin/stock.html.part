@@ -2,17 +2,38 @@
 <div id="inventory">
 <div class="orders-top">
 <h1 tabindex="-1" id="stockTitle">Stock</h1>
-<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label>
+<div class="stock-tools"><label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label><button class="basket-save" id="newProduct">Créer un produit</button></div>
 </div>
-<div id="stockFilters" role="group" aria-label="Filtrer les références"></div>
-<section class="orders-table" aria-label="Stock par configuration">
+<form id="productForm" method="dialog" class="co-panel" hidden>
+<h2>Créer un produit</h2>
+<div class="co-fields">
+<label class="wide">Nom du produit<input id="productName" required maxlength="90" pattern=".*\S.*" placeholder="Dell OptiPlex 7060"></label>
+<label>Catégorie<select id="productType" required></select></label>
+<label>Prix de base (CHF)<input id="basePrice" type="number" min="0" step="0.01" max="99999" required inputmode="decimal"></label>
+</div>
+<p id="productError" role="alert"></p>
+<div class="track-actions"><button type="button" id="closeProduct">Annuler</button><button class="basket-save">Créer le produit</button></div>
+</form>
+<div id="stockFilters" role="group" aria-label="Filtrer les produits"></div>
+<section class="orders-table" aria-label="Stock par produit">
 <div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>À vérifier</span><span></span></div>
 <div id="stockList"></div>
-<div id="emptyStock" hidden><p>Aucune référence trouvée.</p><button id="resetStock">Réinitialiser les filtres</button></div>
+<div id="emptyStock" hidden><p>Aucun produit trouvé.</p><button id="resetStock">Réinitialiser les filtres</button></div>
 </section></div>
 <div id="stockDetail" hidden>
 <a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
 <div class="orders-top"><h1 id="stockName" tabindex="-1"></h1><button id="newUnit" class="basket-save">Ajouter un exemplaire</button></div>
+<div class="option-title"><h2>Options</h2><button id="newOption">+ Ajouter une option</button></div>
+<form id="optionForm" method="dialog" class="co-panel" hidden>
+<div class="co-fields">
+<label class="wide" id="baseLabel">Nom de la configuration existante<input id="baseName" required maxlength="70" placeholder="8 Go de RAM"></label>
+<label>Nouvelle option<input id="optionName" maxlength="70" required placeholder="16 Go de RAM"></label>
+<label>Prix final (CHF)<input id="optionPrice" type="number" min="0" max="99999" step="0.01" required inputmode="decimal"></label>
+</div>
+<p id="optionError" role="alert"></p>
+<div class="track-actions"><button type="button" id="closeOption">Annuler</button><button class="basket-save">Ajouter l’option</button></div>
+</form>
+<div id="stockOptions" role="group" aria-label="Configuration sélectionnée"></div>
 <p id="stockSummary"></p>
 <form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
 <h2 id="unitTitle"></h2>

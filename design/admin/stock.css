@@ -56,3 +56,25 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
  #assigned a{flex-wrap:wrap;gap:2px 10px;padding:6px 0}
 }
 @media(max-width:400px){header:has(#adminNav) .nav{gap:4px}header:has(#adminNav) .brand{font-size:22px;gap:3px}header:has(#adminNav) .brand img{width:29px;height:29px}#adminNav a{padding:0 6px}}
+.stock-tools,.option-title,#stockOptions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.stock-tools{flex:1;justify-content:flex-end}
+.stock-tools .find-order{flex:1;max-width:370px}
+.option-title{justify-content:space-between;margin:22px 0 10px}
+.option-title h2{font:800 24px var(--heading);margin:0}
+#newOption,#closeOption,#closeProduct{color:var(--green);font-size:14px;font-weight:700;min-height:44px}
+#newOption:hover,#closeOption:hover,#closeProduct:hover{text-decoration:underline}
+#stockOptions{align-items:stretch;gap:10px}
+#stockOptions button{background:white;border:1px solid var(--line);border-radius:14px;padding:14px 18px;display:grid;gap:5px;text-align:left;min-width:210px;max-width:100%;overflow-wrap:anywhere}
+#stockOptions button[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:#eff8ec}
+#stockOptions small{font-size:14px;color:var(--muted)}
+#stockOptions b{color:var(--ink)}
+#stockOptions button:hover{border-color:var(--green)}
+#productForm,#optionForm{margin:18px 0}
+#productForm select{width:100%;display:block;font-size:16px;background:white;border:1px solid #a9b6aa;border-radius:11px;margin-top:7px;height:48px;padding:0 12px}
+#productError,#optionError{color:#933622}
+#productError:empty,#optionError:empty{display:none}
+#stockName,.stock-product b{overflow-wrap:anywhere}
+.stock-product .stock-icon{width:36px;height:36px;color:var(--green)}
+@media(max-width:900px){.stock-tools .find-order{max-width:none}.stock-tools{justify-content:start}}
+@media(max-width:600px){.stock-tools .find-order{flex-basis:100%}#stockOptions button{min-width:0;flex:1 1 145px;padding:12px}#optionForm .co-fields,#productForm .co-fields{grid-template-columns:minmax(0,1fr)}}
+.stock-placeholder{padding:8px 20px;color:var(--muted)}
