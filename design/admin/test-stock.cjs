@@ -22,7 +22,19 @@ const product=key=>'#stockList a[href="#stock/'+key+'"]'
 const open=key=>nav(product(key),'stock/'+key)
 const stock=()=>nav('#stockDetail .back-link','stock')
 const searchStock=value=>{q('#stockQuery').value=value;q('#stockQuery').dispatchEvent(new w.Event('input'))}
+function checkZeroCells(){
+ const zeros=[...w.document.querySelectorAll('#stockList .stock-number')].filter(el=>el.firstChild.textContent==='0')
+ assert(zeros.length>0)
+ for(const cell of zeros){
+  const css=w.getComputedStyle(cell)
+  assert.notEqual(css.borderTopStyle,'dashed')
+  assert.equal(parseFloat(css.paddingTop)||0,0)
+  assert(['','auto'].includes(css.gridColumn),css.gridColumn)
+  assert(!cell.classList.contains('empty'))
+ }
+}
 async function run(){
+ checkZeroCells()
  assert(visible('#inventory'))
  assert.equal(q('#stockList').children.length,12)
  assert.equal(q(product('optiplex7060-8')+' .free').firstChild.textContent,'8')
@@ -50,7 +62,7 @@ async function run(){
  await open('keyboard-base')
  click('#units button');fill('#stockQty','0');click('#unitForm .basket-save')
  assert.match(q('#stockSummary').textContent,/Disponibles 0 · Réservés 2/)
- await stock();click('[data-stock="empty"]')
+ await stock();click('[data-stock="empty"]');checkZeroCells()
  assert.equal(q('#stockList').children.length,1)
  click('[data-stock="all"]')
  await open('optiplex7060-16')

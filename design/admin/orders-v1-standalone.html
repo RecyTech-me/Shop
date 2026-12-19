@@ -510,8 +510,8 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 .stock-row>svg{width:18px;color:var(--green)}
 .stock-number{font-variant-numeric:tabular-nums;font-weight:700}
 .stock-number.free,.unit .free{color:var(--green)}
-.stock-number.empty{color:var(--muted);font-weight:500}
-.free.empty,.unit .hold{color:#933622}
+.stock-number.stock-zero{color:var(--muted);font-weight:500}
+.stock-number.free.stock-zero,.unit .hold{color:#933622}
 .stock-number small{display:none}
 #stockDetail .back-link{margin-bottom:14px}
 #stockName{font-size:clamp(28px,3.2vw,44px)}
@@ -1716,7 +1716,7 @@ function drawStock(){
   caption.append(makeText('b',g.p[0]),makeText('small',g.v.id==='base'?g.p[1]:g.v.name));
   product.append(caption);link.append(product);
   for(const [k,label] of Object.entries(stockLabels)){
-   const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' empty'));
+   const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' stock-zero'));
    amount.setAttribute('aria-label',label+' '+n[k]);
    amount.append(makeText('small',label));link.append(amount);
   }

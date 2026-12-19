@@ -20,8 +20,8 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 .stock-row>svg{width:18px;color:var(--green)}
 .stock-number{font-variant-numeric:tabular-nums;font-weight:700}
 .stock-number.free,.unit .free{color:var(--green)}
-.stock-number.empty{color:var(--muted);font-weight:500}
-.free.empty,.unit .hold{color:#933622}
+.stock-number.stock-zero{color:var(--muted);font-weight:500}
+.stock-number.free.stock-zero,.unit .hold{color:#933622}
 .stock-number small{display:none}
 #stockDetail .back-link{margin-bottom:14px}
 #stockName{font-size:clamp(28px,3.2vw,44px)}

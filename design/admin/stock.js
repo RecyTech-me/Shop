@@ -72,7 +72,7 @@ function drawStock(){
   caption.append(makeText('b',g.p[0]),makeText('small',g.v.id==='base'?g.p[1]:g.v.name));
   product.append(caption);link.append(product);
   for(const [k,label] of Object.entries(stockLabels)){
-   const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' empty'));
+   const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' stock-zero'));
    amount.setAttribute('aria-label',label+' '+n[k]);
    amount.append(makeText('small',label));link.append(amount);
   }
