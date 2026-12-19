@@ -1,0 +1,13 @@
+<main class="shell" id="orders" hidden>
+<div class="orders-top">
+<h1 id="ordersTitle" tabindex="-1">Commandes</h1>
+<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input id="findOrder" type="search" autocomplete="off" placeholder="N° de commande, nom ou e-mail" aria-label="Rechercher une commande"></label>
+</div>
+<div id="orderFilters" role="group" aria-label="Filtrer les commandes"></div>
+<section class="orders-table" aria-label="Liste des commandes">
+<div class="order-row order-head" aria-hidden="true"><span>Commande</span><span>Client</span><span>Statut</span><span>Paiement</span><span>Montant</span><span></span></div>
+<div id="orderRows"></div>
+<div id="noOrders" hidden><p>Aucune commande trouvée.</p><button id="clearOrders">Réinitialiser les filtres</button></div>
+</section>
+<p id="orderCount" role="status"></p>
+</main>
