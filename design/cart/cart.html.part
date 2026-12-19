@@ -1,0 +1,15 @@
+<main class="shell" id="cartPage" hidden>
+<a class="back-link" id="continueShopping" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Continuer mes achats</a>
+<h1 id="cartTitle" tabindex="-1">Mon panier</h1>
+<div class="basket-layout" id="cartLayout">
+<section class="basket-lines" id="cartItems" aria-label="Articles du panier"></section>
+<aside class="basket-summary">
+<h2>Récapitulatif</h2>
+<p><span>Articles</span><span id="itemCount"></span></p>
+<p><span>Livraison</span><span>Calculée à l’étape suivante</span></p>
+<p class="basket-total"><span>Sous-total</span><strong id="cartTotal" role="status"></strong></p>
+<button class="basket-next" data-preview="La livraison et le paiement seront disponibles dans la prochaine maquette.">Passer commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+</aside>
+</div>
+<section id="cartEmpty" class="basket-empty" hidden><svg aria-hidden="true"><use href="#bag"/></svg><h2>Votre panier est vide</h2><p>Retrouvez les appareils disponibles dans la boutique.</p><a href="#catalogue">Voir les produits</a></section>
+</main>
