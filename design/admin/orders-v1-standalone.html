@@ -428,7 +428,7 @@ main.shell{flex:1 0 auto}
 #orderFilters{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 20px}
 #orderFilters button{font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:30px;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 15px}
 #orderFilters button:hover{border-color:var(--green)}
-#orderFilters span{font-size:13px;font-weight:700;background:#102f2410;min-width:23px;padding:3px 6px;text-align:center;border-radius:20px;font-variant-numeric:tabular-nums}
+#orderFilters span{font-size:13px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 #orderFilters [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
 .orders-table{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .order-row{display:grid;grid-template-columns:1fr 1.45fr 1.2fr 1fr .86fr 18px;gap:18px;padding:17px 25px;align-items:center;font-size:15px}
@@ -473,7 +473,7 @@ a.order-row:hover,a.order-row:focus-visible{background:#f3faf2;outline-offset:-3
  .admin-label{font-size:13px}
 }
 @media(max-width:600px){.track-top{gap:0}#swapView{justify-self:start}#processOrder{width:100%;padding:12px}.op-buttons{gap:6px}}
-#orderFilters [aria-pressed=true] span{background:#ffffff30}
+#orderFilters [aria-pressed=true] span{color:inherit}
 #orderFilters button{padding-inline:12px;gap:7px}
 .order-head button{min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:13px}
 .order-head button:hover,.order-head button[aria-pressed=true]{color:var(--green)}
