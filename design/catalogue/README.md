@@ -11,3 +11,5 @@ Draft for visual approval only; this is not the Shop V2 application.
 - No order submission, migration or deployment.
 
 - Sort control: custom light menu instead of the native select; keyboard navigation, Escape, selection and reset tested against a DOM stub.
+
+- Footer revision: page-level sticky footer via flex layout, no separate reassurance banner; contact, useful links and commitments grouped in three responsive sections.
