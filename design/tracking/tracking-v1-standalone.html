@@ -347,6 +347,11 @@ main.shell{flex:1 0 auto}
 #orderLines{display:grid;gap:18px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:20px}
 #tracking .basket-total{margin-bottom:0}
 #tracking #cancelOrder,#tracking .danger{color:#963724}
+#tracking #cancelOrder{padding:10px 18px;border:1px solid #b45343;border-radius:12px;background:white;cursor:pointer}
+#tracking #cancelOrder:hover{background:#fff0e8;text-decoration:none}
+#tracking #cancelOrder:active{background:#fbe0d6}
+#tracking #cancelOrder:focus-visible{outline:2px solid #963724;outline-offset:3px}
+@media(max-width:600px){#tracking #cancelOrder{width:100%}}
 #tracking .danger{background:#fff0e8}
 #resolvePayment,.track-actions{margin-top:18px}
 .track-actions{justify-content:flex-end}
