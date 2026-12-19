@@ -451,8 +451,8 @@ a.order-row:hover,a.order-row:focus-visible{background:#f3faf2;outline-offset:-3
 .money[data-pay=failed],.money[data-pay=refund]{color:#933622}
 #orderCount{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #noOrders{text-align:center;padding:36px 12px;border-top:1px solid var(--line)}
-#clearOrders,#swapView,#abortOp{color:var(--green);font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
-#clearOrders:hover,#swapView:hover,#abortOp:hover{text-decoration:underline}
+#clearOrders,#abortOp{color:var(--green);font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+#clearOrders:hover,#abortOp:hover{text-decoration:underline}
 #operations .op-buttons{justify-content:flex-start;margin-top:18px}
 #operationHint:empty,.admin-view #orderNote,.admin-view #resolvePayment,.admin-view .track-links,.admin-view #trackMessage,.admin-view #orderDetails button{display:none}
 #operationHint{color:var(--ink);font-size:15px}
@@ -472,7 +472,7 @@ a.order-row:hover,a.order-row:focus-visible{background:#f3faf2;outline-offset:-3
  .order-row .stage,.order-row .money{font-size:13px}.order-row .stage{padding:6px 9px}
  .admin-label{font-size:13px}
 }
-@media(max-width:600px){.track-top{gap:0}#swapView{justify-self:start}#processOrder{width:100%;padding:12px}.op-buttons{gap:6px}}
+@media(max-width:600px){.track-top{gap:0}#processOrder{width:100%;padding:12px}.op-buttons{gap:6px}}
 #orderFilters [aria-pressed=true] span{color:inherit}
 #orderFilters button{padding-inline:12px;gap:7px}
 .order-head button{min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:13px}
@@ -488,6 +488,64 @@ a.order-row:is(:hover,:focus-visible)>svg{color:var(--green);transform:translate
 #orderPages button:disabled{opacity:.45;cursor:default}
 .orders-table{scroll-margin-top:16px}
 @media(min-width:901px) and (max-width:1100px){.order-row>span:first-child small{font-size:12px}}
+#adminNav,#stockFilters{display:flex;align-items:center;gap:8px}
+#adminNav a,#stockFilters button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:24px;min-height:44px;font-size:14px;font-weight:700;padding:0 15px}
+#adminNav a[aria-current]{color:var(--green);background:var(--tint)}
+#adminNav a:hover,#resetStock,.unit a,.unit button,#assigned a,#closeUnit{color:var(--green);font-weight:700}
+#stockFilters{margin:24px 0 20px;overflow-x:auto}
+#stockFilters button{flex:none;border:1px solid var(--line)}
+#stockFilters button:hover{border-color:var(--green)}
+#stockFilters span{font-size:13px;font-weight:500}
+#stockFilters button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+#stockQuery{border:none;background:white;color:var(--ink);min-width:0;width:100%;outline:none;font-size:16px;height:48px}
+#stockQuery::placeholder{font-size:14px;color:var(--muted)}
+.stock-row,.unit{display:grid;grid-template-columns:minmax(0,2.6fr) repeat(3,minmax(0,1fr)) 18px;align-items:center;text-align:center;gap:12px;padding:13px 25px}
+.stock-row>:first-child,.unit{text-align:left}
+.stock-head{background:#f2f6ef;color:var(--muted);font-size:13px;font-weight:700;padding-block:16px}
+a.stock-row,.unit+.unit{border-top:1px solid var(--line)}
+a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3px}
+.stock-product{display:flex;gap:16px;align-items:center;min-width:0}
+.stock-product .basket-image{width:64px;height:56px;padding:1px;flex:none}
+.stock-product small,.unit small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.stock-row>svg{width:18px;color:var(--green)}
+.stock-number{font-variant-numeric:tabular-nums;font-weight:700}
+.stock-number.free,.unit .free{color:var(--green)}
+.stock-number.empty{color:var(--muted);font-weight:500}
+.free.empty,.unit .hold{color:#933622}
+.stock-number small{display:none}
+#stockDetail .back-link{margin-bottom:14px}
+#stockName{font-size:clamp(28px,3.2vw,44px)}
+#stockSummary,#stockNotice{color:var(--muted);margin:16px 0 22px;line-height:1.6}
+.unit{grid-template-columns:1.3fr 1fr 1fr;min-height:77px;overflow-wrap:anywhere}
+.unit :is(button,a),#assigned a,#resetStock,#closeUnit{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.unit :is(button,a){justify-self:end;text-align:right}
+.unit :is(button,a):hover,#assigned a:hover,#closeUnit:hover{text-decoration:underline}
+.unit .reserved{color:#205681}
+.unit .gone{color:var(--muted)}
+#emptyStock{text-align:center;padding:24px}
+#unitForm{margin-bottom:20px}
+#unitError{color:#933622}
+#unitError:empty,#stockNotice:empty{display:none}
+#assigned{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+#assigned a{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+#assigned a span{color:var(--muted);font-weight:500}
+@media(max-width:760px){
+ #stockPage{padding-top:20px}
+ #adminNav{gap:3px}#adminNav a{font-size:13px;padding:0 9px}
+ #stockFilters{margin:16px 0}
+ .stock-head{display:none}
+ .stock-row{grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;position:relative}
+ .stock-product{grid-column:1/-1;padding-right:18px;gap:12px}
+ .stock-row>svg{position:absolute;right:14px;top:32px}
+ .stock-number small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+ a.stock-row:first-child{border:0}
+ .unit{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 16px}
+ .unit b{grid-column:1/-1}
+ .unit button{max-width:155px}
+ #unitForm .co-fields{grid-template-columns:minmax(0,1fr)}
+ #assigned a{flex-wrap:wrap;gap:2px 10px;padding:6px 0}
+}
+@media(max-width:400px){header:has(#adminNav) .nav{gap:4px}header:has(#adminNav) .brand{font-size:22px;gap:3px}header:has(#adminNav) .brand img{width:29px;height:29px}#adminNav a{padding:0 6px}}
 </style>
 </head>
 <body>
@@ -512,7 +570,7 @@ a.order-row:is(:hover,:focus-visible)>svg{color:var(--green);transform:translate
 <header>
 <div class="shell nav">
 <a class="brand" href="#catalogue" aria-label="RecyTech, accueil de la boutique"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODg4IiBoZWlnaHQ9Ijg5MCIgdmlld0JveD0iMCAwIDg4OCA4OTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZWxsaXBzZSBjeD0iNDQ0LjAwMSIgY3k9IjQ0NSIgcng9IjQ0NC4wMDEiIHJ5PSI0NDUiIGZpbGw9IiNmYWY5ZjIiLz4KPGVsbGlwc2UgY3g9IjQ0My41MDIiIGN5PSI0NDQuNSIgcng9IjM2Ny42NzIiIHJ5PSIzNjguNSIgZmlsbD0iI2ZhZjlmMiIgc3Ryb2tlLXdpZHRoPSI3MCIgc3Ryb2tlPSIjNEVBRTY2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTBfMTQ4XzIiIGZpbGw9IiNmYWY5ZjIiLz4KPG1hc2sgaWQ9InN0cm9rZTFfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjM5OC4wODYiIHk9IjcyMCIgd2lkdGg9IjE1MSIgaGVpZ2h0PSIxNTEiIGZpbGw9ImJsYWNrIj4KPHJlY3QgZmlsbD0id2hpdGUiIHg9IjM5OC4wODYiIHk9IjcyMCIgd2lkdGg9IjE1MSIgaGVpZ2h0PSIxNTEiLz4KPHVzZSB4bGluazpocmVmPSIjc3Ryb2tlMF8xNDhfMiIvPgo8L21hc2s+CjxwYXRoIGQ9Ik01MzcuMjkxIDc5NS43NUw1MzIuODAxIDcyOC4wMDJDNTMyLjgwMSA3MjguMDAxIDUzMi44IDcyOC4wMDEgNTMyLjc5OSA3MjguMDAxTDQwNi4wODggODEwLjQ5OUM0MDYuMDg3IDgxMC40OTkgNDA2LjA4NyA4MTAuNSA0MDYuMDg4IDgxMC41MDFMNTQxLjc3OSA4NjMuNDk5QzU0MS43OCA4NjMuNSA1NDEuNzggODYzLjQ5OSA1NDEuNzggODYzLjQ5OEw1MzcuMjkxIDc5NS43NVoiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZT0iI2ZhZjlmMiIgbWFzaz0idXJsKCNzdHJva2UxXzE0OF8yKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNzdHJva2UyXzE0OF8yIiBmaWxsPSIjMTczNzM2Ii8+CjxtYXNrIGlkPSJzdHJva2UzXzE0OF8yIiBtYXNrVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4PSIxMDcuNzAxIiB5PSI1NTIiIHdpZHRoPSI2NzIiIGhlaWdodD0iMTAyIiBmaWxsPSJibGFjayI+CjxyZWN0IGZpbGw9IndoaXRlIiB4PSIxMDcuNzAxIiB5PSI1NTIiIHdpZHRoPSI2NzIiIGhlaWdodD0iMTAyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTJfMTQ4XzIiLz4KPC9tYXNrPgo8cGF0aCBkPSJNMTMzLjg1MiA1ODIuNjk0QzEzNi45NjEgNTk2LjA1MSAxNDcuMDA4IDYyOC4yNzQgMTcxLjU4NCA2MjguMjc0SDcxNC4zNjhDNzM4Ljc3MiA2MjguMjc0IDc1MC40MjggNTk2LjgxMiA3NTQuMjg0IDU4My40MkM3NTUuMTU5IDU4MC4zNzkgNzUyLjgzNiA1NzcuNDk4IDc0OS42NzIgNTc3LjQ5NUwxMzguNTMzIDU3Ny4wMDVDMTM1LjQ2NyA1NzcuMDAyIDEzMy4xNTcgNTc5LjcwOCAxMzMuODUyIDU4Mi42OTRaIiBzdHJva2Utd2lkdGg9IjUwIiBzdHJva2U9IiNmYWY5ZjIiIG1hc2s9InVybCgjc3Ryb2tlM18xNDhfMikiLz4KPHBhdGggZD0iTTQzNS42NDQgODEwLjg2QzQzMi44NDMgODA5LjY3OCA0MzIuMzM0IDgwNS45MjYgNDM0LjcxOCA4MDQuMDM4TDUzNi4xMTQgNzIzLjc0N0M1MzguNjQ2IDcyMS43NDIgNTQyLjM4NiA3MjMuNDA3IDU0Mi41ODggNzI2LjYzTDU1MC41MjIgODUzLjA1QzU1MC43MDkgODU2LjAxNSA1NDcuNzExIDg1OC4xNDMgNTQ0Ljk3NCA4NTYuOTg4TDQzNS42NDQgODEwLjg2WiIgZmlsbD0iIzRFQUU2NiIvPgo8cmVjdCB4PSIzNTAuNDkzIiB5PSI2NDAuMDEyIiB3aWR0aD0iMTk0LjEwNiIgaGVpZ2h0PSIzOC4yMTM4IiByeD0iNy41IiBmaWxsPSIjMTczNzM2Ii8+CjxwYXRoIGQ9Ik0xNjguMzI5IDI1NUMxNjguMzI5IDIzMi45MDkgMTg2LjIzNyAyMTUgMjA4LjMyOSAyMTVINjc5LjQ1MUM3MDEuNTQyIDIxNSA3MTkuNDUxIDIzMi45MDkgNzE5LjQ1MSAyNTVWNTQyLjcxMkgxNjguMzI5VjI1NVoiIGZpbGw9IiMxNzM3MzYiLz4KPG1hc2sgaWQ9InN0cm9rZTRfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjEzOC4zMjkiIHk9IjE4NSIgd2lkdGg9IjYxMiIgaGVpZ2h0PSIzNTgiIGZpbGw9ImJsYWNrIj4KPHJlY3QgZmlsbD0id2hpdGUiIHg9IjEzOC4zMjkiIHk9IjE4NSIgd2lkdGg9IjYxMiIgaGVpZ2h0PSIzNTgiLz4KPHBhdGggZD0iTTE2OC4zMjkgMjU1QzE2OC4zMjkgMjMyLjkwOSAxODYuMjM3IDIxNSAyMDguMzI5IDIxNUg2NzkuNDUxQzcwMS41NDIgMjE1IDcxOS40NTEgMjMyLjkwOSA3MTkuNDUxIDI1NVY1NDIuNzEySDE2OC4zMjlWMjU1WiIvPgo8L21hc2s+CjxwYXRoIGQ9Ik0xMzguMzI5IDI1NUMxMzguMzI5IDIxNi4zNCAxNjkuNjY5IDE4NSAyMDguMzI5IDE4NUg2NzkuNDUxQzcxOC4xMSAxODUgNzQ5LjQ1MSAyMTYuMzQgNzQ5LjQ1MSAyNTVINjg5LjQ1MUM2ODkuNDUxIDI0OS40NzcgNjg0Ljk3MyAyNDUgNjc5LjQ1MSAyNDVIMjA4LjMyOUMyMDIuODA2IDI0NSAxOTguMzI5IDI0OS40NzcgMTk4LjMyOSAyNTVIMTM4LjMyOVpNNzE5LjQ1MSA1NDIuNzEySDE2OC4zMjlINzE5LjQ1MVpNMTM4LjMyOSA1NDIuNzEyVjI1NUMxMzguMzI5IDIxNi4zNCAxNjkuNjY5IDE4NSAyMDguMzI5IDE4NVYyNDVDMjAyLjgwNiAyNDUgMTk4LjMyOSAyNDkuNDc3IDE5OC4zMjkgMjU1VjU0Mi43MTJIMTM4LjMyOVpNNjc5LjQ1MSAxODVDNzE4LjExIDE4NSA3NDkuNDUxIDIxNi4zNCA3NDkuNDUxIDI1NVY1NDIuNzEySDY4OS40NTFWMjU1QzY4OS40NTEgMjQ5LjQ3NyA2ODQuOTczIDI0NSA2NzkuNDUxIDI0NVYxODVaIiBmaWxsPSIjZmFmOWYyIiBtYXNrPSJ1cmwoI3N0cm9rZTRfMTQ4XzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTVfMTQ4XzIiIGZpbGw9IiM0RUFFNjYiLz4KPG1hc2sgaWQ9InN0cm9rZTZfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjI4NC4yOTIiIHk9Ijc3IiB3aWR0aD0iMzE5IiBoZWlnaHQ9IjQzMCIgZmlsbD0iYmxhY2siPgo8cmVjdCBmaWxsPSJ3aGl0ZSIgeD0iMjg0LjI5MiIgeT0iNzciIHdpZHRoPSIzMTkiIGhlaWdodD0iNDMwIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTVfMTQ4XzIiLz4KPC9tYXNrPgo8cGF0aCBkPSJNNDQ4LjYxNiAxMDkuMDUzQzYwOC41OTcgMjU2LjA3OSA2MjIuNjA3IDQ3NyA0NDIuMjI2IDQ3N0MyNjEuODQ0IDQ3NyAyODEuODQyIDI1Ni4wNzcgNDQxLjkwOSAxMDkuMDUxQzQ0My43OTQgMTA3LjMxOCA0NDYuNzMxIDEwNy4zMiA0NDguNjE2IDEwOS4wNTNaIiBzdHJva2Utd2lkdGg9IjYwIiBzdHJva2U9IiNmYWY5ZjIiIG1hc2s9InVybCgjc3Ryb2tlNl8xNDhfMikiLz4KPHBhdGggZD0iTTQzMC4wMzIgMjA5Ljk2OUM0MzAuMDMyIDIwMi4yNTQgNDM2LjI4NiAxOTYgNDQ0LjAwMSAxOTZWMTk2QzQ1MS43MTUgMTk2IDQ1Ny45NjkgMjAyLjI1NCA0NTcuOTY5IDIwOS45NjlWNTc3SDQzMC4wMzJWMjA5Ljk2OVoiIGZpbGw9IiNmYWY5ZjIiLz4KPHBhdGggZD0iTTM1Ny45NTQgMzQ5Ljg3NkMzNTIuOTk3IDM0NC42OTQgMzUzLjE3MSAzMzYuNDY1IDM1OC4zNDIgMzMxLjQ5NlYzMzEuNDk2QzM2My41MTMgMzI2LjUyOCAzNzEuNzI0IDMyNi43MDEgMzc2LjY4MSAzMzEuODgzTDQ0OC41NDIgNDA3LjAxM0w0MjkuODE2IDQyNS4wMDZMMzU3Ljk1NCAzNDkuODc2WiIgZmlsbD0iI2ZhZjlmMiIvPgo8cGF0aCBkPSJNNTI5LjM2NSAzNDkuODc2QzUzNC4zMjIgMzQ0LjY5NCA1MzQuMTQ4IDMzNi40NjUgNTI4Ljk3NyAzMzEuNDk2VjMzMS40OTZDNTIzLjgwNiAzMjYuNTI4IDUxNS41OTUgMzI2LjcwMSA1MTAuNjM5IDMzMS44ODNMNDM4Ljc3NyA0MDcuMDEzTDQ1Ny41MDMgNDI1LjAwNkw1MjkuMzY1IDM0OS44NzZaIiBmaWxsPSIjZmFmOWYyIi8+CjxkZWZzPgo8cGF0aCBpZD0ic3Ryb2tlMF8xNDhfMiIgZD0iTTQwNi4wODggODEwLjUwMUM0MDYuMDg3IDgxMC41IDQwNi4wODcgODEwLjQ5OSA0MDYuMDg4IDgxMC40OTlMNTMyLjc5OSA3MjguMDAxQzUzMi44IDcyOC4wMDEgNTMyLjgwMSA3MjguMDAxIDUzMi44MDEgNzI4LjAwMkw1MzcuMjkxIDc5NS43NUw1NDEuNzggODYzLjQ5OEM1NDEuNzggODYzLjQ5OSA1NDEuNzggODYzLjUgNTQxLjc3OSA4NjMuNDk5TDQwNi4wODggODEwLjUwMVoiLz4KPHBhdGggaWQ9InN0cm9rZTJfMTQ4XzIiIGQ9Ik0xNzEuNTg0IDYyOC4yNzRDMTQ3LjAwOCA2MjguMjc0IDEzNi45NjEgNTk2LjA1MSAxMzMuODUyIDU4Mi42OTRDMTMzLjE1NyA1NzkuNzA4IDEzNS40NjcgNTc3LjAwMiAxMzguNTMzIDU3Ny4wMDVMNzQ5LjY3MiA1NzcuNDk1Qzc1Mi44MzYgNTc3LjQ5OCA3NTUuMTU5IDU4MC4zNzkgNzU0LjI4NCA1ODMuNDJDNzUwLjQyOCA1OTYuODEyIDczOC43NzIgNjI4LjI3NCA3MTQuMzY4IDYyOC4yNzRIMTcxLjU4NFoiLz4KPHBhdGggaWQ9InN0cm9rZTVfMTQ4XzIiIGQ9Ik00NDIuMjI2IDQ3N0M2MjIuNjA3IDQ3NyA2MDguNTk3IDI1Ni4wNzkgNDQ4LjYxNiAxMDkuMDUzQzQ0Ni43MzEgMTA3LjMyIDQ0My43OTQgMTA3LjMxOCA0NDEuOTA5IDEwOS4wNTFDMjgxLjg0MiAyNTYuMDc3IDI2MS44NDQgNDc3IDQ0Mi4yMjYgNDc3WiIvPgo8L2RlZnM+Cjwvc3ZnPgo=" alt="">RecyTech</a>
-<span class="admin-label">Administration</span><div class="header-right" hidden><button class="cart" id="cartButton" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count" id="cartCount">0</span></button></div>
+<nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#stock">Stock</a></nav><div class="header-right" hidden><button class="cart" id="cartButton" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count" id="cartCount">0</span></button></div>
 </div>
 </header>
 <main class="shell" id="orders" hidden>
@@ -530,6 +588,36 @@ a.order-row:is(:hover,:focus-visible)>svg{color:var(--green);transform:translate
 <button id="prevOrders" aria-label="Page précédente">←</button><span id="pageLabel"></span><button id="nextOrders" aria-label="Page suivante">→</button>
 </nav>
 <span id="orderCount" role="status"></span>
+</main>
+<main id="stockPage" class="shell" hidden>
+<div id="inventory">
+<div class="orders-top">
+<h1 tabindex="-1" id="stockTitle">Stock</h1>
+<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label>
+</div>
+<div id="stockFilters" role="group" aria-label="Filtrer les références"></div>
+<section class="orders-table" aria-label="Stock par configuration">
+<div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>À vérifier</span><span></span></div>
+<div id="stockList"></div>
+<div id="emptyStock" hidden><p>Aucune référence trouvée.</p><button id="resetStock">Réinitialiser les filtres</button></div>
+</section></div>
+<div id="stockDetail" hidden>
+<a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
+<div class="orders-top"><h1 id="stockName" tabindex="-1"></h1><button id="newUnit" class="basket-save">Ajouter un exemplaire</button></div>
+<p id="stockSummary"></p>
+<form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
+<h2 id="unitTitle"></h2>
+<div class="co-fields">
+<label id="serialLabel">Service Tag ou numéro de série<input id="serialInput" maxlength="60" required></label>
+<label id="missingLabel" class="co-check"><input type="checkbox" id="missingSerial">Aucun numéro disponible</label>
+<label id="quantityLabel" hidden>Quantité à ajouter<input type="number" id="stockQty" min="1" max="999" value="1" required disabled></label>
+</div>
+<p id="unitError" role="alert"></p>
+<div class="track-actions"><button id="closeUnit" type="button">Annuler</button><button class="basket-save">Enregistrer</button></div>
+</form>
+<p role="status" id="stockNotice"></p>
+<div id="units" class="orders-table"></div>
+</div>
 </main>
 <main class="shell" id="listing" hidden>
 <div class="heading-row"><div><h1>La boutique</h1></div><label class="search"><svg><use href="#search"/></svg><input id="searchInput" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"></label></div>
@@ -636,14 +724,14 @@ a.order-row:is(:hover,:focus-visible)>svg{color:var(--green);transform:translate
 </main>
 <main id="tracking" class="shell" hidden>
 <a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>
-<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande <span id="orderRef"></span></h1><a id="swapView"></a></div>
+<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande <span id="orderRef"></span></h1></div>
 <div class="co-layout">
 <div class="track-left">
 <section class="co-panel track-progress" aria-live="polite">
 <h2 id="orderState"></h2>
 <ol id="orderSteps"></ol>
 <p id="orderNote"></p>
-<div id="operations" hidden>
+<div id="assigned" hidden></div><div id="operations" hidden>
 <p id="operationHint" role="status"></p>
 <div class="op-buttons"><button id="abortOp" hidden>Revenir</button><button class="basket-save" id="processOrder"></button></div>
 </div>
@@ -1498,6 +1586,7 @@ function nextOperation(o){
  return ['finish',o.pickup?'Confirmer le retrait':'Confirmer la livraison',o.pickup?'Le client a-t-il retiré les articles ?':'La livraison a-t-elle été confirmée ?'];
 }
 function drawOperations(){
+ drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
  $('abortOp').hidden=!pending;
@@ -1525,10 +1614,17 @@ $('processOrder').onclick=()=>{
 };
 function route(){
  pending=null;
- const [,mode,ref]=location.hash.match(/^#(client|dossier)\/(RT-\d+)$/)||[];
- const selected=records.find(o=>o.ref===ref);
- $('orders').hidden=!!selected;
+ const path=location.hash.slice(1)||initialAdminPage;
+ const selected=records.find(o=>path==='dossier/'+o.ref);
+ const stockView=path==='stock'||path.startsWith('stock/');
+ for(const link of $('adminNav').children){
+  if(link.hash===(stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ $('stockPage').hidden=!stockView;
+ $('orders').hidden=stockView||!!selected;
  $('tracking').hidden=!selected;
+ if(stockView){openStock(path.slice(6));return}
  if(!selected){
   drawOrders();transitionTo($('orders'));
   const focusRow=lastOrder&&$('orderRows').querySelector('a[href="'+lastOrder+'"]');
@@ -1537,20 +1633,212 @@ function route(){
   return;
  }
  order=selected;
- const admin=mode==='dossier';
- $('tracking').classList.toggle('admin-view',admin);
- $('operations').hidden=$('cases').hidden=true;
- $('trackTitle').firstChild.nodeValue=admin?'Commande ':'Ma commande ';
- back.href=admin?'#commandes':'#dossier/'+ref;
- back.lastChild.nodeValue=admin?'Toutes les commandes':'Retour au dossier';
- $('swapView').href=admin?'#client/'+ref:'#commandes';
- $('swapView').textContent=admin?'Aperçu client':'Toutes les commandes';
+ $('tracking').classList.add('admin-view');
+ $('trackTitle').firstChild.nodeValue='Commande ';
+ back.href='#commandes';
+ back.lastChild.nodeValue='Toutes les commandes';
  showOrder();
- if(admin){
-  for(const id of ['editContact','editDelivery','resolvePayment','cancelOrder','askReturn','askWarranty'])$(id).hidden=true;
-  drawOperations();
+ for(const id of ['editContact','editDelivery','resolvePayment','cancelOrder','askReturn','askWarranty'])$(id).hidden=true;
+ drawOperations();
+}
+
+const initialAdminPage='commandes';
+const inventory=products.filter(p=>p[6]!=='noel').flatMap(p=>getVariants(p).map(v=>({
+ key:p[6]+'-'+v.id,p,v,bulk:p[2]===4,units:[],name:p[0]+(v.id==='base'?'':' · '+v.name)
+})));
+let unitSeq=1000,currentStock,stockFilter='all',stockY=0;
+function addUnit(group,serial='',ref=null){
+ const id='REC-'+(++unitSeq);
+ const unit={id,serial,ref,hold:false};
+ group.units.push(unit);
+ return unit;
+}
+function demoUnit(group,ref){
+ const serial=group.bulk||unitSeq%4===0?'':'DEMO'+(unitSeq+1);
+ return addUnit(group,serial,ref);
+}
+function allocate(o){
+ if(o.cancelled||o.assigned)return;
+ const needed=[];
+ for(const line of o.lines){
+  const parts=line.product==='noel'?bundleParts:[[line.product,line.variant]];
+  for(let i=0;i<line.quantity;i++)for(const [product,variant] of parts){
+   const group=inventory.find(g=>g.key===product+'-'+variant);
+   const unit=group?.units.find(u=>!u.ref&&!u.hold&&!needed.some(n=>n.unit===u));
+   if(!unit)return false;
+   needed.push({group,unit});
+  }
+ }
+ for(const {unit} of needed)unit.ref=o;
+ o.assigned=needed;
+ return true;
+}
+// The catalogue fixtures describe free inventory. Seed outstanding and historical units separately.
+for(const g of inventory)for(let i=0;i<g.v.stock;i++)demoUnit(g);
+for(const o of records){
+ if(o.cancelled)continue;
+ for(const line of o.lines){
+  const parts=line.product==='noel'?bundleParts:[[line.product,line.variant]];
+  for(let i=0;i<line.quantity;i++)for(const [p,v] of parts)demoUnit(inventory.find(g=>g.key===p+'-'+v));
+ }
+ if(!allocate(o))throw Error(o.ref);
+}
+demoUnit(inventory.find(g=>g.key==='optiplex7060-8')).hold=true;
+function unitState(u){
+ if(u.ref&&!u.ref.cancelled)return u.ref.stage===3||(!u.ref.pickup&&u.ref.stage===2)?'gone':'reserved';
+ return u.hold?'hold':'free';
+}
+const stockLabels={free:'Disponibles',reserved:'Réservés',hold:'À vérifier'};
+const statusText={free:'Disponible',reserved:'Réservé',hold:'À vérifier',gone:'Sorti'};
+const countsFor=g=>g.units.reduce((n,u)=>{n[unitState(u)]++;return n},{free:0,reserved:0,hold:0,gone:0});
+const filters={all:'Tout',...stockLabels,empty:'En rupture'};
+function makeText(tag,text,cls){
+ const el=document.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el;
+}
+function unitMatches(u,term){
+ return [u.serial,u.id,u.ref?.ref].some(value=>value&&normalizeSearch(value).includes(term));
+}
+function drawStock(){
+ const term=normalizeSearch($('stockQuery').value);
+ const data=inventory.filter(g=>normalizeSearch(g.name+' '+g.p[1]).includes(term)||g.units.some(u=>unitMatches(u,term))).map(g=>({g,n:countsFor(g)}));
+ const subset=k=>data.filter(({n})=>k==='all'||(k==='empty'?n.free===0:n[k]>0));
+ for(const button of $('stockFilters').children){
+  const k=button.dataset.stock;
+  button.setAttribute('aria-pressed',String(k===stockFilter));
+  button.lastChild.textContent=subset(k).length;
+ }
+ const list=$('stockList');list.replaceChildren();
+ for(const {g,n} of subset(stockFilter)){
+  const link=document.createElement('a');link.href='#stock/'+g.key;link.className='stock-row';
+  const product=document.createElement('div');product.className='stock-product';
+  product.innerHTML='<div class="basket-image" aria-hidden="true">'+photo(g.p)+'</div>';
+  const caption=makeText('span','');
+  caption.append(makeText('b',g.p[0]),makeText('small',g.v.id==='base'?g.p[1]:g.v.name));
+  product.append(caption);link.append(product);
+  for(const [k,label] of Object.entries(stockLabels)){
+   const amount=makeText('span',n[k],'stock-number '+k+(n[k]?'':' empty'));
+   amount.setAttribute('aria-label',label+' '+n[k]);
+   amount.append(makeText('small',label));link.append(amount);
+  }
+  link.insertAdjacentHTML('beforeend','<svg aria-hidden="true"><use href="#arrow"/></svg>');
+  list.append(link);
+ }
+ $('emptyStock').hidden=!!list.children.length;
+ refreshPhotos(list,true);
+}
+for(const [k,label] of Object.entries(filters)){
+ const button=makeText('button',label);
+ button.dataset.stock=k;button.append(makeText('span',''));
+ button.onclick=()=>{stockFilter=k;drawStock()};
+ $('stockFilters').append(button);
+}
+$('stockQuery').oninput=drawStock;
+$('resetStock').onclick=()=>{stockFilter='all';$('stockQuery').value='';drawStock()};
+$('stockList').onclick=()=>{stockY=window.scrollY};
+function drawAssigned(o){
+ const box=$('assigned');box.replaceChildren();
+ box.hidden=!o.assigned?.length||!!o.cancelled;
+ if(box.hidden)return;
+ box.append(makeText('b',o.stage>=2&&!o.pickup||o.stage===3?'Articles sortis':'Articles attribués'));
+ for(const {group,unit} of o.assigned){
+  const a=makeText('a','');
+  a.href='#stock/'+group.key+'/'+unit.id;
+  a.append(makeText('span',group.name),makeText('b',group.bulk?'1 ×':unit.serial||unit.id));
+  box.append(a);
  }
 }
+function openStock(path){
+ const [key,unitId]=path.split('/');
+ currentStock=inventory.find(g=>g.key===key);
+ $('stockDetail').hidden=!currentStock;
+ $('inventory').hidden=!!currentStock;
+ $('unitForm').hidden=true;
+ if(currentStock)drawUnits('',unitId);else drawStock();
+ transitionTo($('stockPage'));
+ $(currentStock?'stockName':'stockTitle').focus({preventScroll:true});
+ window.scrollTo(0,currentStock?0:stockY);
+}
+function drawUnits(message='',highlight){
+ const g=currentStock,n=countsFor(g),list=$('units');
+ $('stockName').textContent=g.name;
+ $('stockSummary').textContent=Object.entries(stockLabels).map(([k,label])=>label+' '+n[k]).join(' · ');
+ $('stockNotice').textContent=message;
+ $('newUnit').textContent=g.bulk?'Ajouter une quantité':'Ajouter un exemplaire';
+ list.replaceChildren();
+ const query=normalizeSearch($('stockQuery').value);
+ const match=u=>highlight?u.id===highlight:query&&unitMatches(u,query);
+ const rank=u=>match(u)?-1:({reserved:1,hold:0,free:2,gone:3})[unitState(u)];
+ if(g.bulk){
+  const row=makeText('div','','unit');
+  row.append(makeText('b','Stock disponible'),makeText('strong',n.free,'free'));
+  const adjust=makeText('button','Ajuster la quantité');
+  adjust.onclick=()=>openUnitForm(true);row.append(adjust);list.append(row);
+ }
+ for(const u of [...g.units].sort((a,b)=>rank(a)-rank(b))){
+  const state=unitState(u);
+  if(g.bulk&&state==='free')continue;
+  const row=makeText('div','','unit');
+  const name=makeText('b',g.bulk?g.name:u.serial||u.id);
+  if(!g.bulk)name.append(makeText('small',u.serial?'N° de série · '+u.id:'Identifiant interne'));
+  row.append(name,makeText('span',statusText[state],state));
+  if(state==='reserved'||state==='gone'){
+   const a=makeText('a',u.ref.ref+' →');a.href='#dossier/'+u.ref.ref;row.append(a);
+  }else{
+   const button=makeText('button',u.hold?'Remettre en stock':'Mettre de côté');
+   button.onclick=()=>{
+    if(u.ref&&!u.ref.cancelled)return;
+    u.hold=!u.hold;
+    drawUnits((u.serial||u.id)+' · '+statusText[unitState(u)],u.id);
+    list.querySelector('button')?.focus();
+   };
+   row.append(button);
+  }
+  if(match(u))row.style.background='var(--tint)';
+  list.append(row);
+ }
+}
+let adjustQuantity=false;
+function openUnitForm(adjust=false){
+ const g=currentStock;
+ adjustQuantity=adjust;
+ $('unitForm').reset();
+ $('unitForm').hidden=false;
+ $('stockNotice').textContent=$('unitError').textContent='';
+ $('unitTitle').textContent=adjust?'Ajuster le stock disponible':$('newUnit').textContent;
+ $('quantityLabel').firstChild.nodeValue=adjust?'Nouvelle quantité disponible':'Quantité à ajouter';
+ $('stockQty').min=adjust?0:1;
+ $('stockQty').value=adjust?countsFor(g).free:1;
+ $('stockQty').disabled=$('quantityLabel').hidden=!g.bulk;
+ $('serialLabel').hidden=$('missingLabel').hidden=$('serialInput').disabled=g.bulk;
+ $(g.bulk?'stockQty':'serialInput').focus();
+}
+$('newUnit').onclick=()=>openUnitForm();
+$('missingSerial').onchange=()=>{
+ $('serialInput').disabled=$('missingSerial').checked;
+ $('unitError').textContent='';
+};
+$('closeUnit').onclick=()=>{$('unitForm').hidden=true;$('newUnit').focus()};
+$('unitForm').onsubmit=e=>{
+ e.preventDefault();
+ if(!currentStock||$('unitForm').hidden)return;
+ const g=currentStock;
+ let added;
+ if(g.bulk){
+  const delta=Number($('stockQty').value)-(adjustQuantity?countsFor(g).free:0);
+  for(let i=0;i<delta;i++)addUnit(g);
+  for(let i=0;i< -delta;i++)g.units.splice(g.units.findIndex(u=>unitState(u)==='free'),1);
+ }else{
+  const serial=$('missingSerial').checked?'':$('serialInput').value.trim().toUpperCase();
+  if(!serial&&!$('missingSerial').checked){$('unitError').textContent='Indiquez le numéro ou cochez la case si aucun numéro n’est disponible.';return}
+  if(serial&&(/^REC-\d+$/.test(serial)||inventory.some(group=>group.units.some(u=>u.serial===serial)))){
+   $('unitError').textContent='Numéro déjà utilisé ou réservé aux identifiants internes.';return;
+  }
+  added=addUnit(g,serial);
+ }
+ $('unitForm').hidden=true;
+ drawUnits(added?'Exemplaire ajouté · '+(added.serial||added.id):'Quantité mise à jour.',added?.id);
+ $('newUnit').focus();
+};
 
 route();
 

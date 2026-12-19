@@ -1,0 +1,30 @@
+<main id="stockPage" class="shell" hidden>
+<div id="inventory">
+<div class="orders-top">
+<h1 tabindex="-1" id="stockTitle">Stock</h1>
+<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou identifiant" aria-label="Rechercher dans le stock" autocomplete="off"></label>
+</div>
+<div id="stockFilters" role="group" aria-label="Filtrer les références"></div>
+<section class="orders-table" aria-label="Stock par configuration">
+<div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>À vérifier</span><span></span></div>
+<div id="stockList"></div>
+<div id="emptyStock" hidden><p>Aucune référence trouvée.</p><button id="resetStock">Réinitialiser les filtres</button></div>
+</section></div>
+<div id="stockDetail" hidden>
+<a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
+<div class="orders-top"><h1 id="stockName" tabindex="-1"></h1><button id="newUnit" class="basket-save">Ajouter un exemplaire</button></div>
+<p id="stockSummary"></p>
+<form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
+<h2 id="unitTitle"></h2>
+<div class="co-fields">
+<label id="serialLabel">Service Tag ou numéro de série<input id="serialInput" maxlength="60" required></label>
+<label id="missingLabel" class="co-check"><input type="checkbox" id="missingSerial">Aucun numéro disponible</label>
+<label id="quantityLabel" hidden>Quantité à ajouter<input type="number" id="stockQty" min="1" max="999" value="1" required disabled></label>
+</div>
+<p id="unitError" role="alert"></p>
+<div class="track-actions"><button id="closeUnit" type="button">Annuler</button><button class="basket-save">Enregistrer</button></div>
+</form>
+<p role="status" id="stockNotice"></p>
+<div id="units" class="orders-table"></div>
+</div>
+</main>

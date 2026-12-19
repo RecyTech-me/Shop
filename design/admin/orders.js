@@ -143,6 +143,7 @@ function nextOperation(o){
  return ['finish',o.pickup?'Confirmer le retrait':'Confirmer la livraison',o.pickup?'Le client a-t-il retiré les articles ?':'La livraison a-t-elle été confirmée ?'];
 }
 function drawOperations(){
+ drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
  $('abortOp').hidden=!pending;
@@ -170,10 +171,17 @@ $('processOrder').onclick=()=>{
 };
 function route(){
  pending=null;
- const [,mode,ref]=location.hash.match(/^#(client|dossier)\/(RT-\d+)$/)||[];
- const selected=records.find(o=>o.ref===ref);
- $('orders').hidden=!!selected;
+ const path=location.hash.slice(1)||initialAdminPage;
+ const selected=records.find(o=>path==='dossier/'+o.ref);
+ const stockView=path==='stock'||path.startsWith('stock/');
+ for(const link of $('adminNav').children){
+  if(link.hash===(stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ $('stockPage').hidden=!stockView;
+ $('orders').hidden=stockView||!!selected;
  $('tracking').hidden=!selected;
+ if(stockView){openStock(path.slice(6));return}
  if(!selected){
   drawOrders();transitionTo($('orders'));
   const focusRow=lastOrder&&$('orderRows').querySelector('a[href="'+lastOrder+'"]');
@@ -182,17 +190,11 @@ function route(){
   return;
  }
  order=selected;
- const admin=mode==='dossier';
- $('tracking').classList.toggle('admin-view',admin);
- $('operations').hidden=$('cases').hidden=true;
- $('trackTitle').firstChild.nodeValue=admin?'Commande ':'Ma commande ';
- back.href=admin?'#commandes':'#dossier/'+ref;
- back.lastChild.nodeValue=admin?'Toutes les commandes':'Retour au dossier';
- $('swapView').href=admin?'#client/'+ref:'#commandes';
- $('swapView').textContent=admin?'Aperçu client':'Toutes les commandes';
+ $('tracking').classList.add('admin-view');
+ $('trackTitle').firstChild.nodeValue='Commande ';
+ back.href='#commandes';
+ back.lastChild.nodeValue='Toutes les commandes';
  showOrder();
- if(admin){
-  for(const id of ['editContact','editDelivery','resolvePayment','cancelOrder','askReturn','askWarranty'])$(id).hidden=true;
-  drawOperations();
- }
+ for(const id of ['editContact','editDelivery','resolvePayment','cancelOrder','askReturn','askWarranty'])$(id).hidden=true;
+ drawOperations();
 }
