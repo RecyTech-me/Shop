@@ -51,7 +51,7 @@ function stateOf(o){
 function paymentOf(o){
  if(o.payment==='refunded')return ['refunded','Remboursé'];
  if(o.cancelled)return o.payment==='paid'?['refund','À rembourser']:['cancelled','Annulé'];
- if(o.payment==='due')return ['due',o.pickup?'Au retrait':'En attente'];
+ if(o.payment==='due')return ['due',o.method==='cash'?'Au retrait':'En attente'];
  return [o.payment,o.payment==='paid'?'Payé':'Échoué'];
 }
 const normalizeSearch=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -114,11 +114,11 @@ function drawOrders(){
   const [ref,client,stage,money,amount]=row.children;
   ref.firstChild.textContent=o.ref;ref.lastChild.textContent=shortDate.format(new Date(o.dates[0]))+' · '+o.time;
   client.firstChild.textContent=o.firstName+' '+o.lastName;
-  client.lastChild.textContent=o.pickup?'Retrait sur rendez-vous':'Livraison · '+o.town;
+  client.lastChild.textContent=o.immediate?'Sur place':o.pickup?'Retrait sur rendez-vous':'Livraison · '+o.town;
   client.lastChild.className='destination';
   client.lastChild.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24">'+(o.pickup?'<path d="M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM10 21v-6h4v6"/>':'<use href="#truck"/>')+'</svg>');
   stage.dataset.tone=o.payment==='failed'||key==='support'?'issue':key;stage.textContent=status;
-  money.dataset.pay=pay;money.firstChild.textContent=label;money.lastChild.textContent=checkoutMethods[o.method];
+  money.dataset.pay=pay;money.firstChild.textContent=label;money.lastChild.textContent=o.immediate&&o.method==='cash'?'Espèces':checkoutMethods[o.method];
   amount.firstChild.textContent=format(orderAmounts(o.method,o).total);
   $('orderRows').append(row);
  }
@@ -178,6 +178,9 @@ function route(){
  stopScanner();
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
+ if($('variantDialog').open)$('variantDialog').close();
+ const creating=path==='nouvelle';
+ $('sale').hidden=!creating;
  const selected=records.find(o=>path==='dossier/'+o.ref);
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
@@ -188,8 +191,9 @@ function route(){
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=productView||stockView||!!selected;
+ $('orders').hidden=creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
+ if(creating){openSale();return}
  if(productView){openProductAdmin(path.slice(9));return}
  if(stockView){openStock(path.slice(6));return}
  if(!selected){

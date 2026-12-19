@@ -67,7 +67,7 @@
 <p id="photoStatus" role="status"></p><p id="photoError" role="alert"></p></section>
 </aside></div></div>
 <dialog id="photoView" aria-label="Aperçu de la photo"><div id="largePhoto"></div><div class="view-actions"><a id="downloadOriginal">Télécharger l’original</a><button type="button" id="closePhoto">Fermer</button></div></dialog>
+</main>
 <dialog id="variantDialog" aria-labelledby="dialogTitle"><form id="variantAction" class="co-panel" method="dialog">
 <h2 id="dialogTitle"></h2><p id="dialogNote"></p><div id="dialogFields" class="co-fields"></div><p role="alert" id="dialogError"></p>
 <div class="track-actions"><button id="abortAction" type="button">Annuler</button><button class="basket-save" id="applyAction">Confirmer</button></div></form></dialog>
-</main>

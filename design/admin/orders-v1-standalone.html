@@ -854,6 +854,87 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 #stockSummary button{gap:5px}
 #stockOptions button[aria-pressed=true]{scroll-margin:8px}
 #stockPage .stock-number small{color:var(--muted)}
+#newSale,#saleSave{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px}
+#newSale:before{content:'+';font-size:21px;font-weight:500}
+#orders .find-order{margin-left:auto}
+#sale{padding-top:24px}
+#sale .orders-top{margin:8px 0 26px}
+#saleForm{grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr)}
+.sale-left{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#saleModes{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;background:#f1f5ef;border-radius:15px;margin-bottom:20px}
+#saleModes button,#sale button[type=button]{min-height:44px;font-size:14px;font-weight:700;color:var(--green)}
+#saleModes button[aria-pressed=true]{background:var(--green);color:white;border-radius:12px}
+.sale-tools,#saleCamera,.sale-hit,.sale-line-top,.sale-sums>div,.sale-fields{display:flex;align-items:center;gap:12px}
+.sale-tools .find-order{flex:1;min-width:0}
+.sale-tools input{min-width:0}
+#saleCamera{border:1px solid var(--line);border-radius:12px;padding:0 14px;min-height:50px;gap:8px}
+#saleCamera svg{width:21px;height:21px}
+#saleVideo{width:100%;max-height:215px;background:var(--ink);margin-top:12px;border-radius:14px}
+#sale .co-heading{margin:14px 0 0}
+#saleHits{max-height:310px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.sale-hit{width:100%;padding:9px 12px;text-align:left}
+.sale-hit:hover,.sale-hit:focus-visible{background:#f1f8ee}
+.sale-hit+.sale-hit,.sale-line+.sale-line{border-top:1px solid var(--line)}
+.sale-hit:disabled{opacity:.65;cursor:default}
+.sale-hit>span,.sale-line-top>span{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink)}
+#sale small{display:block;color:var(--muted);font-size:13px;font-weight:500;margin-top:3px}
+#sale .basket-image{flex:none;width:58px;height:54px}
+#sale .basket-image img{max-width:100%;max-height:54px;object-fit:contain}
+.sale-line{padding:16px 0 0}
+.sale-line+.sale-line{margin-top:16px}
+.sale-fields{align-items:end;margin-top:12px;flex-wrap:wrap}
+.sale-fields label{flex:1 1 190px;min-width:0}
+.sale-fields .sale-price{flex:0 1 124px}
+.sale-fields .sale-qty{flex:0 1 82px}
+#sale :is(.sale-fields,.sale-side) label{display:block;font-size:13px;font-weight:700}
+#sale select,#sale .sale-fields input{display:block;width:100%;border:1px solid #a9b6aa;border-radius:11px;background:white;color:var(--ink);padding:0 10px;font-size:16px;min-height:46px;margin-top:6px;font-weight:500}
+#sale select:disabled{background:#f6f8f5;opacity:1}
+#sale .co-check{font-size:14px}
+#sale .sale-line-top button,#saleCancel{color:var(--muted)}
+#saleClient summary,#saleAddress legend{cursor:pointer;font:800 22px var(--heading);padding:6px 0}
+#saleClient summary small{display:inline;margin-left:6px}
+#saleClient .co-fields,#saleAddress{margin-top:16px}
+#saleAddress legend{margin-bottom:10px}
+.sale-side{position:sticky;top:16px}
+.sale-side label+label{margin-top:14px}
+.sale-sums{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}
+.sale-sums>div{justify-content:space-between;margin-top:12px;color:var(--muted);font-size:14px}
+.sale-sums .sale-total{padding-top:15px;border-top:1px solid var(--line);font-weight:700;font-size:17px;color:var(--ink)}
+.sale-total strong{font:800 25px var(--heading);color:var(--green)}
+#saleSave,#saleCancel{width:100%;margin-top:10px}
+#saleSave:disabled{opacity:.5;cursor:not-allowed}
+#sale :is(#saleError,#saleStatus){color:#91351c}
+#sale :is(#saleError,#saleStatus):empty{display:none}
+#saleRows>p,#saleHits>p{text-align:center;padding:18px 10px;margin:6px 0}
+#saleRows>p{border-radius:12px;border:1px dashed var(--line)}
+@media(max-width:900px){
+ #saleForm{grid-template-columns:minmax(0,1fr);gap:16px}
+ .sale-side{position:static}
+ #orders .find-order{order:3;width:100%}
+}
+@media(max-width:600px){
+ #orders .orders-top{gap:12px}#newSale{width:100%}
+ #sale{padding-top:10px}#sale .orders-top{margin-bottom:16px}
+ #saleForm .co-panel{padding:15px}
+ #saleCamera{padding:0 10px}#saleCamera span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+ #sale .basket-image{width:38px;height:40px}
+ #sale .basket-image img{max-height:40px}
+ #sale .co-heading{gap:4px}#sale .co-heading h2{font-size:21px}
+ .sale-hit,.sale-line-top{gap:8px;font-size:14px}
+ .sale-hit{padding:10px 6px;flex-wrap:wrap}
+ .sale-fields label{flex-basis:100%}
+ #saleModes button,#sale button[type=button]{font-size:13px}
+ #saleModes{margin-bottom:12px}
+ .sale-line-top{flex-wrap:wrap}
+ .sale-line-top>span{min-width:100px}
+}
+#saleSearch{height:48px;border:0;outline:none;width:100%;font:500 15px var(--body);color:var(--ink);background:transparent}
+#saleBrowse:before{display:none}
+#saleCamera[aria-pressed=true]{background:var(--tint)}
+.sale-side label:has(#salePaid:disabled){display:none}
+#saleModes button:focus-visible{outline-offset:-3px}
+#sale .co-heading h2{margin-bottom:0}
+@media(max-width:600px){#saleSearch{font-size:16px}.sale-tools .find-order{padding:0 9px;gap:6px}}
 </style>
 </head>
 <body>
@@ -881,10 +962,59 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a></nav><div class="header-right" hidden><button class="cart" id="cartButton" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count" id="cartCount">0</span></button></div>
 </div>
 </header>
+<main id="sale" class="shell" hidden>
+<a class="back-link" href="#commandes"><svg aria-hidden="true"><use href="#arrow"/></svg>Toutes les commandes</a>
+<div class="orders-top"><h1 id="saleTitle" tabindex="-1">Nouvelle commande</h1></div>
+<form id="saleForm" class="co-layout" autocomplete="off">
+<div class="sale-left">
+<div class="co-panel">
+<div id="saleModes" role="group" aria-label="Mode de remise">
+<button type="button" data-mode="now">Sur place</button><button type="button" data-mode="later">Retrait</button><button type="button" data-mode="ship">Livraison</button>
+</div>
+<div class="sale-tools">
+<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input id="saleSearch" type="search" placeholder="Produit ou n° de série" aria-label="Rechercher un article ou scanner son numéro" enterkeyhint="search"></label>
+<button type="button" id="saleCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M7 8v8m3-8v8m4-8v8m3-8v8"/></svg><span>Scanner</span></button>
+</div>
+<video id="saleVideo" autoplay muted playsinline hidden></video>
+<p id="saleStatus" role="status"></p>
+<div id="saleHits" hidden></div>
+<div class="co-heading"><h2>Articles</h2><button type="button" id="saleBrowse">Parcourir le catalogue</button></div>
+<div id="saleRows"></div>
+</div>
+<div class="co-panel" id="saleClient">
+<details id="saleContact"><summary>Coordonnées <small>Facultatif</small></summary>
+<div class="co-fields">
+<label>Prénom<input id="saleFirst" maxlength="70" pattern=".*\S.*"></label>
+<label>Nom<input id="saleLast" maxlength="70" pattern=".*\S.*"></label>
+<label class="wide">Adresse e-mail<input type="email" id="saleEmail" maxlength="200"></label>
+</div></details>
+<fieldset id="saleAddress" hidden disabled class="co-address"><legend>Adresse de livraison</legend>
+<label class="wide">Rue et numéro<input id="saleStreet" required maxlength="150" pattern=".*\S.*"></label>
+<label>NPA<input id="salePostal" required inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label>
+<label>Localité<input id="saleTown" required maxlength="80" pattern=".*\S.*"></label></fieldset>
+</div>
+</div>
+<aside class="co-panel sale-side">
+<h2>Paiement</h2>
+<label>Mode de paiement<select id="salePay"></select></label>
+<label>Statut<select id="salePaid"><option value="paid">Encaissé</option><option value="due">En attente</option></select></label>
+<div class="sale-sums" aria-live="polite">
+<div>Sous-total <b id="saleSubtotal"></b></div>
+<div id="saleDiscountRow">Remise de 10 % <b id="saleDiscount"></b></div>
+<div><span id="saleModeLabel"></span><b id="saleFee"></b></div>
+<div class="sale-total">Total <strong id="saleTotal"></strong></div>
+</div>
+<p id="saleHint"></p>
+<p id="saleError" role="alert"></p>
+<button class="basket-save" id="saleSave" type="submit">Enregistrer la vente</button>
+<button type="button" id="saleCancel">Annuler</button>
+</aside>
+</form></main>
 <main class="shell" id="orders" hidden>
 <div class="orders-top">
 <h1 id="ordersTitle" tabindex="-1">Commandes</h1>
 <label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input id="findOrder" type="search" autocomplete="off" placeholder="N° de commande, nom ou e-mail" aria-label="Rechercher une commande"></label>
+<a id="newSale" class="basket-save" href="#nouvelle">Nouvelle commande</a>
 </div>
 <div id="orderFilters" role="group" aria-label="Filtrer les commandes"></div>
 <section class="orders-table" aria-label="Liste des commandes">
@@ -1040,10 +1170,10 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <p id="photoStatus" role="status"></p><p id="photoError" role="alert"></p></section>
 </aside></div></div>
 <dialog id="photoView" aria-label="Aperçu de la photo"><div id="largePhoto"></div><div class="view-actions"><a id="downloadOriginal">Télécharger l’original</a><button type="button" id="closePhoto">Fermer</button></div></dialog>
+</main>
 <dialog id="variantDialog" aria-labelledby="dialogTitle"><form id="variantAction" class="co-panel" method="dialog">
 <h2 id="dialogTitle"></h2><p id="dialogNote"></p><div id="dialogFields" class="co-fields"></div><p role="alert" id="dialogError"></p>
-<div class="track-actions"><button id="abortAction" type="button">Annuler</button><button class="basket-save" id="applyAction">Confirmer</button></div></form></dialog>
-</main><main class="shell" id="listing" hidden>
+<div class="track-actions"><button id="abortAction" type="button">Annuler</button><button class="basket-save" id="applyAction">Confirmer</button></div></form></dialog><main class="shell" id="listing" hidden>
 <div class="heading-row"><div><h1>La boutique</h1></div><label class="search"><svg><use href="#search"/></svg><input id="searchInput" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"></label></div>
 <nav class="categories" id="categoryNav" aria-label="Catégories de produits"></nav>
 <div class="filterrow"><span class="results" id="results" role="status"></span><div class="filteractions"><button class="control" id="filterButton" aria-controls="filterPanel" aria-expanded="false"><svg><use href="#filter"/></svg>Filtres</button><div class="sort" id="sortControl"><button class="control sort-trigger" id="sortButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sortMenu" aria-label="Trier les produits : Pertinence"><span id="sortLabel">Pertinence</span><svg aria-hidden="true"><use href="#chev"/></svg></button><div class="sort-menu" id="sortMenu" role="menu" aria-label="Trier les produits" hidden><button type="button" role="menuitemradio" aria-checked="true" tabindex="-1" data-sort="default">Pertinence</button><button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-sort="priceUp">Prix croissant</button><button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-sort="priceDown">Prix décroissant</button><button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-sort="name">Nom A–Z</button></div></div></div></div>
@@ -1411,7 +1541,7 @@ function quoteDelivery(lines,rules=shippingRules){
  for(const line of lines){
   const components=line.product==='noel'?bundleParts.map(([key])=>key):[line.product];
   for(let i=0;i<line.quantity;i++){
-   for(const key of components)units.push(productModels[key]?.weightGrams);
+   if(line.weights)units.push(...line.weights);else for(const key of components)units.push(productModels[key]?.weightGrams);
   }
   if(line.accessory)units.push(rules.cable);
  }
@@ -1826,7 +1956,7 @@ function renderOrder(message=''){
   $('transferRef').textContent='Indiquez '+order.ref+' comme référence du virement.';
   $('bankRequest').href='mailto:contact@recytech.me?subject='+encodeURIComponent('Coordonnées bancaires pour la commande '+order.ref);
  }
- $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
+ if(order.manual)manualOrderLines(order);else $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
  refreshPhotos($('orderLines'),true);
  const {subtotal,saving,total}=orderAmounts(method);
  $('trackSubtotal').textContent=format(subtotal);
@@ -1981,7 +2111,7 @@ function stateOf(o){
 function paymentOf(o){
  if(o.payment==='refunded')return ['refunded','Remboursé'];
  if(o.cancelled)return o.payment==='paid'?['refund','À rembourser']:['cancelled','Annulé'];
- if(o.payment==='due')return ['due',o.pickup?'Au retrait':'En attente'];
+ if(o.payment==='due')return ['due',o.method==='cash'?'Au retrait':'En attente'];
  return [o.payment,o.payment==='paid'?'Payé':'Échoué'];
 }
 const normalizeSearch=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
@@ -2044,11 +2174,11 @@ function drawOrders(){
   const [ref,client,stage,money,amount]=row.children;
   ref.firstChild.textContent=o.ref;ref.lastChild.textContent=shortDate.format(new Date(o.dates[0]))+' · '+o.time;
   client.firstChild.textContent=o.firstName+' '+o.lastName;
-  client.lastChild.textContent=o.pickup?'Retrait sur rendez-vous':'Livraison · '+o.town;
+  client.lastChild.textContent=o.immediate?'Sur place':o.pickup?'Retrait sur rendez-vous':'Livraison · '+o.town;
   client.lastChild.className='destination';
   client.lastChild.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24">'+(o.pickup?'<path d="M4 11v10h16V11M2 9l3-6h14l3 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM10 21v-6h4v6"/>':'<use href="#truck"/>')+'</svg>');
   stage.dataset.tone=o.payment==='failed'||key==='support'?'issue':key;stage.textContent=status;
-  money.dataset.pay=pay;money.firstChild.textContent=label;money.lastChild.textContent=checkoutMethods[o.method];
+  money.dataset.pay=pay;money.firstChild.textContent=label;money.lastChild.textContent=o.immediate&&o.method==='cash'?'Espèces':checkoutMethods[o.method];
   amount.firstChild.textContent=format(orderAmounts(o.method,o).total);
   $('orderRows').append(row);
  }
@@ -2108,6 +2238,9 @@ function route(){
  stopScanner();
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
+ if($('variantDialog').open)$('variantDialog').close();
+ const creating=path==='nouvelle';
+ $('sale').hidden=!creating;
  const selected=records.find(o=>path==='dossier/'+o.ref);
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
@@ -2118,8 +2251,9 @@ function route(){
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=productView||stockView||!!selected;
+ $('orders').hidden=creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
+ if(creating){openSale();return}
  if(productView){openProductAdmin(path.slice(9));return}
  if(stockView){openStock(path.slice(6));return}
  if(!selected){
@@ -3293,12 +3427,17 @@ $('auditExport').onclick=()=>{
 function stopScanner(){
  scanSession++;
  cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;
- $('cameraView').srcObject=null;$('cameraView').hidden=true;$('cameraButton').textContent='Caméra';
+ for(const video of [$('cameraView'),$('saleVideo')]){video.srcObject=null;video.hidden=true}
+ $('saleCamera').querySelector('span').textContent='Scanner';
+ $('saleCamera').setAttribute('aria-pressed','false');
+ $('cameraButton').textContent='Caméra';
 }
-$('cameraButton').onclick=async()=>{
+$('cameraButton').onclick=()=>startScanner(false);
+async function startScanner(sale){
+ const status=$(sale?'saleStatus':'scanStatus'),button=$(sale?'saleCamera':'cameraButton');
  if(cameraStream){stopScanner();return}
  if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia){
-  $('scanStatus').textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
+  status.textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
  }
  const token=++scanSession;
  try{
@@ -3306,19 +3445,19 @@ $('cameraButton').onclick=async()=>{
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   if(token!==scanSession){stream.getTracks().forEach(t=>t.stop());return}
   cameraStream=stream;
-  const video=$('cameraView');video.hidden=false;video.srcObject=stream;
-  $('cameraButton').textContent='Arrêter';
+  const video=$(sale?'saleVideo':'cameraView');video.hidden=false;video.srcObject=stream;
+  if(sale){button.querySelector('span').textContent='Arrêter';button.setAttribute('aria-pressed','true')}else button.textContent='Arrêter';
   await video.play();
   let last='';
   while(token===scanSession){
    const [result]=await detector.detect(video);
    if(token!==scanSession)break;
-   if(result&&last!==result.rawValue)registerScan(result.rawValue);
+   if(result&&last!==result.rawValue){if(sale){saleScan(result.rawValue);return}registerScan(result.rawValue)}
    last=result?.rawValue||'';
    await new Promise(r=>setTimeout(r,350));
   }
  }catch{
-  if(token===scanSession){stopScanner();$('scanStatus').textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
+  if(token===scanSession){stopScanner();status.textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
  }
 };
 function drawHistory(){
@@ -3345,6 +3484,252 @@ $('closeWarehouse').onclick=()=>$('stockDialog').close();
 $('stockDialog').onclose=stopScanner;
 window.addEventListener('pagehide',stopScanner);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScanner()});
+
+// A draft holds references only. Reserve the complete set once the operator confirms.
+let saleMode='now',saleItems=[],saleActive=false;
+const saleModes={now:'Sur place',later:'Retrait sur rendez-vous',ship:'Livraison'};
+const saleKeys=['First','Last','Email','Street','Postal','Town'];
+function saleOptions(){
+ const options=[];
+ for(const [p,m] of catalog){
+  if(m.state!=='live')continue;
+  if(m.parts)options.push({p,parts:m.parts,price:m.price});
+  else for(const group of variantsOf(p))options.push({p,group,parts:[{group,qty:1}],price:group.v.price});
+ }
+ return options;
+}
+function salePlan(items){
+ const assigned=[],used=new Set();
+ for(const item of items){
+  const parts=catalog.get(item.p)?.parts;
+  if(!item.group&&(!parts||parts.length!==item.parts.length||parts.some((part,i)=>part.group!==item.parts[i].group||part.qty!==item.parts[i].qty)))return null;
+ }
+ // Pinned serials always take precedence over automatic allocations, including packs.
+ for(const item of items)if(item.unit){
+  if(used.has(item.unit)||!item.group.units.includes(item.unit)||unitState(item.unit)!=='free')return null;
+  used.add(item.unit);
+ }
+ for(const item of items){
+  if(!Number.isInteger(item.qty)||item.qty<1||item.qty>999||catalog.get(item.p)?.state!=='live')return null;
+  for(const {group,qty} of item.parts){
+   if(!inventory.includes(group)||group.archived||!catalog.has(group.p)||catalog.get(group.p).state==='archived')return null;
+   let remaining=qty*item.qty;
+   if(item.unit){assigned.push({group,unit:item.unit});remaining--}
+   for(const unit of group.units){
+    if(!remaining)break;
+    if(used.has(unit)||unitState(unit)!=='free')continue;
+    used.add(unit);assigned.push({group,unit});remaining--;
+   }
+   if(remaining)return null;
+  }
+ }
+ return assigned;
+}
+function salePicture(p){
+ const frame=makeText('div','','basket-image');
+ frame.innerHTML=productPicture(p);frame.setAttribute('aria-hidden','true');
+ return frame;
+}
+function saleButton(text,fn){
+ const button=makeText('button',text);button.type='button';button.onclick=fn;return button;
+}
+function saleName(item){
+ const label=makeText('span','');
+ label.append(makeText('b',item.p[0]),makeText('small',item.group?.v.name==='Configuration standard'?item.p[1]:item.group?.v.name||'Pack'));
+ return label;
+}
+function saleAdd(option,unit=null){
+ const item={...option,unit,qty:1,cable:false};
+ if(unit&&saleItems.some(x=>x.unit===unit))return saleProblem('Cet exemplaire est déjà dans la commande.');
+ if(!salePlan([...saleItems,item]))return saleProblem('Stock insuffisant ou exemplaire indisponible.');
+ saleItems.push(item);
+ $('saleSearch').value='';$('saleStatus').textContent='';$('saleHits').hidden=true;
+ renderSaleRows();
+ if(innerWidth>720)$('saleSearch').focus({preventScroll:true});
+}
+function saleProblem(text){$('saleStatus').textContent=text}
+function saleFind(enter=false){
+ const term=normalizeSearch($('saleSearch').value),box=$('saleHits');
+ box.replaceChildren();box.hidden=false;saleProblem('');
+ const results=[];
+ for(const option of saleOptions()){
+  const {group,p}=option;
+  const unit=term&&group&&!group.bulk&&group.units.find(u=>[u.serial,u.id].some(s=>s&&normalizeSearch(s)===term));
+  if(unit){results.splice(0,results.length,{option,unit});break}
+  if(normalizeSearch([p[0],p[1],group?.v.name].join(' ')).includes(term))results.push({option});
+ }
+ if(enter&&term&&results.length===1)return saleAdd(results[0].option,results[0].unit);
+ for(const {option,unit} of results){
+  const button=saleButton('',()=>saleAdd(option,unit));
+  button.className='sale-hit';button.disabled=!salePlan([...saleItems,{...option,unit,qty:1}]);
+  const label=saleName(option);
+  if(unit)label.append(makeText('small',unit.serial||unit.id));
+  button.append(salePicture(option.p),label,makeText('b',button.disabled?'Indisponible':format(option.price)+' ＋'));
+  box.append(button);
+ }
+ if(!results.length)box.append(makeText('p','Aucun article trouvé.'));
+ refreshPhotos(box,true);
+}
+$('saleSearch').oninput=()=>{if($('saleSearch').value)saleFind();else{$('saleHits').hidden=true;saleProblem('')}};
+$('saleSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();saleFind(true)}if(e.key==='Escape')$('saleHits').hidden=true};
+$('saleBrowse').onclick=()=>{if(!$('saleHits').hidden){$('saleHits').hidden=true;return}$('saleSearch').value='';saleFind()};
+$('saleCamera').onclick=()=>startScanner(true);
+function saleScan(code){
+ $('saleSearch').value=code;
+ const match=saleOptions().find(o=>o.group&&!o.group.bulk&&o.group.units.some(u=>[u.id,u.serial].some(s=>s&&normalizeSearch(s)===normalizeSearch(code))));
+ saleFind(!!match);
+ if(!$('saleStatus').textContent&&!$('saleHits').hidden)saleProblem('Code inconnu. Vérifiez le numéro de série.');
+ stopScanner();
+}
+function saleField(parent,text,input,cls=''){
+ const label=makeText('label',text,cls);label.append(input);parent.append(label);
+}
+function saleNumber(value,min,step,max,handler){
+ const input=document.createElement('input');
+ input.type='number';input.min=min;input.max=max;input.step=step;input.required=true;
+ input.inputMode=step===1?'numeric':'decimal';input.value=value;
+ input.oninput=()=>{handler(input.valueAsNumber);saleTotals()};
+ return input;
+}
+function renderSaleRows(){
+ const rows=$('saleRows');rows.replaceChildren();
+ if(!saleItems.length)rows.append(makeText('p','Recherchez un produit ou scannez un appareil pour commencer.'));
+ for(const item of saleItems){
+  const row=makeText('div','','sale-line'),top=makeText('div','','sale-line-top');
+  const remove=saleButton('Retirer',()=>{saleItems.splice(saleItems.indexOf(item),1);renderSaleRows()});
+  remove.setAttribute('aria-label','Retirer '+item.p[0]);
+  top.append(salePicture(item.p),saleName(item),remove);
+  const fields=makeText('div','','sale-fields');
+  if(item.group&&!item.group.bulk){
+   const select=document.createElement('select');
+   select.add(new Option('Attribution automatique',''));
+   for(const u of item.group.units){
+    if(unitState(u)!=='free'||saleItems.some(x=>x!==item&&x.unit===u))continue;
+    select.add(new Option(u.serial?u.serial+' · '+u.id:u.id,u.id));
+   }
+   select.value=item.unit?.id||'';
+   select.onchange=()=>{item.unit=item.group.units.find(u=>u.id===select.value)||null;renderSaleRows()};
+   saleField(fields,'Exemplaire',select);
+  }else saleField(fields,'Quantité',saleNumber(item.qty,1,1,999,n=>item.qty=n),'sale-qty');
+  saleField(fields,'Prix unitaire (CHF)',saleNumber(Number.isFinite(item.price)?item.price.toFixed(2):'',0,0.01,999999,n=>item.price=n),'sale-price');
+  row.append(top,fields);
+  if([3,5].includes(item.p[2])){
+   const check=document.createElement('input');check.type='checkbox';check.checked=item.cable;
+   check.onchange=()=>{item.cable=check.checked;saleTotals()};
+   const label=makeText('label','','co-check');label.append(check,'Câble vidéo (+ 5.00 CHF)');row.append(label);
+  }
+  rows.append(row);
+ }
+ refreshPhotos(rows,true);saleTotals();
+}
+function saleDraft(){
+ const pickup=saleMode!=='ship',method=$('salePay').value;
+ const lines=saleItems.map(x=>({product:x.p[6],variant:x.group?.v.id||'pack',name:x.p[0],
+  configuration:x.group?.v.name||'',quantity:x.qty,unit:x.price,accessory:x.cable,
+  weights:x.parts.flatMap(part=>Array(part.qty).fill(catalog.get(part.group.p)?.grams))}));
+ const quote=pickup?{fee:0}:quoteDelivery(lines);
+ return {pickup,method,lines,fee:quote?.fee,payment:$('salePaid').value,immediate:saleMode==='now'};
+}
+function saleTotals(){
+ const valid=saleItems.every(x=>Number.isFinite(x.price)&&x.price>=0&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=999);
+ const draft=valid?saleDraft():null;
+ const sums=draft&&orderAmounts(draft.method,draft);
+ $('saleSubtotal').textContent=valid?format(sums.subtotal):'—';
+ $('saleDiscountRow').hidden=!sums?.saving;
+ $('saleDiscount').textContent=sums?.saving?'−'+format(sums.saving):'';
+ $('saleModeLabel').textContent=saleModes[saleMode];
+ $('saleFee').textContent=saleMode!=='ship'?'Gratuit':draft?.fee?format(draft.fee):'—';
+ const error=!valid?'Vérifiez les prix et les quantités.':!salePlan(saleItems)?'Stock insuffisant. Vérifiez les quantités et les exemplaires.':
+  draft.fee===undefined?'Livraison impossible. Vérifiez le poids des articles.':'';
+ $('saleError').textContent=error;
+ $('saleTotal').textContent=error?'—':format(sums.total);
+ $('saleSave').disabled=!saleItems.length||!!error;
+ $('saleHint').textContent=saleMode==='now'?'Les articles seront marqués comme remis et sortiront du stock.':
+  draft?.payment==='due'&&draft.method==='transfer'?'Les articles seront réservés pendant 7 jours.':'Les articles seront réservés jusqu’à la remise ou à l’expédition.';
+ if(!$('saleHits').hidden)saleFind();
+}
+function salePayment(){
+ const due=$('salePay').value==='transfer'||$('salePay').value==='cash';
+ $('salePaid').disabled=saleMode==='now'||!due;
+ $('salePaid').value=$('salePaid').disabled?'paid':'due';
+ $('salePaid').options[1].textContent=$('salePay').value==='cash'?'Au retrait':'En attente';
+ saleTotals();
+}
+function setSaleMode(mode){
+ saleMode=mode;
+ for(const b of $('saleModes').children)b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ $('saleContact').open=mode!=='now';
+ $('saleContact').querySelector('small').hidden=mode!=='now';
+ for(const k of saleKeys.slice(0,3))$('sale'+k).required=mode!=='now';
+ $('saleAddress').hidden=$('saleAddress').disabled=mode!=='ship';
+ const pay=$('salePay');pay.replaceChildren();
+ for(const key of ['cash','transfer','card','bitcoin']){
+  if(key==='cash'&&mode==='ship')continue;
+  pay.add(new Option(key==='cash'?'Espèces':checkoutMethods[key],key));
+ }
+ $('saleSave').textContent=mode==='now'?'Enregistrer la vente':'Créer la commande';
+ salePayment();
+}
+for(const button of $('saleModes').children)button.onclick=()=>{if(button.dataset.mode!==saleMode)setSaleMode(button.dataset.mode)};
+$('salePay').onchange=salePayment;
+$('salePaid').onchange=saleTotals;
+$('saleForm').addEventListener('invalid',e=>{if($('saleContact').contains(e.target))$('saleContact').open=true},true);
+function openSale(){
+ if(saleActive&&!salePlan(saleItems))saleProblem('Le stock a changé. Vérifiez les articles avant de continuer.');
+ if(!saleActive){
+  $('saleForm').reset();saleItems=[];saleActive=true;
+  $('saleHits').hidden=true;saleProblem('');setSaleMode('now');
+ }
+ renderSaleRows();transitionTo($('sale'));window.scrollTo(0,0);
+ $(innerWidth>720?'saleSearch':'saleTitle').focus({preventScroll:true});
+}
+$('saleCancel').onclick=()=>{
+ const exit=()=>{saleActive=false;location.hash='commandes'};
+ if(saleItems.length||saleKeys.some(k=>$('sale'+k).value))actionDialog('Abandonner la commande ?','Les informations saisies seront effacées. Le stock restera inchangé.','Abandonner',exit);
+ else exit();
+};
+function commitSale(){
+ if(!saleActive||location.hash!=='#nouvelle'||!saleItems.length||!$('saleForm').checkValidity())return 'Vérifiez la commande.';
+ const assigned=salePlan(saleItems),draft=saleDraft();
+ if(!assigned||draft.fee===undefined)return 'Le stock ou la livraison a changé. Vérifiez les articles.';
+ const [first,last,contactEmail,street,postal,town]=saleKeys.map(k=>$('sale'+k).value.trim());
+ const o={...draft,assigned,requests:[],manual:true,ref:'RT-'+(1010+records.filter(x=>x.manual).length),
+  firstName:first||last||'Client sans coordonnées',lastName:first?last:'',contactEmail,street:draft.pickup?'':street,postal:draft.pickup?'':postal,town:draft.pickup?'':town,
+  stage:draft.immediate?3:0,dates:Array(draft.immediate?4:1).fill(todayCH()),
+  time:new Intl.DateTimeFormat('fr-CH',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Zurich'}).format(new Date())};
+ if(o.payment==='due'&&o.method==='transfer')o.expires=Date.now()+7*86400000;
+ for(const {unit,group} of assigned){
+  unit.ref=o;noteMovement(group,unit,o.immediate?'Sortie':'Réservation',saleModes[saleMode]);
+ }
+ records.unshift(o);saleActive=false;selection='all';pageNumber=1;listY=0;lastOrder='';sortField='date';direction=-1;
+ $('findOrder').value='';location.hash='dossier/'+o.ref;
+}
+$('saleForm').onsubmit=e=>{
+ e.preventDefault();stopScanner();saleTotals();
+ if($('saleSave').disabled)return;
+ const d=saleDraft(),total=format(orderAmounts(d.method,d).total);
+ const message=(d.payment==='paid'?'Confirmez avoir reçu '+total:'Montant à encaisser · '+total)+' ('+$('salePay').selectedOptions[0].textContent+'). '+
+  (d.immediate?'Les articles ont-ils été remis au client ?':$('saleHint').textContent);
+ actionDialog(d.immediate?'Confirmer la vente ?':'Créer la commande ?',message,'Confirmer',commitSale);
+};
+function manualOrderLines(o){
+ const list=$('orderLines');list.replaceChildren();
+ for(const line of o.lines){
+  const row=makeText('div','','co-item');
+  const p=[...catalog.keys()].find(p=>p[6]===line.product);
+  const info=makeText('div','');
+  info.append(makeText('b',line.name),makeText('small',['Qté '+line.quantity,line.configuration==='Configuration standard'?'':line.configuration,line.accessory?'Câble vidéo':''].filter(Boolean).join(' · ')));
+  row.append(p?salePicture(p):makeText('div',''),info,makeText('strong',format(lineTotal(line))));list.append(row);
+ }
+ if(o.immediate){
+  if(o.method==='cash')$('orderMethod').textContent='Espèces';
+  $('orderDelivery').textContent='Remise sur place';
+  $('orderSteps').hidden=true;
+  $('orderState').textContent='Vente sur place';
+  $('orderAddress').textContent='Remis au client';
+  $('orderNote').textContent='Articles remis et paiement enregistré.';
+ }
+}
 
 route();
 

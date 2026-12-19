@@ -49,3 +49,13 @@ Importer des JPEG, PNG ou WebP par sélection ou dépôt. Déplacer les photos e
 Le navigateur produit un aperçu WebP carré de 1 600 px maximum et une miniature de 480 px maximum avec une marge blanche. Le contenu est centré sans agrandissement ni rognage. Le blanc remplit les zones transparentes et les marges, sans détourage des fonds opaques. Les fichiers d’origine restent en mémoire jusqu’au rechargement, à la fermeture ou à leur retrait confirmé.
 
 Avec Playwright et Chromium installés, lancer `node test-photos.cjs`. La variable facultative `CHROMIUM_PATH` permet de sélectionner un autre exécutable Chromium.
+
+## Commandes manuelles
+
+Depuis Commandes, ouvrir « Nouvelle commande ». La recherche accepte le nom du produit, une configuration, le Service Tag ou l’identifiant interne. Un lecteur USB peut valider la saisie avec Entrée. La caméra utilise BarcodeDetector si disponible. La sélection d’un appareil précis est prioritaire sur l’attribution automatique. Les packs consomment les mêmes exemplaires que les articles vendus séparément.
+
+Le prix unitaire saisi est celui de la vente avant remise. Il ne modifie pas le catalogue. La maquette applique les mêmes remises que le panier et utilise les poids des fiches pour la livraison. Les espèces sont proposées sur place ou au retrait. Les paiements sont enregistrés manuellement, sans appel à un prestataire.
+
+La vente sur place suppose le paiement et la remise immédiats. Les coordonnées sont facultatives dans ce cas. Pour le retrait ultérieur ou la livraison, valider la commande réserve les articles. La sortie intervient à la remise ou à l’expédition. Un virement en attente expire après sept jours dans la simulation. Le brouillon reste en mémoire pendant la navigation et peut être abandonné avec « Annuler ». Aucun envoi de mail ou de facture. Les données sont réinitialisées au rechargement.
+
+Après génération, lancer `node test-sale.cjs` avec Playwright et Chromium. Utiliser CAPTURE=1 pour obtenir des captures de contrôle dans /tmp.

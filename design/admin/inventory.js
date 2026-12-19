@@ -216,12 +216,17 @@ $('auditExport').onclick=()=>{
 function stopScanner(){
  scanSession++;
  cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;
- $('cameraView').srcObject=null;$('cameraView').hidden=true;$('cameraButton').textContent='Caméra';
+ for(const video of [$('cameraView'),$('saleVideo')]){video.srcObject=null;video.hidden=true}
+ $('saleCamera').querySelector('span').textContent='Scanner';
+ $('saleCamera').setAttribute('aria-pressed','false');
+ $('cameraButton').textContent='Caméra';
 }
-$('cameraButton').onclick=async()=>{
+$('cameraButton').onclick=()=>startScanner(false);
+async function startScanner(sale){
+ const status=$(sale?'saleStatus':'scanStatus'),button=$(sale?'saleCamera':'cameraButton');
  if(cameraStream){stopScanner();return}
  if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia){
-  $('scanStatus').textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
+  status.textContent='Lecture par caméra indisponible sur ce navigateur. Utilisez le champ de saisie ou un lecteur USB.';return;
  }
  const token=++scanSession;
  try{
@@ -229,19 +234,19 @@ $('cameraButton').onclick=async()=>{
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   if(token!==scanSession){stream.getTracks().forEach(t=>t.stop());return}
   cameraStream=stream;
-  const video=$('cameraView');video.hidden=false;video.srcObject=stream;
-  $('cameraButton').textContent='Arrêter';
+  const video=$(sale?'saleVideo':'cameraView');video.hidden=false;video.srcObject=stream;
+  if(sale){button.querySelector('span').textContent='Arrêter';button.setAttribute('aria-pressed','true')}else button.textContent='Arrêter';
   await video.play();
   let last='';
   while(token===scanSession){
    const [result]=await detector.detect(video);
    if(token!==scanSession)break;
-   if(result&&last!==result.rawValue)registerScan(result.rawValue);
+   if(result&&last!==result.rawValue){if(sale){saleScan(result.rawValue);return}registerScan(result.rawValue)}
    last=result?.rawValue||'';
    await new Promise(r=>setTimeout(r,350));
   }
  }catch{
-  if(token===scanSession){stopScanner();$('scanStatus').textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
+  if(token===scanSession){stopScanner();status.textContent='Caméra inaccessible. Vous pouvez saisir les codes manuellement.'}
  }
 };
 function drawHistory(){

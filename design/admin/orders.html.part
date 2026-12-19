@@ -2,6 +2,7 @@
 <div class="orders-top">
 <h1 id="ordersTitle" tabindex="-1">Commandes</h1>
 <label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input id="findOrder" type="search" autocomplete="off" placeholder="N° de commande, nom ou e-mail" aria-label="Rechercher une commande"></label>
+<a id="newSale" class="basket-save" href="#nouvelle">Nouvelle commande</a>
 </div>
 <div id="orderFilters" role="group" aria-label="Filtrer les commandes"></div>
 <section class="orders-table" aria-label="Liste des commandes">

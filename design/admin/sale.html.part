@@ -1,0 +1,48 @@
+<main id="sale" class="shell" hidden>
+<a class="back-link" href="#commandes"><svg aria-hidden="true"><use href="#arrow"/></svg>Toutes les commandes</a>
+<div class="orders-top"><h1 id="saleTitle" tabindex="-1">Nouvelle commande</h1></div>
+<form id="saleForm" class="co-layout" autocomplete="off">
+<div class="sale-left">
+<div class="co-panel">
+<div id="saleModes" role="group" aria-label="Mode de remise">
+<button type="button" data-mode="now">Sur place</button><button type="button" data-mode="later">Retrait</button><button type="button" data-mode="ship">Livraison</button>
+</div>
+<div class="sale-tools">
+<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input id="saleSearch" type="search" placeholder="Produit ou n° de série" aria-label="Rechercher un article ou scanner son numéro" enterkeyhint="search"></label>
+<button type="button" id="saleCamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4M7 8v8m3-8v8m4-8v8m3-8v8"/></svg><span>Scanner</span></button>
+</div>
+<video id="saleVideo" autoplay muted playsinline hidden></video>
+<p id="saleStatus" role="status"></p>
+<div id="saleHits" hidden></div>
+<div class="co-heading"><h2>Articles</h2><button type="button" id="saleBrowse">Parcourir le catalogue</button></div>
+<div id="saleRows"></div>
+</div>
+<div class="co-panel" id="saleClient">
+<details id="saleContact"><summary>Coordonnées <small>Facultatif</small></summary>
+<div class="co-fields">
+<label>Prénom<input id="saleFirst" maxlength="70" pattern=".*\S.*"></label>
+<label>Nom<input id="saleLast" maxlength="70" pattern=".*\S.*"></label>
+<label class="wide">Adresse e-mail<input type="email" id="saleEmail" maxlength="200"></label>
+</div></details>
+<fieldset id="saleAddress" hidden disabled class="co-address"><legend>Adresse de livraison</legend>
+<label class="wide">Rue et numéro<input id="saleStreet" required maxlength="150" pattern=".*\S.*"></label>
+<label>NPA<input id="salePostal" required inputmode="numeric" maxlength="4" pattern="[0-9]{4}"></label>
+<label>Localité<input id="saleTown" required maxlength="80" pattern=".*\S.*"></label></fieldset>
+</div>
+</div>
+<aside class="co-panel sale-side">
+<h2>Paiement</h2>
+<label>Mode de paiement<select id="salePay"></select></label>
+<label>Statut<select id="salePaid"><option value="paid">Encaissé</option><option value="due">En attente</option></select></label>
+<div class="sale-sums" aria-live="polite">
+<div>Sous-total <b id="saleSubtotal"></b></div>
+<div id="saleDiscountRow">Remise de 10 % <b id="saleDiscount"></b></div>
+<div><span id="saleModeLabel"></span><b id="saleFee"></b></div>
+<div class="sale-total">Total <strong id="saleTotal"></strong></div>
+</div>
+<p id="saleHint"></p>
+<p id="saleError" role="alert"></p>
+<button class="basket-save" id="saleSave" type="submit">Enregistrer la vente</button>
+<button type="button" id="saleCancel">Annuler</button>
+</aside>
+</form></main>
