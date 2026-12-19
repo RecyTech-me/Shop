@@ -45,7 +45,7 @@ function renderOrder(message=''){
  const steps=['Confirmation','Préparation',pickup?'Prête au retrait':'Expédition',pickup?'Retrait':'Livraison'];
  const labels=['Commande confirmée','En préparation',pickup?'Prête au retrait':'Commande expédiée',pickup?'Commande retirée':'Commande livrée'];
  const waiting=payment==='due'&&method==='transfer';
- $('orderRef').textContent='N° '+order.ref;
+ $('orderRef').textContent='n° '+order.ref;
  $('orderState').textContent=cancelled?'Commande annulée':canPay()?'Paiement échoué':waiting?'En attente du virement':labels[stage];
  $('orderSteps').hidden=cancelled||canPay()||waiting;
  $('orderSteps').innerHTML=steps.map((name,i)=>'<li class="'+(i<=stage?'passed':'')+'" '+(i===stage?'aria-current="step"':'')+'>'+name+'</li>').join('');

@@ -324,10 +324,11 @@ main.shell{flex:1 0 auto}
 @media(max-width:380px){.co-fields{grid-template-columns:1fr}.co-item{grid-template-columns:minmax(0,1fr) auto}.co-item .basket-image{display:none}.co-panel,.co-side{padding:14px}.co-methods label{padding:10px;gap:8px}}
 @media(forced-colors:active){.co-methods input,.co-check input{appearance:auto}}
 #tracking{padding-top:25px}
-.track-top,.track-actions,.track-links,#demoTools{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
-.track-top{margin:12px 0 28px;justify-content:space-between}
+.track-actions,.track-links,#demoTools{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.track-top{margin:12px 0 28px}
 .track-top h1{font-size:clamp(34px,4vw,54px);line-height:1.08;letter-spacing:-1.4px}
-#orderRef,#demoTools{font-size:14px;color:var(--muted)}
+#orderRef{color:var(--green);white-space:nowrap}
+#demoTools{font-size:14px;color:var(--muted)}
 .track-left{display:grid;gap:20px;min-width:0}
 .track-progress h2{margin-bottom:12px}
 #orderSteps{display:flex;padding:0;margin:26px 0;list-style:none}
@@ -365,7 +366,7 @@ main.shell{flex:1 0 auto}
 #trackMessage:empty,.track-links:not(:has(button:not([hidden]))){display:none}
 #checkoutDone .shopAgain{background:white;color:var(--green)}
 @media(max-width:600px){
- #tracking{padding-top:10px}.track-top{display:grid;gap:6px;margin:0 0 20px}
+ #tracking{padding-top:10px}.track-top{margin:0 0 20px}#orderRef{display:block;margin-top:5px;font-size:.82em}
  .track-left{gap:14px}#orderSteps{display:grid;gap:0;margin:18px 0 0}
  #orderSteps li{display:flex;text-align:left;gap:14px;min-height:38px;font-size:14px}
  #orderSteps li:before{margin:0 0 0 5px}
@@ -512,7 +513,7 @@ main.shell{flex:1 0 auto}
 </main>
 <main id="tracking" class="shell" hidden>
 <a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>
-<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande</h1><span id="orderRef"></span></div>
+<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande <span id="orderRef"></span></h1></div>
 <div class="co-layout">
 <div class="track-left">
 <section class="co-panel track-progress" aria-live="polite">
@@ -1119,7 +1120,7 @@ function renderOrder(message=''){
  const steps=['Confirmation','Préparation',pickup?'Prête au retrait':'Expédition',pickup?'Retrait':'Livraison'];
  const labels=['Commande confirmée','En préparation',pickup?'Prête au retrait':'Commande expédiée',pickup?'Commande retirée':'Commande livrée'];
  const waiting=payment==='due'&&method==='transfer';
- $('orderRef').textContent='N° '+order.ref;
+ $('orderRef').textContent='n° '+order.ref;
  $('orderState').textContent=cancelled?'Commande annulée':canPay()?'Paiement échoué':waiting?'En attente du virement':labels[stage];
  $('orderSteps').hidden=cancelled||canPay()||waiting;
  $('orderSteps').innerHTML=steps.map((name,i)=>'<li class="'+(i<=stage?'passed':'')+'" '+(i===stage?'aria-current="step"':'')+'>'+name+'</li>').join('');

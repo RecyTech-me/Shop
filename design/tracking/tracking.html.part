@@ -1,6 +1,6 @@
 <main id="tracking" class="shell" hidden>
 <a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>
-<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande</h1><span id="orderRef"></span></div>
+<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande <span id="orderRef"></span></h1></div>
 <div class="co-layout">
 <div class="track-left">
 <section class="co-panel track-progress" aria-live="polite">
