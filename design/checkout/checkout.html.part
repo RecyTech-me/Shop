@@ -13,7 +13,7 @@
 </section>
 <section>
 <div class="co-heading"><h2 id="deliveryTitle">Adresse de livraison</h2><a href="#panier">Modifier le mode</a></div>
-<p id="collectNote" hidden>Nous vous contacterons par e-mail pour convenir d’un rendez-vous à Boudry.</p>
+<p id="collectNote" hidden>Nous vous contacterons par e-mail pour fixer ensemble le lieu, la date et l’heure du retrait.</p>
 <fieldset id="deliveryAddress" class="co-address">
 <label class="wide">Rue et numéro<input id="street" required maxlength="150" pattern=".*\S.*"></label>
 <label>NPA<input id="postal" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Saisissez les quatre chiffres du NPA suisse."></label>

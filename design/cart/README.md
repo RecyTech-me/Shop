@@ -8,7 +8,7 @@ Le bouton de commande signale la limite de la maquette. Aucun paiement ni envoi 
 
 Pour reconstruire le fichier depuis ce dossier, utiliser node build.cjs avec le catalogue autonome dans ../catalogue.
 
-Le panier propose le retrait gratuit à Boudry ou une estimation par colis de 12 CHF jusqu’à 10 kg inclus et 21 CHF au-delà. Les poids de démonstration dans shipping.js alimentent les caractéristiques et le panier. Les câbles optionnels ajoutent 150 g chacun. La marge de 1 kg par colis et la limite de 30 kg sont des hypothèses à valider. Le regroupement par poids décroissant ne tient pas compte des dimensions ni de la fragilité. Un poids manquant ou hors limite bloque la livraison. Le retrait reste possible.
+Le panier propose le retrait gratuit sur rendez-vous ou une estimation par colis de 12 CHF jusqu’à 10 kg inclus et 21 CHF au-delà. Les poids de démonstration dans shipping.js alimentent les caractéristiques et le panier. Les câbles optionnels ajoutent 150 g chacun. La marge de 1 kg par colis et la limite de 30 kg sont des hypothèses à valider. Le regroupement par poids décroissant ne tient pas compte des dimensions ni de la fragilité. Un poids manquant ou hors limite bloque la livraison. Le retrait reste possible.
 
 La deuxième image du 7060 est prioritaire, puis la première, puis la miniature intégrée qui est déjà tronquée. Le rendu distant est à vérifier.
 

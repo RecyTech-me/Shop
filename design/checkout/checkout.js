@@ -2,12 +2,12 @@ const checkoutMethods={
  card:['Carte bancaire','Les articles sont réservés pendant 1 heure pour le paiement par carte.'],
  bitcoin:['Bitcoin','Les articles sont réservés pendant 1 heure pour le paiement en bitcoin.'],
  transfer:['Virement bancaire','Les articles sont réservés pendant 7 jours pour le virement.'],
- cash:['Espèces au retrait','Paiement sur place à Boudry.']
+ cash:['Espèces au retrait','Paiement sur place lors du retrait.']
 };
 let simulated=false;
 function checkoutFields(){
  const pickup=$('pickup').checked;
- $('deliveryTitle').textContent=pickup?'Retrait à Boudry':'Adresse de livraison';
+ $('deliveryTitle').textContent=pickup?'Retrait':'Adresse de livraison';
  $('collectNote').hidden=!pickup;
  $('deliveryAddress').hidden=$('deliveryAddress').disabled=pickup;
  $('differentLabel').hidden=$('differentBilling').disabled=pickup;
@@ -21,7 +21,7 @@ function checkoutPrice(){
  const subtotal=Math.round(cartSubtotal()*100);
  const saving=['bitcoin','cash'].includes(method)?Math.round(subtotal/10):0;
  const fee=pickup?0:quoteDelivery(cartItems).fee;
- $('coMode').textContent=pickup?'Retrait à Boudry':'Livraison';
+ $('coMode').textContent=pickup?'Retrait':'Livraison';
  $('coFee').textContent=pickup?'Gratuit':format(fee);
  $('coSubtotal').textContent=format(subtotal/100);
  $('coSavingRow').hidden=!saving;
@@ -38,7 +38,7 @@ function checkoutLine(x){
 function reviewContact(){
  const val=id=>$(id).value.trim();
  $('verifyContact').textContent=val('firstName')+' '+val('lastName')+'\n'+val('contactEmail');
- $('verifyMode').textContent=$('pickup').checked?'Retrait à Boudry':'Livraison';
+ $('verifyMode').textContent=$('pickup').checked?'Retrait':'Livraison';
  $('verifyAddress').textContent=$('pickup').checked?$('collectNote').textContent:
   val('street')+'\n'+val('postal')+' '+val('town');
  $('verifyBilling').hidden=$('billingAddress').disabled;

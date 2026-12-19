@@ -9,7 +9,7 @@
 <fieldset id="shippingOptions">
 <legend><span class="delivery-title">Mode de livraison<span id="helpWrap"><button type="button" id="feeHelp" aria-label="Tarifs de livraison" aria-describedby="feeTip" aria-expanded="false" aria-controls="feeTip"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.3"/></svg></button><span id="feeTip" role="tooltip" hidden>Par colis, emballage compris<br>Jusqu’à 10 kg inclus : 12.00 CHF<br>Au-delà de 10 kg : 21.00 CHF</span></span></span></legend>
 <label><input type="radio" name="delivery" id="ship" checked><span>Livraison</span><strong id="deliveryCost"></strong></label>
-<label><input type="radio" name="delivery" id="pickup"><span>Retrait à Boudry</span><strong>Gratuit</strong></label>
+<label><input type="radio" name="delivery" id="pickup"><span>Retrait sur rendez-vous</span><strong>Gratuit</strong></label>
 </fieldset>
 <p class="basket-total"><span>Total</span><strong id="grandTotal" role="status"></strong></p>
 <button id="orderButton" class="basket-next" data-preview="La saisie des coordonnées et le paiement seront disponibles dans la prochaine maquette.">Passer commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
