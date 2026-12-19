@@ -9,7 +9,9 @@
 .audit-tools button:not(.basket-save),#selectionBar button,.warehouse-dialog button:not(.basket-save){color:var(--green);min-height:44px;font-size:14px;font-weight:700}
 #selectionBar{margin:6px 0;font-size:14px}
 #selectionBar label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
-#selectionBar input,.unit-pick input{appearance:auto;accent-color:var(--green);width:18px;height:18px;margin:0;cursor:pointer}
+.co-check input:indeterminate{background:var(--green);border-color:var(--green)}
+.co-check input:indeterminate::after{content:"";width:10px;height:2px;background:white;border:0;transform:none}
+#stockPage .co-check input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .unit-pick{position:relative;padding-left:30px}
 .unit-pick input{position:absolute;left:0;top:50%;transform:translateY(-50%)}
 .warehouse-dialog{color:var(--ink);background:white;width:min(94vw,740px);max-height:90vh;border-radius:20px;border:0;padding:0}

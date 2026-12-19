@@ -60,7 +60,7 @@ function decorateUnit(row,name,g,u,state){
  if(g.bulk)return;
  const input=document.createElement('input');input.type='checkbox';input.setAttribute('aria-label','Sélectionner '+(u.serial||u.id));
  input.onchange=()=>{if(input.checked)selectedUnits.add(u);else selectedUnits.delete(u);updateSelection()};
- visibleUnits.push({u,input});name.prepend(input);name.classList.add('unit-pick');
+ visibleUnits.push({u,input});name.prepend(input);name.classList.add('unit-pick','co-check');
  row.append(actionButton('Gérer',()=>openMovement([u])));
 }
 function openMovement(units){

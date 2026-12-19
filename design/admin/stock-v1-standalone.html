@@ -780,7 +780,9 @@ a.catalog-row:hover{background:#f3faf2}
 .audit-tools button:not(.basket-save),#selectionBar button,.warehouse-dialog button:not(.basket-save){color:var(--green);min-height:44px;font-size:14px;font-weight:700}
 #selectionBar{margin:6px 0;font-size:14px}
 #selectionBar label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
-#selectionBar input,.unit-pick input{appearance:auto;accent-color:var(--green);width:18px;height:18px;margin:0;cursor:pointer}
+.co-check input:indeterminate{background:var(--green);border-color:var(--green)}
+.co-check input:indeterminate::after{content:"";width:10px;height:2px;background:white;border:0;transform:none}
+#stockPage .co-check input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .unit-pick{position:relative;padding-left:30px}
 .unit-pick input{position:absolute;left:0;top:50%;transform:translateY(-50%)}
 .warehouse-dialog{color:var(--ink);background:white;width:min(94vw,740px);max-height:90vh;border-radius:20px;border:0;padding:0}
@@ -894,7 +896,7 @@ a.catalog-row:hover{background:#f3faf2}
 <p role="status" id="stockNotice"></p>
 <div id="stockSummary" role="group" aria-label="Filtrer les exemplaires"></div>
 <p id="holdHelp" hidden>Ces appareils restent dans l’inventaire et ne sont pas disponibles à la vente.</p>
-<div id="selectionBar" hidden><label><input type="checkbox" id="selectVisible"> <span id="selectionCount">Tout sélectionner</span></label><button id="bulkChange" hidden>Gérer la sélection</button></div>
+<div id="selectionBar" hidden><label class="co-check"><input type="checkbox" id="selectVisible"> <span id="selectionCount">Tout sélectionner</span></label><button id="bulkChange" hidden>Gérer la sélection</button></div>
 <div id="units" class="orders-table"></div>
 <button id="moreRows" hidden>Afficher la suite</button>
 </section>
@@ -3017,7 +3019,7 @@ function decorateUnit(row,name,g,u,state){
  if(g.bulk)return;
  const input=document.createElement('input');input.type='checkbox';input.setAttribute('aria-label','Sélectionner '+(u.serial||u.id));
  input.onchange=()=>{if(input.checked)selectedUnits.add(u);else selectedUnits.delete(u);updateSelection()};
- visibleUnits.push({u,input});name.prepend(input);name.classList.add('unit-pick');
+ visibleUnits.push({u,input});name.prepend(input);name.classList.add('unit-pick','co-check');
  row.append(actionButton('Gérer',()=>openMovement([u])));
 }
 function openMovement(units){
