@@ -10,6 +10,7 @@ const { createApp } = require(path.join(rootDir, 'app'))
 const { createProduct } = require(path.join(rootDir, 'lib/db'))
 const secret = () => require('node:crypto').randomBytes(32).toString('hex')
 test('production catalogue uses live routes and retains cart through checkout', async (t) => {
+  const password = secret()
   const app = createApp({
     rootDir,
     databasePath: ':memory:',
@@ -17,7 +18,7 @@ test('production catalogue uses live routes and retains cart through checkout', 
     env: {
       NODE_ENV: 'test',
       ADMIN_USERNAME: 'admin',
-      ADMIN_PASSWORD: secret(),
+      ADMIN_PASSWORD: password,
       SESSION_SECRET: secret(),
       ORDER_VIEW_TOKEN_SECRET: secret(),
     },
@@ -59,6 +60,7 @@ test('production catalogue uses live routes and retains cart through checkout', 
   })
   await page.route('https://**/*', (r) => r.abort())
   assert.equal((await page.goto(url)).status(), 200)
+  assert.equal(await page.locator('.staff').count(), 0)
   assert.equal(await page.locator('#products .product').count(), 2)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.fill('#searchInput', 'ecran')
@@ -81,4 +83,31 @@ test('production catalogue uses live routes and retains cart through checkout', 
   await page.getByRole('link', { name: 'Passer au paiement' }).click()
   await page.waitForURL('**/checkout')
   assert.match(await page.innerText('#checkout-order-total'), /111/)
+  await page.goto(url + '/admin/login')
+  await page.fill('input[name=username]', 'admin')
+  await page.fill('input[name=password]', password)
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await page.waitForURL(url + '/')
+  await page.reload()
+  const nav = page.locator('.staff')
+  await nav.waitFor()
+  await nav.locator('.staff-plus').click()
+  await nav.getByRole('link', { name: 'Mon compte' }).waitFor()
+  await page.keyboard.press('Escape')
+  assert.equal(await nav.getByRole('link', { name: 'Mon compte' }).isVisible(), false)
+  for (const width of [1440, 1211, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 })
+    if (width <= 1210) await nav.locator('.staff-toggle').click()
+    await nav.getByText('Commandes').waitFor()
+    if (width <= 1210) await nav.getByRole('link', { name: 'Mon compte' }).waitFor()
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (process.env.PREVIEW_DIR)
+      await page.screenshot({ path: path.join(process.env.PREVIEW_DIR, width + '.png') })
+    if (width <= 1210) await page.keyboard.press('Escape')
+  }
+  await nav.locator('.staff-toggle').click()
+  await nav.getByRole('button', { name: 'Déconnexion' }).click()
+  await page.waitForURL('**/admin/login')
+  await page.goto(url)
+  assert.equal(await page.locator('.staff').count(), 0)
 })

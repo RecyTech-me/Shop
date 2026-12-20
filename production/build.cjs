@@ -25,8 +25,14 @@ const css = ['shared/base.css', 'shared/select.css', 'shared/common.css', 'shop/
 fs.writeFileSync(
   path.join(dir, 'shop.css'),
   css +
+    read('admin-nav.css') +
     '\n.symbols{display:none}.tools,.flash {display:flex;gap:16px;flex-wrap:wrap;padding-block:12px}.tools a,.flash a{text-decoration:underline}.product .title{overflow-wrap:anywhere}',
 )
-const js = [front('shared/core.js'), front('shared/select.js'), read('catalogue.js')].join('\n;\n')
+const js = [
+  front('shared/core.js'),
+  front('shared/select.js'),
+  read('catalogue.js'),
+  read('admin-nav.js'),
+].join('\n;\n')
 new (require('node:vm').Script)(js)
 fs.writeFileSync(path.join(dir, 'shop.js'), js)
