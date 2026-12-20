@@ -17,7 +17,7 @@
 #composeForm .rt-select{margin:7px 0 16px}
 #composeForm textarea:read-only{border:0;padding:0;field-sizing:content;min-height:80px}
 #composeFiles{border:none;padding:0;margin:0;min-width:0}
-#composeFiles label{display:inline-flex;margin:0 18px 0 0;font-weight:500}
+#composeFiles label{display:inline-flex;vertical-align:middle;margin:0 18px 0 0;font-weight:500}
 #composeDetails{white-space:pre-wrap;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 #composeDetails:not(:empty){padding:14px 0;border-top:1px solid var(--line)}
 #composeForm .mail-buttons{background:white;position:sticky;bottom:0;border-top:1px solid var(--line);margin-top:12px;padding:14px 0}

@@ -23,7 +23,12 @@ const {pathToFileURL}=require('node:url')
   await p.click('#contactClient')
   assert.equal(await p.inputValue('#composeSubject'),'Question RT-1009 · 136.00 CHF')
   assert.match(await p.inputValue('#composeBody'),/Léa/)
-  await p.check('#attachInvoice');await p.check('#attachDelivery')
+  const positions=()=>p.locator('#composeFiles input').evaluateAll(inputs=>inputs.map(el=>el.getBoundingClientRect().top))
+  const initial=await positions()
+  for(const id of ['attachInvoice','attachDelivery','attachInvoice','attachDelivery','attachInvoice','attachDelivery']){
+   await p.click('#'+id)
+   assert.deepEqual(await positions(),initial,'Attachment checkboxes moved at '+width+'px')
+  }
   if(process.env.CAPTURE)await p.screenshot({path:'/tmp/contact'+width+'.png'})
   assert(await p.locator('#contactDialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
   await p.fill('#composeSubject','Modifié')
