@@ -17,12 +17,29 @@ const mailFields={prenom:'Prénom',nom:'Nom',commande:'N° de commande',total:'T
 for(const [key,title] of Object.entries(mailFields))$('mailToken').add(new Option(title,key));
 const currentMail=()=>mailModels[$('mailKind').selectedIndex];
 let mailTarget=$('mailBody');
+function mailFormatter(o){
+ const values={prenom:o.firstName,nom:o.lastName,commande:o.ref,total:format(orderAmounts(o.method,o).total),paiement:checkoutMethods[o.method]};
+ return s=>s.replace(/\{([a-z]+)\}/g,(token,k)=>Object.hasOwn(values,k)?values[k]:token);
+}
+function fillMailSummary(box,o){
+  const values={total:format(orderAmounts(o.method,o).total)};
+  const row=(key,value)=>{const el=document.createElement('div');el.append(makeText('span',key),makeText('b',value));box.append(el)};
+  row('Commande',o.ref);
+  for(const x of o.lines){
+   const description=[x.name,x.configuration==='Configuration standard'?'':x.configuration,x.accessory?'Câble vidéo':''].filter(Boolean).join(' · ');
+   row(x.quantity+' × '+description,format(lineTotal(x)));
+  }
+  if(o.promo)row('Code '+o.promo.code,'−'+format(o.promo.cents/100));
+  row(o.pickup?'Retrait':'Livraison',o.pickup?'Gratuit':format(o.fee));
+  if(orderAmounts(o.method,o).saving)row('Remise de 10 %','−'+format(orderAmounts(o.method,o).saving));
+  row('Total',values.total);
+  box.append(makeText('p',o.payment==='paid'?'Paiement reçu · '+checkoutMethods[o.method]:o.method==='transfer'?'Virement en attente · Référence '+o.ref:o.method==='cash'?'Paiement en espèces au retrait':'Paiement en attente'));
+}
 function drawMail(){
  const m=currentMail(),i=$('mailKind').selectedIndex;
  const summary=i<2;
  const o=mailSamples[summary?Number($('mailPayment').value):m.sample];
- const values={prenom:o.firstName,nom:o.lastName,commande:o.ref,total:format(orderAmounts(o.method,o).total),paiement:checkoutMethods[o.method]};
- const fill=s=>s.replace(/\{([a-z]+)\}/g,(token,k)=>Object.hasOwn(values,k)?values[k]:token);
+ const fill=mailFormatter(o);
  const {subject,body}=m.draft;
  const changed=subject!==m.saved.subject||body!==m.saved.body;
  const invalid=/[{}]/.test(fill(subject)+fill(body));
@@ -39,16 +56,7 @@ function drawMail(){
  $('mailLink').textContent=i===3?'Reprendre le paiement':'Suivre ma commande';
  const box=$('mailSummary');box.hidden=!summary;box.replaceChildren();
  if(summary){
-  const row=(key,value)=>{const el=document.createElement('div');el.append(makeText('span',key),makeText('b',value));box.append(el)};
-  row('Commande',o.ref);
-  for(const x of o.lines){
-   const description=[x.name,x.configuration==='Configuration standard'?'':x.configuration,x.accessory?'Câble vidéo':''].filter(Boolean).join(' · ');
-   row(x.quantity+' × '+description,format(lineTotal(x)));
-  }
-  row(o.pickup?'Retrait':'Livraison',o.pickup?'Gratuit':format(o.fee));
-  if(orderAmounts(o.method,o).saving)row('Remise de 10 %','−'+format(orderAmounts(o.method,o).saving));
-  row('Total',values.total);
-  box.append(makeText('p',o.method==='transfer'?'Virement en attente · Référence '+o.ref:o.method==='cash'?'Paiement en espèces au retrait':o.method==='bitcoin'?'Paiement reçu en bitcoin':'Paiement reçu par carte bancaire'));
+  fillMailSummary(box,o);
  }
 }
 function loadMail(){

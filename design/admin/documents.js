@@ -19,7 +19,7 @@ $('addressDoc').onclick=()=>{
  $('addressRef').textContent='Commande '+order.ref;
  $('docDialog').showModal();$('docDialog').scrollTop=0;
 };
-function openDocument(invoice){
+function renderPaper(invoice){
  const o=order;
  if($('orderDocs').hidden)return;
  selectPaper(false);
@@ -59,6 +59,10 @@ function openDocument(invoice){
   if(!o.pickup)sum('Livraison',format(o.fee));
   sum('Total',format(total));
  }
+}
+function openDocument(invoice){
+ if($('orderDocs').hidden)return;
+ renderPaper(invoice);
  $('docDialog').showModal();$('docDialog').scrollTop=0;
 }
 $('invoiceDoc').onclick=()=>openDocument(true);

@@ -146,6 +146,7 @@ function nextOperation(o){
 }
 function drawOperations(){
  refreshDocuments();
+ drawCorrespondence();
  drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
@@ -167,12 +168,15 @@ $('processOrder').onclick=()=>{
  if(pending==='refund')order.payment='refunded';
  else if(pending==='paid')order.payment='paid';
  else order.dates[++order.stage]=todayCH();
+ if(pending==='send')automaticMail(order,order.pickup?4:5);
  (order.assigned||[]).forEach(({group,unit},i)=>{
   if(states[i]!==unitState(unit))noteMovement(group,unit,'Sortie',order.pickup?'Retrait':'Expédition');
  });
  pending=null;renderOrder();drawOperations();$('trackTitle').focus();
 };
 function route(){
+ document.querySelector(".contact-attachment[open]")?.close();
+ if($('contactDialog').open)$('contactDialog').close();
  if($('docDialog').open)$('docDialog').close();
  stopScanner();
  pending=null;

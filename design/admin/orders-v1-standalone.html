@@ -533,7 +533,7 @@ a.order-row:hover,a.order-row:focus-visible{background:#f3faf2;outline-offset:-3
 #clearOrders,#abortOp{color:var(--green);font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 #clearOrders:hover,#abortOp:hover{text-decoration:underline}
 #operations .op-buttons{justify-content:flex-start;margin-top:18px}
-#operationHint:empty,.admin-view #orderNote,.admin-view #resolvePayment,.admin-view .track-links,.admin-view #trackMessage,.admin-view #orderDetails button{display:none}
+#operationHint:empty,.admin-view #orderNote,.admin-view #resolvePayment,.admin-view .track-links,.admin-view #trackMessage,.admin-view #orderDetails button:not(#contactClient){display:none}
 #operationHint{color:var(--ink);font-size:15px}
 #cases p{margin-top:6px}
 #caseList article+article{margin-top:16px}
@@ -1179,6 +1179,45 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
  .mail-insert,#mailScenario{width:100%}
 }
 @media(max-width:410px){#emails #mailTitle{font-size:clamp(26px,8.2vw,33px)}}
+#tracking #orderDetails #contactClient{display:inline-flex;align-items:center;gap:7px}
+#tracking #orderDetails #contactClient:before{content:"";display:block;width:17px;height:17px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='2' y='5' width='20' height='14' rx='3'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E") center/contain no-repeat}
+#orderDetails .co-heading{flex-wrap:wrap;column-gap:12px;row-gap:0}
+#mailHistory,#composeRecipient{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+#mailHistory button{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:10px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line);color:var(--ink)}
+#mailHistory button:last-child{padding-bottom:0}
+#mailHistory button:hover b,#composeClose,#composeCancel,#sentFiles button,.contact-attachment button{color:var(--green)}
+#mailHistory small{display:block;margin-top:5px;font-size:13px;color:var(--muted)}
+.contact-status{background:#f1f5ed;color:var(--muted);font-size:12px;padding:6px 10px;border-radius:20px;font-weight:700}
+#contactDialog,.contact-attachment{margin:auto;border:0;padding:0;background:white;color:var(--ink);border-radius:20px;width:min(620px,95vw);max-height:92dvh;overscroll-behavior:contain}
+#contactDialog::backdrop,.contact-attachment::backdrop{background:#102f2466}
+#composeForm{padding:20px 26px 0}
+#composeClose{font-size:26px;width:44px;min-height:44px}
+#composeRecipient{margin:0 0 22px}
+#composeForm label,#composeFiles legend{font-size:14px;font-weight:700}
+#composeForm input:not([type=checkbox]),#composeForm textarea{display:block;width:100%;border:1px solid #abb6ae;border-radius:12px;color:var(--ink);background:white;font:400 16px/1.5 var(--body);padding:10px 14px;resize:vertical;margin:7px 0 16px}
+#composeForm .rt-select{margin:7px 0 16px}
+#composeForm textarea:read-only{border:0;padding:0;field-sizing:content;min-height:80px}
+#composeFiles{border:none;padding:0;margin:0;min-width:0}
+#composeFiles label{display:inline-flex;margin:0 18px 0 0;font-weight:500}
+#composeDetails{white-space:pre-wrap;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#composeDetails:not(:empty){padding:14px 0;border-top:1px solid var(--line)}
+#composeForm .mail-buttons{background:white;position:sticky;bottom:0;border-top:1px solid var(--line);margin-top:12px;padding:14px 0}
+#composeCancel,#sentFiles button,.contact-attachment button{font-size:14px;font-weight:700;min-height:44px}
+#sentFiles button{display:block}
+.contact-attachment button{margin:12px 20px 0}
+@media(max-width:560px){
+ #composeForm{padding:14px 15px 0}
+ #composeHeading{font-size:20px}
+ #composeForm .mail-bar{gap:2px}
+ #composeForm .mail-buttons{gap:12px}
+ #composeSend{padding:0 12px}
+ #composeForm textarea{height:170px}
+}
+#composeFiles label.co-check{align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#composeFiles legend{padding:0}
+#composeForm #composeSubject{resize:none;min-height:46px;field-sizing:content}
+#composeForm #composeSubject:read-only{padding:0;min-height:24px;border:none;font-weight:700}
+#composeForm textarea{scroll-margin-bottom:90px}
 </style>
 </head>
 <body>
@@ -1609,10 +1648,29 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <button id="resolvePayment" class="basket-save">Réessayer ou changer de paiement</button>
 </section>
 <section class="co-panel" id="cases" hidden><div class="co-heading"><h2>Service après-vente</h2><button id="newCase">+ Nouvelle demande</button></div><div id="caseList"></div></section><div class="co-panel" id="orderDetails">
-<section><div class="co-heading"><h2>Coordonnées</h2><button id="editContact">Modifier</button></div><p id="orderContact"></p></section>
+<section><div class="co-heading"><h2>Coordonnées</h2><button id="contactClient">Contacter le client</button><button id="editContact">Modifier</button></div><p id="orderContact"></p></section>
 <section><div class="co-heading"><h2 id="orderDelivery"></h2><button id="editDelivery">Modifier</button></div><p id="orderAddress"></p><p id="orderBilling" hidden></p></section>
 
 </div>
+<section class="co-panel" id="correspondence">
+<h2>E-mails au client</h2>
+<div id="mailHistory"></div>
+</section>
+<dialog id="contactDialog" aria-labelledby="composeHeading">
+<form id="composeForm" autocomplete="off">
+<div class="mail-bar"><h2 id="composeHeading">Contacter le client</h2><button type="button" id="composeClose" aria-label="Fermer">×</button></div>
+<p id="composeRecipient"></p>
+<div id="composeModel"><label for="composeKind">Modèle</label><select id="composeKind"></select></div>
+<label for="composeSubject">Objet</label><textarea id="composeSubject" rows="1" required></textarea>
+<label for="composeBody">Message</label><textarea id="composeBody" rows="7" required></textarea>
+<div id="composeDetails"></div>
+<fieldset id="composeFiles"><legend>Pièces jointes</legend>
+<label class="co-check"><input type="checkbox" id="attachInvoice">Facture</label>
+<label class="co-check"><input type="checkbox" id="attachDelivery">Bon de livraison</label>
+</fieldset>
+<div id="sentFiles"></div>
+<div class="mail-buttons"><button type="button" id="composeCancel">Annuler</button><button id="composeSend" class="basket-save">Simuler l’envoi</button></div>
+</form></dialog>
 <form id="trackForm" method="dialog" class="co-panel" autocomplete="off" hidden>
 <h2 id="actionTitle" tabindex="-1"></h2>
 <div id="actionFields"></div>
@@ -2740,6 +2798,7 @@ function nextOperation(o){
 }
 function drawOperations(){
  refreshDocuments();
+ drawCorrespondence();
  drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
@@ -2761,12 +2820,15 @@ $('processOrder').onclick=()=>{
  if(pending==='refund')order.payment='refunded';
  else if(pending==='paid')order.payment='paid';
  else order.dates[++order.stage]=todayCH();
+ if(pending==='send')automaticMail(order,order.pickup?4:5);
  (order.assigned||[]).forEach(({group,unit},i)=>{
   if(states[i]!==unitState(unit))noteMovement(group,unit,'Sortie',order.pickup?'Retrait':'Expédition');
  });
  pending=null;renderOrder();drawOperations();$('trackTitle').focus();
 };
 function route(){
+ document.querySelector(".contact-attachment[open]")?.close();
+ if($('contactDialog').open)$('contactDialog').close();
  if($('docDialog').open)$('docDialog').close();
  stopScanner();
  pending=null;
@@ -4563,7 +4625,7 @@ $('addressDoc').onclick=()=>{
  $('addressRef').textContent='Commande '+order.ref;
  $('docDialog').showModal();$('docDialog').scrollTop=0;
 };
-function openDocument(invoice){
+function renderPaper(invoice){
  const o=order;
  if($('orderDocs').hidden)return;
  selectPaper(false);
@@ -4603,6 +4665,10 @@ function openDocument(invoice){
   if(!o.pickup)sum('Livraison',format(o.fee));
   sum('Total',format(total));
  }
+}
+function openDocument(invoice){
+ if($('orderDocs').hidden)return;
+ renderPaper(invoice);
  $('docDialog').showModal();$('docDialog').scrollTop=0;
 }
 $('invoiceDoc').onclick=()=>openDocument(true);
@@ -4638,12 +4704,29 @@ const mailFields={prenom:'Prénom',nom:'Nom',commande:'N° de commande',total:'T
 for(const [key,title] of Object.entries(mailFields))$('mailToken').add(new Option(title,key));
 const currentMail=()=>mailModels[$('mailKind').selectedIndex];
 let mailTarget=$('mailBody');
+function mailFormatter(o){
+ const values={prenom:o.firstName,nom:o.lastName,commande:o.ref,total:format(orderAmounts(o.method,o).total),paiement:checkoutMethods[o.method]};
+ return s=>s.replace(/\{([a-z]+)\}/g,(token,k)=>Object.hasOwn(values,k)?values[k]:token);
+}
+function fillMailSummary(box,o){
+  const values={total:format(orderAmounts(o.method,o).total)};
+  const row=(key,value)=>{const el=document.createElement('div');el.append(makeText('span',key),makeText('b',value));box.append(el)};
+  row('Commande',o.ref);
+  for(const x of o.lines){
+   const description=[x.name,x.configuration==='Configuration standard'?'':x.configuration,x.accessory?'Câble vidéo':''].filter(Boolean).join(' · ');
+   row(x.quantity+' × '+description,format(lineTotal(x)));
+  }
+  if(o.promo)row('Code '+o.promo.code,'−'+format(o.promo.cents/100));
+  row(o.pickup?'Retrait':'Livraison',o.pickup?'Gratuit':format(o.fee));
+  if(orderAmounts(o.method,o).saving)row('Remise de 10 %','−'+format(orderAmounts(o.method,o).saving));
+  row('Total',values.total);
+  box.append(makeText('p',o.payment==='paid'?'Paiement reçu · '+checkoutMethods[o.method]:o.method==='transfer'?'Virement en attente · Référence '+o.ref:o.method==='cash'?'Paiement en espèces au retrait':'Paiement en attente'));
+}
 function drawMail(){
  const m=currentMail(),i=$('mailKind').selectedIndex;
  const summary=i<2;
  const o=mailSamples[summary?Number($('mailPayment').value):m.sample];
- const values={prenom:o.firstName,nom:o.lastName,commande:o.ref,total:format(orderAmounts(o.method,o).total),paiement:checkoutMethods[o.method]};
- const fill=s=>s.replace(/\{([a-z]+)\}/g,(token,k)=>Object.hasOwn(values,k)?values[k]:token);
+ const fill=mailFormatter(o);
  const {subject,body}=m.draft;
  const changed=subject!==m.saved.subject||body!==m.saved.body;
  const invalid=/[{}]/.test(fill(subject)+fill(body));
@@ -4660,16 +4743,7 @@ function drawMail(){
  $('mailLink').textContent=i===3?'Reprendre le paiement':'Suivre ma commande';
  const box=$('mailSummary');box.hidden=!summary;box.replaceChildren();
  if(summary){
-  const row=(key,value)=>{const el=document.createElement('div');el.append(makeText('span',key),makeText('b',value));box.append(el)};
-  row('Commande',o.ref);
-  for(const x of o.lines){
-   const description=[x.name,x.configuration==='Configuration standard'?'':x.configuration,x.accessory?'Câble vidéo':''].filter(Boolean).join(' · ');
-   row(x.quantity+' × '+description,format(lineTotal(x)));
-  }
-  row(o.pickup?'Retrait':'Livraison',o.pickup?'Gratuit':format(o.fee));
-  if(orderAmounts(o.method,o).saving)row('Remise de 10 %','−'+format(orderAmounts(o.method,o).saving));
-  row('Total',values.total);
-  box.append(makeText('p',o.method==='transfer'?'Virement en attente · Référence '+o.ref:o.method==='cash'?'Paiement en espèces au retrait':o.method==='bitcoin'?'Paiement reçu en bitcoin':'Paiement reçu par carte bancaire'));
+  fillMailSummary(box,o);
  }
 }
 function loadMail(){
@@ -4708,6 +4782,133 @@ $('mailForm').onsubmit=e=>{
  e.preventDefault();
  if($('mailSave').disabled)return;
  const m=currentMail();m.saved={...m.draft};drawMail();$('mailStatus').textContent='Modèle enregistré.';
+};
+
+// Only simulated customer correspondence. Keep each entry independent of later edits.
+const correspondence=new WeakMap();
+function messagesFor(o){
+ if(!correspondence.has(o))correspondence.set(o,[]);
+ return correspondence.get(o);
+}
+function customerText(o,index){
+ if(index==='')return {subject:'',body:''};
+ const fill=mailFormatter(o),m=mailModels[index].saved;
+ const lines=[];
+ if(Number(index)===0){
+  const box=document.createElement('div');
+  fillMailSummary(box,o);
+  for(const row of box.children)lines.push([...row.children].length?[...row.children].map(el=>el.textContent).join(' · '):row.textContent);
+ }
+ return {subject:fill(m.subject),body:fill(m.body),details:lines.join('\n')};
+}
+const mailTime=()=>new Intl.DateTimeFormat('fr-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'}).format(new Date());
+function automaticMail(o,index,date=mailTime()){
+ if(!o.contactEmail)return;
+ messagesFor(o).unshift({...customerText(o,index),recipient:o.contactEmail,date,automatic:true,files:[]});
+}
+for(const o of records){
+ const when=step=>o.dates[step].split('-').reverse().join('.')+(step?'':' · '+o.time);
+ automaticMail(o,o.payment==='failed'?3:0,when(0));
+ if(o.stage>=2)automaticMail(o,o.pickup?4:5,when(2));
+}
+function drawCorrespondence(){
+ const list=$('mailHistory');list.replaceChildren();
+ $('contactClient').hidden=!order.contactEmail;
+ $('composeFiles').hidden=$('orderDocs').hidden;
+ if($('composeFiles').hidden)$('attachInvoice').checked=$('attachDelivery').checked=false;
+ const messages=messagesFor(order);
+ if(!messages.length)list.textContent=order.contactEmail?'Aucun e-mail pour cette commande.':'Aucune adresse e-mail renseignée.';
+ for(const entry of messages){
+  const row=document.createElement('button');
+  const info=document.createElement('span');
+  info.append(makeText('b',entry.subject),makeText('small',(entry.automatic?'Automatique':'Manuel')+' · '+entry.date+(entry.files.length?' · '+entry.files.length+' PJ':'')));
+  row.append(info,makeText('span','Envoi simulé','contact-status'));
+  row.onclick=()=>showContact(entry);
+  list.append(row);
+ }
+}
+let composingFor=null;
+const composeDrafts=new Map();
+function readMessage(){
+ return {subject:$('composeSubject').value,body:$('composeBody').value,details:$('composeDetails').textContent};
+}
+$('composeSubject').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+$('composeSubject').oninput=e=>{e.target.value=e.target.value.replace(/[\r\n]+/g,' ')};
+function writeMessage(message){
+ $('composeSubject').value=message.subject;
+ $('composeBody').value=message.body;
+ $('composeDetails').textContent=message.details||'';
+ $('composeSend').disabled=!message.subject.trim()||!message.body.trim();
+}
+function showContact(entry){
+ const reading=!!entry;
+ composingFor=reading?null:order;
+ $('composeHeading').textContent=reading?'E-mail de la commande':'Contacter le client';
+ $('composeRecipient').textContent=order.ref+' · '+(entry?.recipient||order.contactEmail);
+ $('composeModel').hidden=reading;
+ $('composeSubject').readOnly=$('composeBody').readOnly=reading;
+ $('composeFiles').hidden=reading||$('orderDocs').hidden;
+ $('composeSend').hidden=reading;
+ $('composeCancel').textContent=reading?'Fermer':'Annuler';
+ $('attachInvoice').checked=$('attachDelivery').checked=false;
+ const files=$('sentFiles');files.replaceChildren();
+ if(reading){
+  writeMessage(entry);
+  for(const file of entry.files){
+   const button=makeText('button',file.name);button.type='button';
+   button.onclick=()=>{
+    const view=document.createElement('dialog');view.className='contact-attachment';
+    const close=makeText('button','Fermer');close.type='button';close.onclick=()=>view.close();
+    view.append(close,file.paper.cloneNode(true));document.body.append(view);
+    view.onclose=()=>view.remove();view.showModal();
+   };
+   files.append(button);
+  }
+ }else{
+  const select=$('composeKind');
+  select.replaceChildren(new Option('Message vide',''));
+  const indices=[2,6];
+  if(!order.cancelled&&!order.expired){
+   if(order.payment==='failed')indices.push(3);
+   else indices.push(0);
+   if(order.stage===2)indices.push(order.pickup?4:5);
+  }
+  for(const i of indices)select.add(new Option($('mailKind').options[i].text,String(i)));
+  select.value='2';
+  composeDrafts.clear();
+  let active=select.value;
+  select.onchange=()=>{
+   composeDrafts.set(active,readMessage());
+   active=select.value;
+   writeMessage(composeDrafts.get(active)||customerText(order,active));
+  };
+  writeMessage(customerText(order,active));
+ }
+ $('contactDialog').showModal();$('contactDialog').scrollTop=0;
+}
+$('contactClient').onclick=()=>showContact();
+$('composeCancel').onclick=$('composeClose').onclick=()=>$('contactDialog').close();
+$('contactDialog').onclose=()=>{composingFor=null;composeDrafts.clear()};
+$('composeForm').oninput=()=>{
+ const message=readMessage();
+ $('composeSend').disabled=!message.subject.trim()||!message.body.trim();
+};
+$('composeForm').onsubmit=e=>{
+ e.preventDefault();
+ if(!composingFor||composingFor!==order||!$('contactDialog').open||$('composeSend').disabled)return;
+ const files=[];
+ if(!$('orderDocs').hidden){
+  for(const invoice of [true,false]){
+   if(!$(invoice?'attachInvoice':'attachDelivery').checked)continue;
+   renderPaper(invoice);
+   const paper=$('paper').cloneNode(true);paper.removeAttribute('id');
+   for(const el of paper.querySelectorAll('[id]')){el.classList.add(el.id);el.removeAttribute('id')}
+   files.push({name:(invoice?'Facture':'Bon de livraison')+' · '+order.ref,paper});
+  }
+ }
+ messagesFor(order).unshift({...readMessage(),recipient:order.contactEmail,date:mailTime(),files,automatic:false});
+ composingFor=null;$('contactDialog').close();drawCorrespondence();
+ $('mailHistory').firstElementChild.focus();
 };
 
 route();

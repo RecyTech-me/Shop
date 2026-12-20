@@ -36,7 +36,7 @@ a.order-row:hover,a.order-row:focus-visible{background:#f3faf2;outline-offset:-3
 #clearOrders,#abortOp{color:var(--green);font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 #clearOrders:hover,#abortOp:hover{text-decoration:underline}
 #operations .op-buttons{justify-content:flex-start;margin-top:18px}
-#operationHint:empty,.admin-view #orderNote,.admin-view #resolvePayment,.admin-view .track-links,.admin-view #trackMessage,.admin-view #orderDetails button{display:none}
+#operationHint:empty,.admin-view #orderNote,.admin-view #resolvePayment,.admin-view .track-links,.admin-view #trackMessage,.admin-view #orderDetails button:not(#contactClient){display:none}
 #operationHint{color:var(--ink);font-size:15px}
 #cases p{margin-top:6px}
 #caseList article+article{margin-top:16px}

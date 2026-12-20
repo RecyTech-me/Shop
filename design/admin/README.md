@@ -92,3 +92,11 @@ Ouvrir `emails-v1-standalone.html` ou choisir E-mails. Sélectionner un modèle,
 Les deux confirmations proposent des exemples de paiement. Les aperçus utilisent des commandes fictives. Les modèles restent en mémoire jusqu’au rechargement. La maquette ne déclenche aucun envoi et ne contient ni coordonnées bancaires ni lien de suivi actif. La réponse SAV reste manuelle.
 
 Lancer `node test-emails.cjs` après génération.
+
+## Correspondance client
+
+Dans Commandes, ouvrir RT-1009 et choisir « Contacter le client » à côté des coordonnées. Le sélecteur propose un message vide et des modèles adaptés au statut de la commande. Les modifications restent propres au message. Les brouillons par modèle sont conservés jusqu’à la fermeture de la fenêtre.
+
+« Simuler l’envoi » ajoute un message à l’historique client de la commande. Les pièces jointes sont des copies visuelles des documents au moment de la simulation. Les notifications de l’équipe restent hors de cet historique. Les exemples incluent des messages automatiques et la confirmation d’une expédition ou de la disponibilité au retrait en ajoute un. Le SAV reste manuel. Aucun e-mail ne part et rien ne persiste après rechargement.
+
+Lancer `node test-contact.cjs` après génération.
