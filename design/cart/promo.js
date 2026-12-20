@@ -26,10 +26,10 @@ function offer(code,lines,lookup=itemProduct){
  const cents=c.kind==='fixed'?Math.min(eligible,c.amount):Math.round(eligible*c.amount/10000);
  return cents?{code:c.code,cents}:{error:'Montant éligible insuffisant.'};
 }
-function discountTotals(lines,method,promo,fee=0){
+function discountTotals(lines,method,promo,fee=0,rate=10){
  const subtotal=lines.reduce((sum,x)=>sum+Math.round(lineTotal(x)*100),0);
  const net=subtotal-(promo?.cents||0);
- const saving=['cash','bitcoin'].includes(method)?Math.round(net/10):0;
+ const saving=['cash','bitcoin'].includes(method)?Math.round(net*Math.round(rate*100)/10000):0;
  return {subtotal:subtotal/100,saving:saving/100,total:(net-saving+Math.round(fee*100))/100};
 }
 function usePromo(promo){

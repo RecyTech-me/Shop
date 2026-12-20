@@ -31,14 +31,16 @@ function fillMailSummary(box,o){
   }
   if(o.promo)row('Code '+o.promo.code,'−'+format(o.promo.cents/100));
   row(o.pickup?'Retrait':'Livraison',o.pickup?'Gratuit':format(o.fee));
-  if(orderAmounts(o.method,o).saving)row('Remise de 10 %','−'+format(orderAmounts(o.method,o).saving));
+  if(orderAmounts(o.method,o).saving)row(savingLabel(o),'−'+format(orderAmounts(o.method,o).saving));
   row('Total',values.total);
   box.append(makeText('p',o.payment==='paid'?'Paiement reçu · '+checkoutMethods[o.method]:o.method==='transfer'?'Virement en attente · Référence '+o.ref:o.method==='cash'?'Paiement en espèces au retrait':'Paiement en attente'));
 }
 function drawMail(){
  const m=currentMail(),i=$('mailKind').selectedIndex;
  const summary=i<2;
- const o=mailSamples[summary?Number($('mailPayment').value):m.sample];
+ const sample=mailSamples[summary?Number($('mailPayment').value):m.sample];
+ const o={...sample,rate:paymentRate(sample.method)};
+ $('mailEnvelope').textContent=shopPreferences.fromName+' <'+shopPreferences.fromEmail+'> → '+(i===1?shopPreferences.notifyEmail:o.contactEmail);
  const fill=mailFormatter(o);
  const {subject,body}=m.draft;
  const changed=subject!==m.saved.subject||body!==m.saved.body;
@@ -66,6 +68,7 @@ function loadMail(){
  drawMail();
 }
 function openEmails(){
+ $('emails').querySelector('.doc-brand').lastChild.textContent=shopPreferences.name;
  $('emails').querySelector('img').src=brand.querySelector('img').src;
  loadMail();transitionTo($('emails'));$('mailTitle').focus({preventScroll:true});window.scrollTo(0,0);
 }

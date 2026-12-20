@@ -19,7 +19,7 @@ function captureOrder(){
  for(const key of contactKeys.concat(addressKeys))if(!$(key).matches(':disabled'))order[key]=$(key).value.trim();
 }
 function orderAmounts(method,record=order){
- return discountTotals(record.lines,method,record.promo,record.fee);
+ return discountTotals(record.lines,method,record.promo,record.fee,record.rate);
 }
 function showOrder(){
  currentProduct=null;editing=-1;
@@ -83,6 +83,7 @@ function renderOrder(message=''){
  showPromo('track',order.promo);
  $('trackSubtotal').textContent=format(subtotal);
  $('trackDiscount').hidden=!saving;
+ $('trackDiscount').firstElementChild.textContent='Remise de '+(order.rate??10).toLocaleString('fr-CH')+' %';
  $('trackSaving').textContent='−'+format(saving);
  $('trackMode').textContent=pickup?'Retrait':'Livraison';
  $('trackFee').textContent=pickup?'Gratuit':format(order.fee);

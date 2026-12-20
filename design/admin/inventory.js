@@ -172,8 +172,8 @@ function showDeadline(el){
  el.textContent='Libération dans '+(mins>=1440?Math.floor(mins/1440)+' j ':'')+Math.floor(mins%1440/60)+' h '+mins%60+' min';
 }
 for(const o of records){
- if(o.payment==='failed')o.expires=Date.now()+3600000;
- if(o.payment==='due'&&o.method==='transfer')o.expires=Date.now()+7*86400000;
+ if(o.payment==='failed')o.expires=reservationExpiry(o.method);
+ if(o.payment==='due'&&o.method==='transfer')o.expires=reservationExpiry(o.method);
 }
 function expireReservations(){
  let changed=false;

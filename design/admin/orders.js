@@ -183,6 +183,8 @@ function route(){
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
  if($('promoDialog').open)$('promoDialog').close();
+ const settingsView=path==='parametres'||path.startsWith('parametres/');
+ $('settings').hidden=!settingsView;
  const dashboard=path==='accueil';
  $('dashboard').hidden=!dashboard;
  const emails=path==='emails';
@@ -196,15 +198,16 @@ function route(){
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
  for(const link of $('adminNav').children){
-  if(link.hash===(dashboard?'#accueil':emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  if(link.hash===(settingsView?'#parametres':dashboard?'#accueil':emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=dashboard||emails||promos||creating||productView||stockView||!!selected;
+ $('orders').hidden=settingsView||dashboard||emails||promos||creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
  for(const id of ['cartPage','productPage','checkout','listing'])$(id).hidden=true;
+ if(settingsView){openPrefs(path.split('/')[1]);return}
  if(dashboard){expireReservations();drawDashboard();transitionTo($('dashboard'));$('dashboardTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(emails){openEmails();return}
  if(promos){showCampaigns();transitionTo($('promotions'));$('promoTitle').focus({preventScroll:true});window.scrollTo(0,0);return}

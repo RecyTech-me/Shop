@@ -108,3 +108,13 @@ Ouvrir `dashboard-v1-standalone.html` ou choisir Accueil. Les chiffres portent s
 Les raccourcis « À traiter » ouvrent les filtres des commandes. Une demande SAV avec remboursement prévu peut figurer dans les deux filtres. Les cinq commandes les plus récentes ouvrent directement leur fiche.
 
 Lancer `node test-dashboard.cjs` après génération.
+
+## Paramètres
+
+Ouvrir `settings-v1-standalone.html` ou choisir la roue dentée de l’administration. Chaque rubrique conserve son brouillon pendant la navigation. Enregistrer applique la rubrique dans l’onglet et Annuler restaure sa dernière version enregistrée.
+
+Les adresses alimentent les documents et les étiquettes. Les ventes manuelles utilisent les tarifs, le poids des emballages, les moyens de paiement actifs, les remises et le délai des virements. Les nouvelles ventes conservent leurs coordonnées de facturation, taux et frais. Les réservations existantes conservent leur échéance. La maquette admin ne simule pas de nouvelle transaction en ligne. Les fichiers autonomes clients restent indépendants.
+
+Les paramètres de messagerie alimentent les aperçus. SMTP, les comptes et les droits sont simulés. Aucun envoi, contrôle d’accès réel ou stockage durable. Utiliser exclusivement des données fictives. Les réglages sont réinitialisés au rechargement.
+
+Lancer `node test-settings.cjs` après génération.

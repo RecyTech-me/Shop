@@ -1,3 +1,7 @@
+function issuerDetails(){
+ const {name,support,billing,holder,bank,iban,bic}=shopPreferences;
+ return {name,support,billing,holder,bank,iban,bic};
+}
 function refreshDocuments(){
  const blocked=order.cancelled||order.expired||order.payment==='failed';
  $('orderDocs').hidden=!!blocked;
@@ -12,6 +16,8 @@ function selectPaper(label){
 $('addressDoc').onclick=()=>{
  if($('orderDocs').hidden||$('addressDoc').hidden)return;
  selectPaper(true);
+ const s=shopPreferences;
+ $('addressPaper').querySelector('.address-from').lastChild.textContent=[s.name,s.sameAddress?s.billing:s.sender].filter(Boolean).join(' · ');
  $('addressPaper').querySelector('img').src=brand.querySelector('img').src;
  $('addressName').textContent=[order.firstName,order.lastName].filter(Boolean).join(' ');
  $('addressStreet').textContent=order.street;
@@ -23,6 +29,12 @@ function renderPaper(invoice){
  const o=order;
  if($('orderDocs').hidden)return;
  selectPaper(false);
+ const issuer=o.issuer||issuerDetails();
+ const logo=$('paper').querySelector('.doc-brand');
+ logo.lastChild.textContent=issuer.name;
+ logo.parentElement.lastChild.textContent=[issuer.billing,issuer.support].filter(Boolean).join('\n');
+ $('bankDetails').hidden=!invoice||o.method!=='transfer'||o.payment!=='due'||!issuer.iban;
+ $('bankDetails').textContent=$('bankDetails').hidden?'':[issuer.holder,issuer.bank,'IBAN '+issuer.iban,issuer.bic&&'BIC '+issuer.bic,'Référence '+o.ref].filter(Boolean).join('\n');
  $('paper').querySelector('img').src=brand.querySelector('img').src;
  $('docHeading').textContent=invoice?'Facture':'Bon de livraison';
  $('docRef').textContent='Commande '+o.ref;
@@ -55,7 +67,7 @@ function renderPaper(invoice){
   const {subtotal,saving,total}=orderAmounts(o.method,o);
   sum('Sous-total',format(subtotal));
   if(o.promo)sum('Code '+o.promo.code,'−'+format(o.promo.cents/100));
-  if(saving)sum('Remise de 10 %','−'+format(saving));
+  if(saving)sum(savingLabel(o),'−'+format(saving));
   if(!o.pickup)sum('Livraison',format(o.fee));
   sum('Total',format(total));
  }

@@ -6,9 +6,9 @@ function patch(key,value){
  html=html.replace(key,()=>value)
 }
 patch('RecyTech — Suivi V2','RecyTech — Commandes · Administration')
-patch('</style>',read('orders.css')+read('stock.css')+read('products.css')+read('inventory.css')+read('sale.css')+read('support.css')+read('promotions.css')+read('documents.css')+read('emails.css')+read('contact.css')+read('dashboard.css')+'</style>')
-patch('<div class="header-right">','<nav id="adminNav" aria-label="Administration"><a href="#accueil">Accueil</a><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a><a href="#promos">Promos</a><a href="#emails">E-mails</a></nav><div class="header-right" hidden>')
-patch('<main class="shell" id="listing">',read('dashboard.html.part')+read('emails.html.part')+read('promotions.html.part')+read('sale.html.part').replace('<!-- promo -->',read('../cart/promo.html.part').replaceAll('PREFIX','sale'))+read('orders.html.part')+read('stock.html.part')+read('products.html.part')+'<main class="shell" id="listing" hidden>')
+patch('</style>',read('orders.css')+read('stock.css')+read('products.css')+read('inventory.css')+read('sale.css')+read('support.css')+read('promotions.css')+read('documents.css')+read('emails.css')+read('contact.css')+read('dashboard.css')+read('settings.css')+'</style>')
+patch('<div class="header-right">','<nav id="adminNav" aria-label="Administration"><a href="#accueil">Accueil</a><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a><a href="#promos">Promos</a><a href="#emails">E-mails</a><a href="#parametres" id="settingsLink" aria-label="Paramètres" title="Paramètres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2h5l.7 3 2 .9 2.7-1.2 2.5 4.2-2.3 2v2.2l2.3 2-2.5 4.2-2.7-1.2-2 .9-.7 3h-5l-.7-3-2-.9-2.7 1.2-2.5-4.2 2.3-2v-2.2l-2.3-2 2.5-4.2 2.7 1.2 2-.9z"/><circle cx="12" cy="12" r="3.6"/></svg></a></nav><div class="header-right" hidden>')
+patch('<main class="shell" id="listing">',read('settings.html.part')+read('dashboard.html.part')+read('emails.html.part')+read('promotions.html.part')+read('sale.html.part').replace('<!-- promo -->',read('../cart/promo.html.part').replaceAll('PREFIX','sale'))+read('orders.html.part')+read('stock.html.part')+read('products.html.part')+'<main class="shell" id="listing" hidden>')
 patch('<footer class="site-footer">','<footer class="site-footer" hidden>')
 patch('<p id="orderNote"></p>',`<p id="orderNote"></p>
 <div id="assigned" hidden></div><div id="operations" hidden>
@@ -24,7 +24,7 @@ patch('<form id="trackForm"',read('contact.html.part')+'<form id="trackForm"')
 const shopRoute=html.match(/function route\(\)\{[\s\S]*?\n\}/)
 if(!shopRoute)throw Error('Missing shop route')
 patch(shopRoute[0],"")
-patch('updateCart();route();',read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\n'+read('photos.js')+'\n'+read('inventory.js')+'\n'+read('sale.js')+'\n'+read('support.js')+'\n'+read('promotions.js')+'\n'+read('documents.js')+'\n'+read('emails.js')+'\n'+read('contact.js')+'\n'+read('dashboard.js')+'\nroute();')
+patch('updateCart();route();',read('preferences.js')+'\n'+read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\n'+read('photos.js')+'\n'+read('inventory.js')+'\n'+read('sale.js')+'\n'+read('support.js')+'\n'+read('promotions.js')+'\n'+read('documents.js')+'\n'+read('emails.js')+'\n'+read('contact.js')+'\n'+read('dashboard.js')+'\n'+read('settings.js')+'\nroute();')
 new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1])
 fs.writeFileSync(__dirname+'/orders-v1-standalone.html',html)
 fs.writeFileSync(__dirname+'/stock-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — Stock · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='stock'"))
@@ -32,3 +32,4 @@ fs.writeFileSync(__dirname+'/products-v1-standalone.html',html.replace('RecyTech
 fs.writeFileSync(__dirname+'/promotions-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — Promos · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='promos'"))
 fs.writeFileSync(__dirname+'/emails-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — E-mails · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='emails'"))
 fs.writeFileSync(__dirname+'/dashboard-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — Tableau de bord · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='accueil'"))
+fs.writeFileSync(__dirname+'/settings-v1-standalone.html',html.replace('RecyTech — Commandes · Administration','RecyTech — Paramètres · Administration').replace("const initialAdminPage='commandes'","const initialAdminPage='parametres'"))
