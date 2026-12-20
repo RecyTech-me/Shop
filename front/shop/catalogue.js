@@ -71,9 +71,7 @@ function render() {
           escapeHTML(p[6]) +
           '"><div class="photo">' +
           photo(p) +
-          '</div><div class="details"><div class="type">' +
-          escapeHTML(p[1]) +
-          '</div><h2 class="title">' +
+          '</div><div class="details"><h2 class="title">' +
           escapeHTML(p[0]) +
           '</h2><div class="bottom"><div><div class="priceblock">' +
           (p[5] ? '<span class="from">Dès</span>' : '') +
@@ -307,9 +305,7 @@ function showProduct(p) {
       contents.append(link)
     }
   }
-  $('detailType').textContent = p[1]
   $('detailTitle').textContent = p[0]
-  $('detailDescription').textContent = model.description
   renderGallery(p)
   $('configuration').hidden = variants.length === 1
   $('variantOptions').innerHTML = variants
