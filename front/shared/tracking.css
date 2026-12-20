@@ -1,0 +1,73 @@
+#tracking{padding-top:25px}
+.track-actions,.track-links,#demoTools{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.track-top{margin:6px 0 28px}
+.track-top h1{font-size:clamp(34px,4vw,54px);line-height:1.08;letter-spacing:-1.4px}
+#orderRef{color:var(--green);white-space:nowrap}
+#demoTools{font-size:14px;color:var(--muted)}
+.track-left{display:grid;gap:20px;min-width:0}
+.track-progress h2{margin-bottom:12px}
+#orderSteps{display:flex;padding:0;margin:22px 0;list-style:none}
+#orderSteps li{flex:1;text-align:center;position:relative;font-size:13px;font-weight:600;color:var(--muted)}
+#orderSteps li:before{display:block;content:"";width:16px;height:16px;border-radius:50%;background:white;border:2px solid var(--line);margin:0 auto 10px;position:relative;z-index:1}
+#orderSteps li+li:after{content:"";position:absolute;top:9px;left:-50%;height:3px;width:100%;background:var(--line)}
+#orderSteps .passed:before,#orderSteps .passed:after{background:var(--green);border-color:var(--green)}
+#orderSteps [aria-current]{color:var(--green);font-weight:800}
+#orderSteps [aria-current]:before{box-shadow:0 0 0 5px var(--tint);background:white;border:6px solid var(--green);width:8px;height:8px}
+#orderSteps li:before{box-sizing:content-box}
+#tracking .co-heading{margin:0;min-height:44px}
+#orderDetails p{margin:2px 0 0;font-size:16px}
+#tracking .co-heading button,.track-links button,#closeAction,#demoTools select{font:700 14px var(--body);color:var(--green);min-height:44px}
+#tracking button:hover:not(.basket-save){text-decoration:underline}
+#paymentBadge{padding:6px 12px;background:var(--tint);color:var(--green);font-size:13px;font-weight:700;border-radius:24px}
+#paymentBadge[data-state="failed"]{color:#883726;background:#fff0e8}
+#orderLines{display:grid;gap:18px;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:20px}
+#tracking .basket-total{margin-bottom:0}
+#tracking #cancelOrder,#tracking .danger{color:#963724}
+#tracking #cancelOrder{padding:10px 18px;border:1px solid #b45343;border-radius:12px;background:white;cursor:pointer}
+#tracking #cancelOrder:hover{background:#fff0e8;text-decoration:none}
+#tracking #cancelOrder:active{background:#fbe0d6}
+#tracking #cancelOrder:focus-visible{outline:2px solid #963724;outline-offset:3px}
+@media(max-width:600px){#tracking #cancelOrder{width:100%}}
+#tracking .danger{background:#fff0e8}
+#resolvePayment,.track-actions{margin-top:18px}
+.track-actions{justify-content:flex-end}
+#trackForm{scroll-margin-top:20px}
+#trackForm select,#trackForm textarea,#demoTools select{border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink);font-size:16px}
+#trackForm select,#trackForm textarea{display:block;width:100%;margin:8px 0 14px;font-family:inherit}
+#trackForm textarea{resize:vertical}
+#demoTools{margin-top:36px;justify-content:flex-end}
+#demoTools select{font-size:14px;font-weight:500}
+#trackMessage{margin:0;color:var(--green);font-weight:600}
+#trackMessage:empty,.track-links:not(:has(button:not([hidden]))){display:none}
+#checkoutDone .shopAgain{background:white;color:var(--green)}
+@media(max-width:600px){
+ #tracking{padding-top:10px}.track-top{margin:6px 0 20px}#orderRef{display:block;margin-top:5px;font-size:.82em}
+ .track-left{gap:14px}#orderSteps{display:grid;gap:0;margin:18px 0 0}
+ #orderSteps li{display:flex;text-align:left;gap:14px;min-height:48px;font-size:14px}
+ #orderSteps li:before{margin:0 0 0 5px}
+ #orderSteps li+li:after{height:48px;width:3px;left:14px;top:-38px}
+ #orderSteps li:last-child{min-height:24px}
+ #resolvePayment{width:100%;padding:10px}#demoTools{justify-content:flex-start}
+ .track-actions{gap:12px}.track-actions .basket-save{flex:1;padding:10px}
+}
+#trackMessage{white-space:pre-line}
+#tracking .co-layout>*{min-width:0}
+#tracking .co-item strong{white-space:nowrap}
+#trackForm label{display:block;min-width:0}
+#tracking .co-heading button{padding:0 3px}
+@media(max-width:1000px) and (min-width:801px){#orderSteps li{font-size:12px}}
+#orderSteps time{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:3px}
+#orderSteps .passed:not([aria-current]):before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l4.5 4.5L19 7'/%3E%3C/svg%3E") center/16px no-repeat}
+#paymentBadge{display:inline-flex;gap:5px;align-items:center}
+#paymentBadge[data-state="paid"]:before{content:"";width:15px;height:15px;mask:var(--tick) center/contain no-repeat;background:currentColor}
+#paymentBadge[data-state="due"]{background:#fff4cd;color:#684b00}
+#paymentBadge[data-state="refunded"]{background:#e6f1fc;color:#245578}
+#paymentBadge[data-state="cancelled"]{background:#eef1ef;color:#44594e}
+#tracking .back-link{min-height:44px;margin:0}
+@media(max-width:600px){#orderSteps li{align-items:flex-start}#orderSteps li:before{flex:none}#orderSteps time{margin-top:0}}
+
+.payment-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-weight:600;font-size:14px;margin-bottom:16px}
+#transferInfo{border-top:1px solid var(--line);padding-top:16px;line-height:1.5}
+#transferInfo p{margin:6px 0}
+#bankRequest{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;color:var(--green);font-weight:700}
+#trackMessage:not(:empty){padding:12px 16px;border-radius:12px;background:var(--tint)}

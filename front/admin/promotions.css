@@ -1,0 +1,51 @@
+#promotions{padding-top:36px}
+#promotions .orders-top{margin-bottom:24px}
+.promo-record{display:grid;grid-template-columns:minmax(0,2fr) 1fr minmax(130px,1.3fr) 1fr 1fr 168px;align-items:center;gap:14px;padding:16px 22px;font-size:14px}
+.promo-record+.promo-record{border-top:1px solid var(--line)}
+.promo-head{font-size:13px;color:var(--muted);font-weight:700;background:#f1f5ed}
+.promo-link{text-align:left;overflow-wrap:anywhere;min-height:44px}
+.promo-link b{color:var(--green);font-size:16px}
+.promo-record small{display:block;margin-top:4px;color:var(--muted);font-size:13px}
+.promo-actions{display:flex;align-items:center;gap:14px;justify-content:flex-end}
+.promo-actions button,#cancelPromo{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-weight:700;min-height:44px}
+.promo-actions button:last-child{color:var(--muted)}
+#promoDialog{margin:auto;background:white;color:var(--ink);border:0;border-radius:20px;padding:0;width:min(650px,95vw);max-height:92dvh;overscroll-behavior:contain}
+#promoDialog::backdrop{background:#102f2466}
+#promoForm{border:none}
+#promoName{text-transform:uppercase}
+#promoForm input{min-width:0}
+#promoForm .co-fields label{min-width:0}
+#promoForm input[type=date]{appearance:none}
+#promoForm .promo-picker{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between;margin:14px 0 8px;font-size:14px}
+.promo-picker input{max-width:100%;width:215px;background:white;border:1px solid #a9b6aa;border-radius:11px;padding:0 10px;height:44px;font-size:16px}
+.promo-choices{padding:5px 12px;max-height:184px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:12px;border:1px solid var(--line)}
+#promoForm .promo-choices label{margin:0;font-size:14px;overflow-wrap:anywhere;padding-right:6px}
+#promoCoverage{margin:10px 0 17px;color:var(--green);font-weight:600}
+#promoError{color:#923622}
+#promoError:empty{display:none}
+#promoForm .track-actions{margin:10px 0 0;justify-content:flex-end}
+@media(max-width:1000px){
+ .promo-record{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 18px}
+ .promo-head{display:none}.promo-uses:after{content:' utilisations'}
+ .promo-uses,.promo-record strong{text-align:right}
+ .promo-dates,.promo-uses{font-size:13px;color:var(--muted)}
+}
+@media(max-width:680px){
+ #promotions{padding-top:22px}
+ #adminNav{width:100%;justify-content:space-between;gap:0}
+ #adminNav a{font-size:13px;padding:0 7px}
+ #createPromo{width:100%}
+ .promo-choices{grid-template-columns:1fr}
+ .promo-picker input{width:100%}
+ #promoForm{padding:16px}
+ #promoForm .co-fields{grid-template-columns:1fr}
+ .promo-actions{gap:10px;font-size:13px}
+ .promo-record{padding:12px}
+ .promo-record .stage{font-size:12px;padding:5px 8px}
+}
+@media(max-width:365px){#adminNav a{font-size:12px;padding:0 4px}}
+.promo-record .stage{justify-self:start;font-weight:700;font-size:13px;line-height:1.25;padding:6px 11px;border-radius:30px}
+.promo-record .stage[data-tone=closed]{background:#eef1ef;color:#44594e}
+#promoForm .track-actions{position:sticky;bottom:0;padding:12px 0;background:white;box-shadow:0 -1px var(--line)}
+#promoForm{padding-bottom:18px}
+#promoForm input:not([type=checkbox]),#promoForm button{scroll-margin-block:10px 82px}

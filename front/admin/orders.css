@@ -1,0 +1,72 @@
+.admin-label{color:var(--green);font-weight:700;font-size:15px}
+#orders{padding-top:36px}
+.orders-top,.op-buttons{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.orders-top h1{font-size:clamp(36px,4vw,54px);letter-spacing:-1.4px;line-height:1.08}
+.find-order{border:1px solid #adb9af;background:white;border-radius:13px;display:flex;align-items:center;width:min(100%,370px);padding:0 14px;gap:10px}
+.find-order:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.find-order svg{width:20px;height:20px;color:var(--muted);flex:none}
+#findOrder{background:white;border:0;font:500 16px var(--body);min-width:0;width:100%;outline:none;min-height:48px;color:var(--ink)}
+#findOrder::placeholder{font-size:14px;color:var(--muted)}
+#orderFilters{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 20px}
+#orderFilters button{font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:30px;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 15px}
+#orderFilters button:hover{border-color:var(--green)}
+#orderFilters span{font-size:13px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+#orderFilters [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.orders-table{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.order-row{display:grid;grid-template-columns:1fr 1.45fr 1.2fr 1fr .86fr 18px;gap:18px;padding:17px 25px;align-items:center;font-size:15px}
+.order-head{font-size:13px;color:var(--muted);font-weight:700;padding-block:2px;background:#f2f6ef}
+a.order-row{border-top:1px solid var(--line)}
+a.order-row:hover,a.order-row:focus-visible{background:#f3faf2;outline-offset:-3px}
+.order-row svg{width:18px;height:18px;color:var(--green)}
+.order-row>span:nth-child(5){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.order-row>span{min-width:0;overflow-wrap:anywhere}
+.order-row b{font-weight:700}
+.order-row small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.order-row .ref{color:var(--green);font-size:16px}
+.order-row .stage{font-size:13px;font-weight:700;padding:6px 11px;border-radius:18px;justify-self:start;background:#edf1ee;color:#40584c}
+.stage[data-tone=ready]{background:var(--tint);color:#086441}
+.stage[data-tone=active]{background:#e4f1fb;color:#205681}
+.stage[data-tone=wait]{background:#fff4cd;color:#674801}
+.stage[data-tone=issue]{background:#ffebe5;color:#913623}
+.order-row .money{font-size:14px}
+.money[data-pay=paid]{color:var(--green)}
+.money[data-pay=failed],.money[data-pay=refund]{color:#933622}
+#orderCount{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#noOrders{text-align:center;padding:36px 12px;border-top:1px solid var(--line)}
+#clearOrders,#abortOp{color:var(--green);font-size:15px;font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+#clearOrders:hover,#abortOp:hover{text-decoration:underline}
+#operations .op-buttons{justify-content:flex-start;margin-top:18px}
+#operationHint:empty,.admin-view #orderNote,.admin-view #resolvePayment,.admin-view .track-links,.admin-view #trackMessage,.admin-view #orderDetails button:not(#contactClient){display:none}
+#operationHint{color:var(--ink);font-size:15px}
+#cases p{margin-top:6px}
+#caseList article+article{margin-top:16px}
+@media(max-width:1050px){.order-row{gap:12px;padding:15px;grid-template-columns:.95fr 1.2fr 1.2fr 1fr 1fr 16px;font-size:14px}}
+@media(max-width:900px){
+ #orders{padding-top:22px}.find-order{width:100%}.orders-top{display:grid;grid-template-columns:minmax(0,1fr)}
+ #orderFilters{flex-wrap:nowrap;overflow-x:auto;padding:4px;margin:12px -4px;scrollbar-width:thin}
+ #orderFilters button{flex:none;padding:0 12px}
+ .orders-table{border-radius:15px}.order-head{display:flex;justify-content:space-between;padding-block:2px}.order-head>span:not(:first-child):not(:nth-child(5)){display:none}
+ 
+ a.order-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ref total" "client client" "status payment";gap:10px 8px;padding:17px}
+ .order-row>span:first-child{grid-area:ref}.order-row>span:nth-child(2){grid-area:client}
+ .order-row>span:nth-child(5){grid-area:total;font-size:16px;align-self:start}
+ .order-row>svg{display:none}.order-row .stage{grid-area:status}.money{grid-area:payment;text-align:right}
+ .order-row .stage,.order-row .money{font-size:13px}.order-row .stage{padding:6px 9px}
+ .admin-label{font-size:13px}
+}
+@media(max-width:600px){.track-top{gap:0}#processOrder{width:100%;padding:12px}.op-buttons{gap:6px}}
+#orderFilters [aria-pressed=true] span{color:inherit}
+#orderFilters button{padding-inline:12px;gap:7px}
+.order-head button{min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.order-head button:hover,.order-head button[aria-pressed=true]{color:var(--green)}
+.order-head button span{font-size:16px}
+.order-row .destination{display:flex;gap:6px;align-items:center}
+.order-row .destination svg{width:15px;height:15px;color:var(--muted);flex:none}
+.order-row>svg{color:#84958c}
+a.order-row:is(:hover,:focus-visible)>svg{color:var(--green);transform:translateX(2px)}
+@media(prefers-reduced-motion:no-preference){.order-row>svg{transition:color .15s,transform .15s}}
+#orderPages{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:20px;font-size:14px}
+#orderPages button{border-radius:12px;border:1px solid var(--line);width:44px;height:44px;background:white;color:var(--green);font-size:20px}
+#orderPages button:disabled{opacity:.45;cursor:default}
+.orders-table{scroll-margin-top:16px}
+@media(min-width:901px) and (max-width:1100px){.order-row>span:first-child small{font-size:12px}}

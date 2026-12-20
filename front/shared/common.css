@@ -1,0 +1,9 @@
+.jump{position:fixed;left:12px;top:-150px;z-index:9999;padding:14px;background:white;color:var(--green);border-radius:10px}
+.jump:focus{top:10px}
+:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+input,select,textarea{color-scheme:light}
+textarea{font:500 16px/1.45 var(--body);width:100%;padding:12px;border:1px solid #a9b6aa;border-radius:11px;color:var(--ink);background:white;resize:vertical;margin-top:7px}
+input,textarea{scroll-margin-block:60px}
+.co-panel p, .basket-info, .co-item>div, .track-left, .co-panel h2{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){.basket-actions button,.foot-links a,.footer-bottom a,.back-link{display:inline-flex;align-items:center;min-height:44px}.co-fields input,select,textarea{font-size:16px}}

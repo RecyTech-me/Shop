@@ -1,0 +1,84 @@
+<main id="tracking" class="shell" hidden>
+<a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>
+<div class="track-top"><h1 id="trackTitle" tabindex="-1">Ma commande <span id="orderRef"></span></h1></div>
+<div class="co-layout">
+<div class="track-left">
+<p id="trackMessage" role="status"></p>
+<section class="co-panel track-progress" aria-live="polite">
+<h2 id="orderState"></h2>
+<div class="payment-summary"><span id="orderMethod"></span><span id="paymentBadge"></span></div>
+<div id="transferInfo" hidden><strong id="transferAmount"></strong><p id="transferRef"></p>
+<a id="bankRequest">Demander l’IBAN par e-mail</a></div>
+<ol id="orderSteps"></ol>
+<p id="orderNote"></p>
+<div id="assigned" hidden></div><div id="operations" hidden>
+<p id="operationHint" role="status"></p>
+<div class="op-buttons"><button id="abortOp" hidden>Revenir</button><button class="basket-save" id="processOrder"></button></div>
+</div>
+<button id="resolvePayment" class="basket-save">Réessayer ou changer de paiement</button>
+</section>
+<section class="co-panel" id="cases" hidden><div class="co-heading"><h2>Service après-vente</h2><button id="newCase">+ Nouvelle demande</button></div><div id="caseList"></div></section><div class="co-panel" id="orderDetails">
+<section><div class="co-heading"><h2>Coordonnées</h2><button id="contactClient">Contacter le client</button><button id="editContact">Modifier</button></div><p id="orderContact"></p></section>
+<section><div class="co-heading"><h2 id="orderDelivery"></h2><button id="editDelivery">Modifier</button></div><p id="orderAddress"></p><p id="orderBilling" hidden></p></section>
+
+</div>
+<section class="co-panel"><div class="co-heading"><h2>Gestion de la commande</h2><button id="editDispatch">Modifier</button></div><div id="dispatchInfo"></div></section>
+<section class="co-panel" id="correspondence">
+<h2>E-mails au client</h2>
+<div id="mailHistory"></div>
+</section>
+<dialog id="contactDialog" aria-labelledby="composeHeading">
+<form id="composeForm" autocomplete="off">
+<div class="mail-bar"><h2 id="composeHeading">Contacter le client</h2><button type="button" id="composeClose" aria-label="Fermer">×</button></div>
+<p id="composeRecipient"></p>
+<div id="composeModel"><label for="composeKind">Modèle</label><select id="composeKind"></select></div>
+<label for="composeSubject">Objet</label><textarea id="composeSubject" rows="1" required></textarea>
+<label for="composeBody">Message</label><textarea id="composeBody" rows="7" required></textarea>
+<div id="composeDetails"></div>
+<fieldset id="composeFiles"><legend>Pièces jointes</legend>
+<label class="co-check"><input type="checkbox" id="attachInvoice">Facture</label>
+<label class="co-check"><input type="checkbox" id="attachDelivery">Bon de livraison</label>
+</fieldset>
+<div id="sentFiles"></div>
+<div class="mail-buttons"><button type="button" id="composeCancel">Annuler</button><button id="composeSend" class="basket-save">Simuler l’envoi</button></div>
+</form></dialog>
+<form id="trackForm" method="dialog" class="co-panel" autocomplete="off" hidden>
+<h2 id="actionTitle" tabindex="-1"></h2>
+<div id="actionFields"></div>
+<p id="actionNote" role="status"></p>
+<div class="track-actions"><button type="button" id="closeAction">Fermer</button><button id="saveAction" class="basket-save">Enregistrer</button></div>
+</form>
+<div class="track-links"><button id="cancelOrder">Annuler la commande</button><button id="askReturn">Demander un retour</button><button id="askWarranty">Faire jouer la garantie</button></div>
+
+</div>
+<aside class="basket-summary co-side">
+<h2>Récapitulatif</h2>
+<div id="orderLines"></div>
+<p><span>Sous-total</span><strong id="trackSubtotal"></strong></p>
+<p class="promo-recap" id="trackPromoRow" hidden><span id="trackPromoLabel"></span><strong id="trackPromoAmount"></strong></p>
+<p id="manualTracking" hidden><span>Remise manuelle</span><strong id="manualValue"></strong></p>
+<p id="trackDiscount"><span>Remise de 10 %</span><strong id="trackSaving"></strong></p>
+<p><span id="trackMode"></span><strong id="trackFee"></strong></p>
+<p class="basket-total"><span>Total</span><strong id="trackTotal"></strong></p><div id="orderDocs">
+<button id="invoiceDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2zM9 9h6m-6 5h4"/></svg>Facture</button>
+<button id="deliveryDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4.3l9 5"/></svg>Bon de livraison</button>
+<button id="addressDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Étiquette d’adresse</button>
+</div>
+<dialog id="docDialog" aria-labelledby="docHeading">
+<div class="doc-tools"><button id="closeDoc">Fermer</button><button id="printDoc" class="basket-save">Imprimer / PDF</button></div>
+<article class="order-paper" id="paper">
+<div class="doc-top"><div><div class="doc-brand"><img alt="">RecyTech</div>contact@recytech.me</div><div><h2 id="docHeading"></h2><span id="docRef"></span></div></div>
+<div class="doc-addresses"><div><b id="docRecipient"></b><div id="docAddress"></div></div><div><b id="docMode"></b><div id="docDate"></div></div></div>
+<table><thead><tr><th>Article</th><th>Qté</th><th id="docPrice">Montant</th></tr></thead><tbody id="docLines"></tbody></table>
+<div id="docTotals"></div><div id="bankDetails" hidden></div>
+</article>
+<article id="addressPaper" class="address-paper" hidden>
+<div class="address-head"><img alt=""><h2 id="addressHeading">Étiquette d’adresse</h2></div>
+<div class="address-from"><small>Expéditeur</small>RecyTech</div>
+<div class="address-to"><small>Destinataire</small><b id="addressName"></b><div id="addressStreet"></div><div id="addressCity"></div></div>
+<div class="address-foot"><b id="addressRef"></b>À affranchir · Aucun code-barres postal inclus</div>
+</article></dialog>
+
+</aside>
+</div>
+</main>

@@ -1,0 +1,67 @@
+<main id="checkout" class="shell" hidden>
+<a class="back-link" id="checkoutBack" href="#panier"><svg aria-hidden="true"><use href="#arrow"/></svg><span id="checkoutBackLabel">Retour au panier</span></a>
+<h1 tabindex="-1" id="checkoutTitle">Finaliser ma commande</h1>
+<div class="co-layout" id="checkoutLayout">
+<form id="checkoutForm" class="co-panel" autocomplete="on" method="dialog">
+<section>
+<h2>Coordonnées</h2>
+<div class="co-fields">
+<label>Prénom<input id="firstName" autocomplete="given-name" required maxlength="70" pattern=".*\S.*"></label>
+<label>Nom<input id="lastName" autocomplete="family-name" required maxlength="70" pattern=".*\S.*"></label>
+<label class="wide">Adresse e-mail<input id="contactEmail" autocomplete="email" type="email" required maxlength="200"></label>
+<label class="wide">Téléphone (facultatif)<input id="phone" autocomplete="tel" type="tel" maxlength="40"></label>
+</div>
+</section>
+<section>
+<div class="co-heading"><h2 id="deliveryTitle" >Adresse de livraison</h2><a href="#panier">Modifier le mode</a></div>
+<p id="collectNote" hidden>Nous vous contacterons par e-mail pour fixer ensemble le lieu, la date et l’heure du retrait.</p>
+<fieldset id="deliveryAddress" class="co-address">
+<label class="wide">Rue et numéro<input id="street" autocomplete="shipping address-line1" required maxlength="150" pattern=".*\S.*"></label>
+<label>NPA<input id="postal" autocomplete="shipping postal-code" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Saisissez les quatre chiffres du NPA suisse."></label>
+<label>Localité<input id="town" autocomplete="shipping address-level2" required maxlength="80" pattern=".*\S.*"></label>
+</fieldset>
+<label class="co-check" id="differentLabel"><input type="checkbox" id="differentBilling">Utiliser une autre adresse de facturation</label>
+<fieldset id="billingAddress" class="co-address" hidden disabled>
+<legend>Adresse de facturation</legend>
+<label class="wide">Nom de facturation (facultatif)<input id="billName" maxlength="140" autocomplete="billing name"></label>
+<label class="wide">Rue et numéro<input id="billStreet" autocomplete="billing address-line1" required maxlength="150" pattern=".*\S.*"></label>
+<label>NPA<input id="billPostal" autocomplete="billing postal-code" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Saisissez les quatre chiffres du NPA suisse."></label>
+<label>Localité<input id="billTown" autocomplete="billing address-level2" required maxlength="80" pattern=".*\S.*"></label>
+</fieldset>
+</section>
+<section>
+<h2>Paiement</h2>
+<fieldset class="co-methods" id="paymentMethods" aria-label="Mode de paiement">
+<label><input type="radio" name="method" id="cardPay" value="card" checked><span>Carte bancaire</span><small>Stripe</small></label>
+<label><input type="radio" name="method" id="transferPay" value="transfer"><span>Virement bancaire</span></label>
+<label><input type="radio" name="method" id="bitcoinPay" value="bitcoin"><span>Bitcoin</span><small>−10 %</small></label>
+<label id="cashOption" hidden><input type="radio" name="method" id="cashPay" value="cash" disabled><span>Espèces au retrait</span><small>−10 %</small></label>
+</fieldset>
+</section>
+<section><label class="wide">Note de commande (facultatif)<textarea id="customerNote" rows="2" maxlength="2000"></textarea></label></section>
+</form>
+<section id="reviewPanel" class="co-panel" hidden>
+<section><div class="co-heading"><h2>Coordonnées</h2><a href="#commande" data-edit="firstName" aria-label="Modifier les coordonnées">Modifier</a></div><p id="verifyContact"></p></section>
+<section><div class="co-heading"><h2 id="verifyMode">Livraison</h2><a href="#commande" data-edit="street" aria-label="Modifier la livraison">Modifier</a></div><p id="verifyAddress"></p><p id="verifyBilling" hidden></p></section>
+<section><div class="co-heading"><h2>Paiement</h2><a href="#commande" data-edit="paymentMethods" aria-label="Modifier le paiement">Modifier</a></div><p id="verifyPayment"></p></section>
+<section id="noteReview" hidden><div class="co-heading"><h2>Note de commande</h2><a href="#commande" data-edit="customerNote">Modifier</a></div><p id="verifyNote"></p></section>
+</section>
+<aside class="basket-summary co-side">
+<div class="co-heading"><h2>Ma commande</h2><a href="#panier">Modifier</a></div>
+<div id="checkoutLines"></div>
+<p><span>Sous-total</span><strong id="coSubtotal"></strong></p>
+<p class="promo-recap" id="coPromoRow" hidden><span id="coPromoLabel"></span><strong id="coPromoAmount"></strong></p>
+<p id="coSavingRow" hidden><span>Remise de 10 %</span><strong id="coSaving"></strong></p>
+<p><span id="coMode">Livraison</span><strong id="coFee"></strong></p>
+<p class="basket-total"><span>Total</span><strong id="coTotal" role="status"></strong></p>
+<button type="submit" form="checkoutForm" class="basket-next" id="reviewButton">Vérifier ma commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+<p id="termsNotice" hidden>En confirmant, vous acceptez les <a href="#conditions-generales-de-vente">conditions générales</a>.</p>
+<button type="button" class="basket-next" id="simulateButton"  hidden>Simuler la commande</button>
+</aside>
+</div>
+<section id="checkoutDone" class="basket-empty" hidden>
+<span class="done-icon" aria-hidden="true"></span>
+<p id="doneSummary"></p><p id="nextStep"></p><p>Aucune commande envoyée, aucun montant débité.</p>
+<a id="followOrder" href="#suivi">Suivre ma commande</a> <a class="shopAgain" href="#catalogue">Retour à la boutique</a>
+</section>
+</main>

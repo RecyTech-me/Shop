@@ -1,0 +1,10 @@
+{
+ "name":"recytech-shop-front",
+ "private":true,
+ "scripts":{
+  "build":"node build.cjs --portable",
+  "start":"node build.cjs && node serve.cjs",
+  "test":"node build.cjs --portable && node tests/browser.cjs && node tests/edge.cjs && node tests/regression.cjs"
+ },
+ "devDependencies":{"playwright":"1.57.0","jsdom":"31.0.1"}
+}
