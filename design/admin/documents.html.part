@@ -1,6 +1,7 @@
 <div id="orderDocs">
 <button id="invoiceDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2zM9 9h6m-6 5h4"/></svg>Facture</button>
 <button id="deliveryDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4.3l9 5"/></svg>Bon de livraison</button>
+<button id="addressDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Étiquette d’adresse</button>
 </div>
 <dialog id="docDialog" aria-labelledby="docHeading">
 <div class="doc-tools"><button id="closeDoc">Fermer</button><button id="printDoc" class="basket-save">Imprimer / PDF</button></div>
@@ -9,4 +10,10 @@
 <div class="doc-addresses"><div><b id="docRecipient"></b><div id="docAddress"></div></div><div><b id="docMode"></b><div id="docDate"></div></div></div>
 <table><thead><tr><th>Article</th><th>Qté</th><th id="docPrice">Montant</th></tr></thead><tbody id="docLines"></tbody></table>
 <div id="docTotals"></div>
+</article>
+<article id="addressPaper" class="address-paper" hidden>
+<div class="address-head"><img alt=""><h2 id="addressHeading">Étiquette d’adresse</h2></div>
+<div class="address-from"><small>Expéditeur</small>RecyTech</div>
+<div class="address-to"><small>Destinataire</small><b id="addressName"></b><div id="addressStreet"></div><div id="addressCity"></div></div>
+<div class="address-foot"><b id="addressRef"></b>À affranchir · Aucun code-barres postal inclus</div>
 </article></dialog>

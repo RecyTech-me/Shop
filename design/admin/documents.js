@@ -1,11 +1,28 @@
 function refreshDocuments(){
  const blocked=order.cancelled||order.expired||order.payment==='failed';
  $('orderDocs').hidden=!!blocked;
+ $('addressDoc').hidden=!!(order.pickup||!order.street||!order.postal||!order.town);
  if(blocked&&$('docDialog').open)$('docDialog').close();
 }
+function selectPaper(label){
+ $('paper').hidden=label;
+ $('addressPaper').hidden=!label;
+ $('docDialog').setAttribute('aria-labelledby',label?'addressHeading':'docHeading');
+}
+$('addressDoc').onclick=()=>{
+ if($('orderDocs').hidden||$('addressDoc').hidden)return;
+ selectPaper(true);
+ $('addressPaper').querySelector('img').src=brand.querySelector('img').src;
+ $('addressName').textContent=[order.firstName,order.lastName].filter(Boolean).join(' ');
+ $('addressStreet').textContent=order.street;
+ $('addressCity').textContent=order.postal+' '+order.town;
+ $('addressRef').textContent='Commande '+order.ref;
+ $('docDialog').showModal();$('docDialog').scrollTop=0;
+};
 function openDocument(invoice){
  const o=order;
  if($('orderDocs').hidden)return;
+ selectPaper(false);
  $('paper').querySelector('img').src=brand.querySelector('img').src;
  $('docHeading').textContent=invoice?'Facture':'Bon de livraison';
  $('docRef').textContent='Commande '+o.ref;
@@ -51,7 +68,7 @@ $('printDoc').onclick=()=>window.print();
 // Print in normal flow so long orders can span multiple sheets.
 window.addEventListener('beforeprint',()=>{
  if(!$('docDialog').open||$('printPaper'))return;
- const sheet=$('paper').cloneNode(true);
+ const sheet=($('addressPaper').hidden?$('paper'):$('addressPaper')).cloneNode(true);
  sheet.id='printPaper';
  for(const el of sheet.querySelectorAll('[id]')){el.classList.add(el.id);el.removeAttribute('id')}
  document.body.append(sheet);

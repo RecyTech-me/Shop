@@ -1119,6 +1119,23 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 }
 .order-paper :is(th,td):nth-child(2){text-align:center;padding-inline:10px}
 @page{size:A4;margin:16mm}
+#docDialog:has(#addressPaper:not([hidden])){width:min(105mm,95vw)}
+.address-paper{display:flex;flex-direction:column;aspect-ratio:105/148;padding:6%;font:400 14px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
+.address-head{display:flex;align-items:center;gap:10px;color:var(--green);padding-bottom:14px}
+.address-head img{width:30px;height:30px}
+.address-head h2{font:800 21px var(--heading);margin:0}
+.address-paper small{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}
+.address-from{border-block:1px solid var(--line);padding:12px 0}
+.address-to{flex:1;padding:26px 0;font-size:clamp(17px,5vw,21px)}
+.address-to b,.address-foot b{display:block}
+.address-to small{margin-bottom:18px}
+.address-foot{border-top:1px solid var(--line);padding-top:12px;font-size:11px;color:var(--muted)}
+.address-foot b{font-size:13px;color:var(--ink);margin-bottom:4px}
+@page shipping-label{size:105mm 148mm;margin:0}
+@media print{
+ #printPaper.address-paper{page:shipping-label;display:flex;width:104mm;height:147mm;margin:.5mm;padding:6mm;border:.2mm solid black;box-sizing:border-box}
+ #printPaper .address-to{font-size:15pt}
+}
 </style>
 </head>
 <body>
@@ -1547,6 +1564,7 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <p class="basket-total"><span>Total</span><strong id="trackTotal"></strong></p><div id="orderDocs">
 <button id="invoiceDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2zM9 9h6m-6 5h4"/></svg>Facture</button>
 <button id="deliveryDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4.3l9 5"/></svg>Bon de livraison</button>
+<button id="addressDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Étiquette d’adresse</button>
 </div>
 <dialog id="docDialog" aria-labelledby="docHeading">
 <div class="doc-tools"><button id="closeDoc">Fermer</button><button id="printDoc" class="basket-save">Imprimer / PDF</button></div>
@@ -1555,6 +1573,12 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <div class="doc-addresses"><div><b id="docRecipient"></b><div id="docAddress"></div></div><div><b id="docMode"></b><div id="docDate"></div></div></div>
 <table><thead><tr><th>Article</th><th>Qté</th><th id="docPrice">Montant</th></tr></thead><tbody id="docLines"></tbody></table>
 <div id="docTotals"></div>
+</article>
+<article id="addressPaper" class="address-paper" hidden>
+<div class="address-head"><img alt=""><h2 id="addressHeading">Étiquette d’adresse</h2></div>
+<div class="address-from"><small>Expéditeur</small>RecyTech</div>
+<div class="address-to"><small>Destinataire</small><b id="addressName"></b><div id="addressStreet"></div><div id="addressCity"></div></div>
+<div class="address-foot"><b id="addressRef"></b>À affranchir · Aucun code-barres postal inclus</div>
 </article></dialog>
 
 </aside>
@@ -4450,11 +4474,28 @@ $('promoForm').onsubmit=e=>{
 function refreshDocuments(){
  const blocked=order.cancelled||order.expired||order.payment==='failed';
  $('orderDocs').hidden=!!blocked;
+ $('addressDoc').hidden=!!(order.pickup||!order.street||!order.postal||!order.town);
  if(blocked&&$('docDialog').open)$('docDialog').close();
 }
+function selectPaper(label){
+ $('paper').hidden=label;
+ $('addressPaper').hidden=!label;
+ $('docDialog').setAttribute('aria-labelledby',label?'addressHeading':'docHeading');
+}
+$('addressDoc').onclick=()=>{
+ if($('orderDocs').hidden||$('addressDoc').hidden)return;
+ selectPaper(true);
+ $('addressPaper').querySelector('img').src=brand.querySelector('img').src;
+ $('addressName').textContent=[order.firstName,order.lastName].filter(Boolean).join(' ');
+ $('addressStreet').textContent=order.street;
+ $('addressCity').textContent=order.postal+' '+order.town;
+ $('addressRef').textContent='Commande '+order.ref;
+ $('docDialog').showModal();$('docDialog').scrollTop=0;
+};
 function openDocument(invoice){
  const o=order;
  if($('orderDocs').hidden)return;
+ selectPaper(false);
  $('paper').querySelector('img').src=brand.querySelector('img').src;
  $('docHeading').textContent=invoice?'Facture':'Bon de livraison';
  $('docRef').textContent='Commande '+o.ref;
@@ -4500,7 +4541,7 @@ $('printDoc').onclick=()=>window.print();
 // Print in normal flow so long orders can span multiple sheets.
 window.addEventListener('beforeprint',()=>{
  if(!$('docDialog').open||$('printPaper'))return;
- const sheet=$('paper').cloneNode(true);
+ const sheet=($('addressPaper').hidden?$('paper'):$('addressPaper')).cloneNode(true);
  sheet.id='printPaper';
  for(const el of sheet.querySelectorAll('[id]')){el.classList.add(el.id);el.removeAttribute('id')}
  document.body.append(sheet);

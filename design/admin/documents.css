@@ -41,3 +41,20 @@
 }
 .order-paper :is(th,td):nth-child(2){text-align:center;padding-inline:10px}
 @page{size:A4;margin:16mm}
+#docDialog:has(#addressPaper:not([hidden])){width:min(105mm,95vw)}
+.address-paper{display:flex;flex-direction:column;aspect-ratio:105/148;padding:6%;font:400 14px/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
+.address-head{display:flex;align-items:center;gap:10px;color:var(--green);padding-bottom:14px}
+.address-head img{width:30px;height:30px}
+.address-head h2{font:800 21px var(--heading);margin:0}
+.address-paper small{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}
+.address-from{border-block:1px solid var(--line);padding:12px 0}
+.address-to{flex:1;padding:26px 0;font-size:clamp(17px,5vw,21px)}
+.address-to b,.address-foot b{display:block}
+.address-to small{margin-bottom:18px}
+.address-foot{border-top:1px solid var(--line);padding-top:12px;font-size:11px;color:var(--muted)}
+.address-foot b{font-size:13px;color:var(--ink);margin-bottom:4px}
+@page shipping-label{size:105mm 148mm;margin:0}
+@media print{
+ #printPaper.address-paper{page:shipping-label;display:flex;width:104mm;height:147mm;margin:.5mm;padding:6mm;border:.2mm solid black;box-sizing:border-box}
+ #printPaper .address-to{font-size:15pt}
+}

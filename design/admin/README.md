@@ -82,3 +82,5 @@ Lancer `node test-promotions.cjs` avec Playwright et Chromium après génératio
 Dans Commandes, ouvrir RT-1009 et choisir « Facture » ou « Bon de livraison » sous le total. Le bouton « Imprimer / PDF » ouvre le dialogue d’impression du navigateur. La facture utilise l’adresse de facturation si elle est renseignée. Le bon utilise l’adresse de livraison et ne contient aucun prix. Les commandes annulées, expirées ou en échec de paiement ne proposent pas ces documents.
 
 Les aperçus sont calculés à l’ouverture, sans émission comptable, numérotation définitive, archivage ni envoi. Lancer `node test-documents.cjs` après génération.
+
+L’étiquette d’adresse est proposée pour les livraisons avec adresse complète. L’impression utilise le format A6 portrait avec un cadre de découpe. Seul le nom de l’expéditeur est affiché en attendant le raccordement aux paramètres de la boutique. L’étiquette ne contient aucun affranchissement.
