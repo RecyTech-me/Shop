@@ -25,7 +25,6 @@ const products = [
 
 const productModels = {
   optiplex7060: {
-    extraPhotos: [originalPhotos.optiplex7060],
     description: 'Un ordinateur fixe compact pour la bureautique, les études et le quotidien.',
     variants: [
       { id: '8', name: '8 Go de RAM', price: 50, stock: 8 },
@@ -99,3 +98,10 @@ const campaigns = [
     limit: 20,
   },
 ]
+
+// The local database uses this catalogue only when creating a fresh sandbox.
+if (typeof module !== 'undefined') {
+  module.exports = { categories, products, productModels, bundleParts, demoWeights, campaigns }
+} else {
+  productModels.optiplex7060.extraPhotos = [originalPhotos.optiplex7060]
+}

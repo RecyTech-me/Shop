@@ -83,7 +83,7 @@ $('reviewPanel').addEventListener('click', (event) => {
 })
 function openCheckout(step) {
   $('submitState').textContent = ''
-  $('simulateButton').textContent = 'Simuler la commande'
+  $('simulateButton').textContent = connected ? 'Confirmer la commande' : 'Simuler la commande'
   const done = step === 'simulation' && simulated && !cartItems.length
   if (!done) {
     if (!cartItems.length || (!$('pickup').checked && !quoteDelivery(cartItems))) return false
@@ -99,7 +99,9 @@ function openCheckout(step) {
   $('checkoutBack').href = review ? '#commande' : '#panier'
   $('checkoutBackLabel').textContent = review ? 'Retour aux coordonnées' : 'Retour au panier'
   $('checkoutTitle').textContent = done
-    ? 'Commande simulée'
+    ? connected
+      ? 'Commande enregistrée'
+      : 'Commande simulée'
     : review
       ? 'Vérifier ma commande'
       : 'Finaliser ma commande'
@@ -158,24 +160,45 @@ $('simulateButton').addEventListener('click', async () => {
   button.disabled = true
   button.setAttribute('aria-busy', 'true')
   status.textContent = 'Vérification de la commande…'
-  await new Promise((resolve) => setTimeout(resolve, 180))
+  if (connected) {
+    try {
+      await submitConnected()
+    } catch (error) {
+      status.textContent = error.message
+      button.disabled = false
+      button.removeAttribute('aria-busy')
+      syncStore()
+        .then(() => {
+          cartItems.length = 0
+          restoreBasket()
+          updateCart()
+          if (location.hash === '#verification') location.hash = 'panier'
+          notifySaved(error.message)
+        })
+        .catch(() => {})
+      return
+    }
+  } else await new Promise((resolve) => setTimeout(resolve, 180))
   button.disabled = false
   button.removeAttribute('aria-busy')
   status.textContent = ''
   if (
-    attempt !== checkoutAttempt ||
-    location.hash !== '#verification' ||
-    $('reviewPanel').hidden ||
-    !cartItems.length
+    !connected &&
+    (attempt !== checkoutAttempt ||
+      location.hash !== '#verification' ||
+      $('reviewPanel').hidden ||
+      !cartItems.length)
   )
     return
-  if (!navigator.onLine) {
+  if (!connected && !navigator.onLine) {
     status.textContent = 'Connexion perdue. Votre panier est conservé et aucune commande n’a été créée.'
     button.textContent = 'Réessayer'
     return
   }
-  usePromo(basketCode.current)
-  captureOrder()
+  if (!connected) {
+    usePromo(basketCode.current)
+    captureOrder()
+  }
   $('doneSummary').textContent =
     'Commande ' +
     order.ref +
@@ -200,5 +223,7 @@ $('simulateButton').addEventListener('click', async () => {
   reset()
   returnHome()
   drawCart()
-  location.hash = 'simulation'
+  if (connected) {
+    location.replace('#suivi/' + order.ref)
+  } else location.hash = 'simulation'
 })

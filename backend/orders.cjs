@@ -1,0 +1,231 @@
+const { randomUUID } = require('node:crypto')
+const { check, digest } = require('./db.cjs')
+const { quote, totals, day } = require('./catalog.cjs')
+const hour = 3600000
+function text(value, max, required = true) {
+  check(
+    typeof value === 'string' &&
+      value.length <= max &&
+      (!required || value.trim()) &&
+      !value.includes('\0'),
+    'Champ manquant ou invalide.',
+  )
+  return value.trim()
+}
+function contact(data, pickup) {
+  check(data && typeof data === 'object')
+  const result = {}
+  for (const [key, max] of Object.entries({ firstName: 70, lastName: 70, contactEmail: 200 }))
+    result[key] = text(data[key], max)
+  check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.contactEmail), 'Adresse e-mail invalide.')
+  for (const [key, max] of Object.entries({ customerNote: 2000, phone: 40, billName: 140 }))
+    result[key] = text(data[key] ?? '', max, false)
+  const address = (street, postal, town) => {
+    result[street] = text(data[street], 150)
+    result[postal] = text(data[postal], 4)
+    result[town] = text(data[town], 80)
+    check(/^\d{4}$/.test(result[postal]), 'NPA suisse invalide.')
+  }
+  if (!pickup) address('street', 'postal', 'town')
+  if (data.billStreet || data.billTown || data.billPostal)
+    address('billStreet', 'billPostal', 'billTown')
+  return result
+}
+function deadline(method, created) {
+  if (method === 'cash') return null
+  return created + (method === 'transfer' ? 168 : 1) * hour
+}
+function release(db, id, expired) {
+  db.run('UPDATE orders SET cancelled=?,expires=NULL,version=version+1 WHERE id=?', expired ? 2 : 1, id)
+  db.run(
+    'UPDATE allocations SET released=? WHERE released IS NULL AND line IN (SELECT id FROM lines WHERE sale=?)',
+    db.now(),
+    id,
+  )
+  db.run("UPDATE attempts SET state='closed' WHERE sale=? AND state IN ('due','failed')", id)
+}
+function expire(db) {
+  for (const row of db.all(
+    "SELECT id FROM orders WHERE expires<=? AND stage=0 AND payment IN ('due','failed') AND cancelled=0",
+    db.now(),
+  )) {
+    release(db, row.id, true)
+    db.event('system', 'expire', row.id)
+  }
+}
+function read(db, row, staff = false) {
+  const lines = db.all(
+    `SELECT l.id,l.name,l.label configuration,l.quantity,l.unit,l.addon,p.slug product,v.code variant
+ FROM lines l JOIN variants v ON l.variant=v.id JOIN products p ON p.id=v.product WHERE sale=? ORDER BY l.id`,
+    row.id,
+  )
+  const requests = []
+  lines.forEach((line, index) => {
+    for (const r of db.all('SELECT id,kind type,reason,status FROM claims WHERE line=?', line.id))
+      requests.push({ ...r, index, kind: r.type === 'askReturn' ? 'Retour' : 'Garantie' })
+    if (staff)
+      line.units = db
+        .all(
+          'SELECT u.identifier FROM allocations a JOIN units u ON u.id=a.unit WHERE a.line=? AND a.released IS NULL',
+          line.id,
+        )
+        .map((u) => u.identifier)
+    delete line.id
+    line.unit /= 100
+    line.accessory = !!line.addon
+    delete line.addon
+  })
+  return {
+    ...JSON.parse(row.contact),
+    ref: row.ref,
+    stage: row.stage,
+    version: row.version,
+    expires: row.expires,
+    cancelled: !!row.cancelled,
+    expired: row.cancelled === 2,
+    method: row.method,
+    payment: row.payment,
+    dates: JSON.parse(row.dates),
+    parcels: JSON.parse(row.parcels),
+    lines,
+    pickup: !!row.pickup,
+    fee: row.fee / 100,
+    promo: row.promo ? { code: row.promo, cents: row.discount } : null,
+    totalCents: row.total,
+    requests,
+  }
+}
+function attempt(db, id, method, total) {
+  db.run(
+    "INSERT INTO attempts(sale,method,amount,state,created) VALUES(?,?,?,'due',?)",
+    id,
+    method,
+    total,
+    db.now(),
+  )
+}
+// Caller owns BEGIN IMMEDIATE. Validate and allocate under the same write lock.
+function create(db, owner, input) {
+  check(typeof input.key === 'string' && /^[a-f0-9-]{36}$/.test(input.key), 'Clé de commande invalide.')
+  const fingerprint = digest(JSON.stringify(input))
+  const previous = db.one('SELECT * FROM orders WHERE owner=? AND request=?', owner, input.key)
+  if (previous) {
+    check(previous.fingerprint === fingerprint, 'La demande initiale était différente.', 409)
+    return read(db, previous)
+  }
+  const q = quote(db, input)
+  check(input.expected === q.total, 'Le prix a changé. Vérifiez le panier.', 409)
+  const details = contact(input.contact, input.pickup),
+    now = db.now(),
+    ref = 'RT-' + randomUUID().slice(0, 8).toUpperCase()
+  const id = db.run(
+    `INSERT INTO orders(ref,owner,request,fingerprint,created,expires,pickup,contact,dates,parcels,method,payment,promo,discount,subtotal,fee,saving,total)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,'due',?,?,?,?,?,?)`,
+    ref,
+    owner,
+    input.key,
+    fingerprint,
+    now,
+    deadline(input.method, now),
+    Number(input.pickup),
+    JSON.stringify(details),
+    JSON.stringify([day(now)]),
+    JSON.stringify(q.parcels),
+    input.method,
+    q.code,
+    q.discount,
+    q.subtotal,
+    q.fee,
+    q.saving,
+    q.total,
+  ).lastInsertRowid
+  for (const { v, quantity, addon, parts } of q.lines) {
+    const line = db.run(
+      'INSERT INTO lines(sale,variant,name,label,unit,quantity,addon) VALUES(?,?,?,?,?,?,?)',
+      id,
+      v.vid,
+      v.name,
+      v.config,
+      v.cents,
+      quantity,
+      addon,
+    ).lastInsertRowid
+    for (const { item, qty } of parts) {
+      const count = qty * quantity
+      const allocated = db.run(
+        'INSERT INTO allocations(line,unit) SELECT ?,id FROM available WHERE variant=? ORDER BY id LIMIT ?',
+        line,
+        item.vid,
+        count,
+      )
+      check(allocated.changes === count, 'Les articles ne sont plus disponibles.', 409)
+    }
+  }
+  attempt(db, id, input.method, q.total)
+  db.event('customer', 'create', id)
+  return read(db, db.one('SELECT * FROM orders WHERE id=?', id))
+}
+function customer(db, row, input) {
+  check(!row.cancelled && row.version === input.version, 'Rechargez la commande.', 409)
+  const a = input.action
+  if (a === 'askReturn' || a === 'askWarranty') {
+    check(row.stage === 3 && Number.isSafeInteger(input.index) && input.index >= 0)
+    const line = db.one(
+      'SELECT id FROM lines WHERE sale=? ORDER BY id LIMIT 1 OFFSET ?',
+      row.id,
+      input.index,
+    )
+    check(line)
+    check(
+      db.run(
+        'INSERT INTO claims(line,kind,reason) VALUES(?,?,?) ON CONFLICT DO NOTHING',
+        line.id,
+        a,
+        text(input.reason, 2000),
+      ).changes,
+      'Demande déjà enregistrée.',
+      409,
+    )
+  } else {
+    check(row.stage === 0, 'Préparation déjà commencée.', 409)
+    if (a === 'cancelOrder') release(db, row.id, false)
+    else if (a === 'editContact' || a === 'editDelivery') {
+      const old = JSON.parse(row.contact)
+      const keys =
+        a === 'editDelivery'
+          ? ['street', 'postal', 'town']
+          : [
+              'firstName',
+              'lastName',
+              'contactEmail',
+              'phone',
+              'billName',
+              'billStreet',
+              'billTown',
+              'billPostal',
+            ]
+      const updated = { ...old }
+      for (const k of keys) if (Object.hasOwn(input.fields || {}, k)) updated[k] = input.fields[k]
+      const safe = contact(updated, row.pickup)
+      if (old.contactEmail !== safe.contactEmail) db.run('DELETE FROM tickets WHERE sale=?', row.id)
+      db.run('UPDATE orders SET contact=? WHERE id=?', JSON.stringify(safe), row.id)
+    } else if (a === 'resolvePayment') {
+      check(row.payment === 'failed', 'Le paiement précédent doit être résolu.', 409)
+      const amounts = totals(row.subtotal, row.discount, row.fee, input.method, row.pickup)
+      const expires = deadline(input.method, row.created)
+      check(!expires || expires > db.now(), 'Réservation expirée.', 409)
+      db.run(
+        "UPDATE orders SET method=?,payment='due',saving=?,total=?,expires=? WHERE id=?",
+        input.method,
+        amounts.saving,
+        amounts.total,
+        expires,
+        row.id,
+      )
+      attempt(db, row.id, input.method, amounts.total)
+    } else check(false)
+  }
+  if (a !== 'cancelOrder') db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
+  db.event('customer', a, row.id)
+}
+module.exports = { create, expire, read, customer, text, day }

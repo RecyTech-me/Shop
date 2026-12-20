@@ -21,7 +21,13 @@ const headers = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': require('./policy.cjs')(),
 }
-function serve(port = 4173) {
+function serve(port = 4173, app = null) {
+  const responseHeaders = app
+    ? {
+        ...headers,
+        'Content-Security-Policy': require('./policy.cjs')(undefined, undefined, false, true),
+      }
+    : headers
   const server = http
     .createServer((req, res) => {
       function reject(status, extra = {}) {
@@ -34,6 +40,9 @@ function serve(port = 4173) {
         )
       )
         return reject(403)
+      if (app) {
+        if (app(req, res, responseHeaders)) return
+      }
       if (!['GET', 'HEAD'].includes(req.method)) return reject(405, { Allow: 'GET, HEAD' })
       const url = req.url.split('?')[0]
       const file = url === '/' ? 'index.html' : url === '/admin' ? 'admin.html' : url.slice(1)
@@ -47,8 +56,11 @@ function serve(port = 4173) {
         if (err || real !== full) return reject(404)
         fs.readFile(real, (error, data) => {
           if (error) return reject(404)
+          if (app && file === 'index.html') {
+            data = Buffer.from(data.toString().replace('<html lang=', '<html data-connected lang='))
+          }
           res.writeHead(200, {
-            ...headers,
+            ...responseHeaders,
             'Content-Type': mime[file.split('.').pop()],
             'Content-Length': data.length,
           })

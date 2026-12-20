@@ -158,6 +158,11 @@ $('lookupForm').onsubmit = async (e) => {
         'Commande introuvable dans cette session. Vous pouvez demander un nouveau lien.'
       return
     }
+    if (connected) {
+      await shopRequest('recover', { ref, email })
+      result.textContent = 'Demande enregistrée localement. Aucun e-mail envoyé.'
+      return
+    }
     result.textContent = 'Demande simulée. Aucun e-mail envoyé dans cette version locale.'
     if (found) {
       const key = crypto.randomUUID()
@@ -168,6 +173,8 @@ $('lookupForm').onsubmit = async (e) => {
       $('lookupResult').textContent =
         'Lien renouvelé localement. Ouvrez votre commande ci-dessus. Aucun e-mail envoyé.'
     }
+  } catch (error) {
+    result.textContent = error.message
   } finally {
     button.disabled = $('requestLink').disabled = false
     form.removeAttribute('aria-busy')

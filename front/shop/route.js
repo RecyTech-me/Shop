@@ -55,11 +55,50 @@ function route(initial = false) {
     if (!$('listing').hidden) window.scrollTo(0, target)
   })
 }
-window.addEventListener('hashchange', () => {
-  route()
+function initializeShop() {
+  window.addEventListener('hashchange', async () => {
+    const hash = location.hash
+    if (connected && (hash === '#suivi' || hash.startsWith('#suivi/'))) {
+      try {
+        await syncStore()
+        render()
+      } catch {
+        notifySaved('Actualisation impossible. Rechargez la page.')
+      }
+      if (location.hash !== hash) return
+    }
+    route()
+    setPageTitle()
+  })
+  restoreBasket()
+  updateCart()
+  route(true)
   setPageTitle()
-})
-restoreBasket()
-updateCart()
-route(true)
-setPageTitle()
+}
+async function openConnected() {
+  const link = location.hash.startsWith('#acces/') ? location.hash.slice(7) : null
+  if (link) history.replaceState(null, '', '#suivi')
+  try {
+    await syncStore()
+    if (link) {
+      try {
+        const { ref } = await shopRequest('exchange', { key: link })
+        await syncStore()
+        history.replaceState(null, '', '#suivi/' + ref)
+      } catch {
+        history.replaceState(null, '', '#suivi/invalide')
+      }
+    }
+    initializeShop()
+  } catch {
+    showInfo('indisponible')
+    $('information').querySelector('h1').textContent = 'Boutique indisponible'
+    const retry = document.createElement('button')
+    retry.className = 'basket-save'
+    retry.textContent = 'Réessayer'
+    retry.onclick = () => location.reload()
+    $('pageBody').replaceChildren(retry)
+  }
+}
+if (connected) openConnected()
+else initializeShop()

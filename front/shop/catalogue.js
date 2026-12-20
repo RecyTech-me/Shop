@@ -189,7 +189,9 @@ function getAvailable(p, v) {
       }),
     )
   const inPack = bundleParts.some(([key, id]) => key === p[6] && id === v.id)
-  const reserved = [...sessionOrders.values()].filter((o) => !o.cancelled).flatMap((o) => o.lines)
+  const reserved = connected
+    ? []
+    : [...sessionOrders.values()].filter((o) => !o.cancelled).flatMap((o) => o.lines)
   const used = cartItems
     .concat(reserved)
     .reduce(

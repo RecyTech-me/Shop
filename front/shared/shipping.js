@@ -9,7 +9,8 @@ const shippingRules = {
 function quoteDelivery(lines, rules = shippingRules) {
   const units = []
   for (const line of lines) {
-    const components = line.product === 'noel' ? bundleParts.map(([key]) => key) : [line.product]
+    const components =
+      !line.weights && line.product === 'noel' ? bundleParts.map(([key]) => key) : [line.product]
     for (let i = 0; i < line.quantity; i++) {
       if (line.weights) units.push(...line.weights)
       else for (const key of components) units.push(productModels[key]?.weightGrams)
@@ -39,3 +40,4 @@ function shipmentSummary(o) {
     })
     .join('\n')
 }
+if (typeof module !== 'undefined') module.exports = { quoteDelivery }

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Administration · RecyTech</title>
+    <link rel="stylesheet" href="/admin.css" />
+  </head>
+  <body>
+    <header>
+      <div class="shell nav">
+        <a class="brand" href="/"><img src="/assets/logo-paper.svg" alt="" />RecyTech</a>
+        <nav id="adminNav" hidden>
+          <a href="#commandes">Commandes</a><a href="#stock">Stock</a
+          ><button class="pref-link" id="logout">Déconnexion</button>
+        </nav>
+      </div>
+    </header>
+    <main class="shell service">
+      <section id="access" hidden>
+        <h1>Connexion</h1>
+        <form class="co-panel" id="accountForm">
+          <div class="co-fields">
+            <label class="wide"
+              >Mot de passe<input type="password" required autocomplete="current-password" id="password"
+            /></label>
+          </div>
+          <button class="basket-save">Se connecter</button>
+        </form>
+      </section>
+      <p role="status" id="notice"></p>
+      <section id="orders" hidden>
+        <div class="orders-top">
+          <h1 id="title">Commandes</h1>
+          <button class="pref-link" id="refresh">Actualiser</button>
+        </div>
+        <div id="results"></div>
+      </section>
+    </main>
+    <script src="/admin.js"></script>
+  </body>
+</html>

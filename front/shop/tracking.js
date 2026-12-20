@@ -72,6 +72,13 @@ function renderOrder(message = '') {
               : stage === 1
                 ? 'Nous préparons vos articles pour l’envoi.'
                 : 'Votre commande est en route.'
+  if (order.expired) {
+    $('orderState').textContent = 'Réservation expirée'
+    $('orderNote').textContent = 'Les articles sont de nouveau disponibles à la vente.'
+  } else if (connected && !cancelled && payment === 'due' && ['card', 'bitcoin'].includes(method)) {
+    $('orderState').textContent = 'Paiement en attente'
+    $('orderNote').textContent = 'Paiement local en attente de confirmation. Aucun débit réel.'
+  }
   $('resolvePayment').hidden = !canPay()
   $('editContact').hidden = $('cancelOrder').hidden = !canEdit()
   $('editDelivery').hidden = pickup || !canEdit()
@@ -162,7 +169,9 @@ function paymentPreview() {
   const method = $('actionFields').querySelector(':checked').value
   $('actionNote').textContent = 'Total à régler · ' + format(orderAmounts(method).total)
   $('saveAction').textContent =
-    method === 'transfer' || method === 'cash' ? 'Confirmer le choix' : 'Simuler le paiement'
+    connected || method === 'transfer' || method === 'cash'
+      ? 'Confirmer le choix'
+      : 'Simuler le paiement'
 }
 function beginAction(id) {
   if (id === 'resolvePayment' && !canPay()) return
@@ -252,6 +261,7 @@ $('trackForm').addEventListener('keydown', (e) => {
 $('trackForm').addEventListener('submit', (e) => {
   e.preventDefault()
   if (!action) return
+  if (connected) return changeConnected()
   if (action === 'resolvePayment' && canPay()) {
     order.method = $('actionFields').querySelector(':checked').value
     order.payment = ['transfer', 'cash'].includes(order.method) ? 'due' : 'paid'

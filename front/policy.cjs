@@ -1,12 +1,12 @@
-// This front has no API yet. Keep connections closed until the integration has an explicit origin.
-function policy(script = "'self'", styles = "'self'", portable = false) {
+// Only the connected local app needs same-origin requests.
+function policy(script = "'self'", styles = "'self'", portable = false, connected = false) {
   const local = portable ? '' : "'self' "
   return [
     "default-src 'none'",
     "base-uri 'none'",
     "object-src 'none'",
     "form-action 'none'",
-    "connect-src 'none'",
+    connected ? "connect-src 'self'" : "connect-src 'none'",
     'script-src ' + script,
     "script-src-attr 'none'",
     'style-src ' + styles,

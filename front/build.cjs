@@ -96,7 +96,9 @@ build(
   'Boutique',
   shopBody,
   ['shop/shop.css'],
-  ['catalogue', 'cart', 'checkout', 'tracking', 'service', 'route'].map((x) => 'shop/' + x + '.js'),
+  ['api', 'catalogue', 'cart', 'checkout', 'tracking', 'service', 'route'].map(
+    (x) => 'shop/' + x + '.js',
+  ),
   'const pages=' + JSON.stringify(JSON.parse(read('shop/pages.json'))).replaceAll('<', '\\u003c') + ';',
 )
 const adminViews = [

@@ -1,0 +1,13 @@
+{
+  "name": "recytech-backend",
+  "private": true,
+  "engines": {
+    "node": "^22.23.0 || ^24.0.0"
+  },
+  "scripts": {
+    "build": "node ../front/build.cjs",
+    "start": "npm run build && node server.cjs",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "admin": "node account.cjs"
+  }
+}

@@ -1,0 +1,163 @@
+const { check } = require('./db.cjs')
+const { quoteDelivery } = require('../front/shared/shipping.js')
+const { categories } = require('../front/shared/fixtures.js')
+const day = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(ms)
+function catalog(db) {
+  const rows = db.all(`SELECT p.*,v.id vid,v.code,v.cents,v.grams,v.label config,
+ (SELECT count(*) FROM available WHERE variant=v.id) stock
+ FROM products p JOIN variants v ON v.product=p.id WHERE p.published ORDER BY p.id,v.id`)
+  const variants = new Map(rows.map((v) => [v.vid, v]))
+  const products = new Map()
+  for (const v of rows) {
+    if (!products.has(v.slug)) products.set(v.slug, { ...v, variants: [] })
+    products.get(v.slug).variants.push(v)
+    v.parts = []
+  }
+  for (const { pack, part, qty } of db.all('SELECT * FROM components')) {
+    if (!variants.has(pack)) continue
+    const model = variants.get(pack),
+      item = variants.get(part)
+    if (!item || item.pack) {
+      model.invalid = true
+      continue
+    }
+    model.parts.push({ item, qty })
+  }
+  for (const v of rows)
+    if (v.pack)
+      v.stock =
+        v.invalid || !v.parts.length
+          ? 0
+          : Math.min(...v.parts.map(({ item, qty }) => Math.floor(item.stock / qty)))
+  return products
+}
+function landing(db, origin) {
+  return [...catalog(db).values()].map((p) => {
+    const prices = p.variants.map((v) => v.cents)
+    const min = (Math.min(...prices) / 100).toFixed(2),
+      max = (Math.max(...prices) / 100).toFixed(2)
+    const stock = p.variants.reduce((n, v) => n + v.stock, 0)
+    const category = categories[p.category][0]
+    return {
+      id: p.id,
+      slug: p.slug,
+      type: p.pack ? 'pack' : 'product',
+      name: p.name,
+      short_description: p.label,
+      description: p.description,
+      price: min,
+      regular_price: min,
+      price_html: min === max ? '' : 'Dès ' + min + ' CHF',
+      price_range: min === max ? null : { min_price: min, max_price: max },
+      currency: 'CHF',
+      categories: [{ id: category, name: category, slug: category.toLowerCase().replaceAll(' ', '-') }],
+      bundle_items: p.variants[0].parts.map(({ item, qty }) => ({
+        product_id: item.id,
+        slug: item.slug,
+        name: item.name,
+        quantity: qty,
+        selected_options: item.code === 'base' ? [] : [item.config],
+      })),
+      featured: !!p.pack,
+      stock_quantity: stock,
+      stock_status: stock ? 'instock' : 'outofstock',
+      status: 'publish',
+      permalink: origin + '/products/' + p.slug,
+      images: [
+        { id: p.id + '-0', src: origin + '/assets/' + p.slug + '.webp', alt: p.name, position: 0 },
+      ],
+    }
+  })
+}
+function promotion(db, code, lines) {
+  if (!code) return 0
+  const row = db.one('SELECT rules FROM promotions WHERE code=?', code)
+  check(row, 'Code inconnu.')
+  const c = JSON.parse(row.rules),
+    date = day(db.now())
+  const uses = db.one('SELECT count(*) n FROM orders WHERE promo=? AND cancelled=0', code).n
+  check(
+    c.enabled &&
+      (!c.limit || uses < c.limit) &&
+      (!c.start || date >= c.start) &&
+      (!c.end || date <= c.end),
+    'Code indisponible.',
+    409,
+  )
+  const eligible = lines
+    .filter(
+      ({ v }) =>
+        !c.exclude.includes(v.slug) &&
+        (['all', 'except'].includes(c.scope) ||
+          c.include.includes(c.scope === 'categories' ? String(v.category) : v.slug)),
+    )
+    .reduce((sum, l) => sum + l.amount, 0)
+  check(eligible > 0 && eligible >= c.minimum, 'Code non applicable.')
+  return c.kind === 'fixed' ? Math.min(eligible, c.amount) : Math.round((eligible * c.amount) / 10000)
+}
+function totals(subtotal, discount, fee, method, pickup) {
+  check(
+    ['cash', 'card', 'transfer', 'bitcoin'].includes(method) && (method !== 'cash' || pickup),
+    'Mode de paiement indisponible.',
+  )
+  const net = subtotal - discount
+  const saving = ['cash', 'bitcoin'].includes(method) ? Math.round(net / 10) : 0
+  return { subtotal, discount, fee, saving, total: net - saving + fee }
+}
+function quote(db, input) {
+  check(
+    Array.isArray(input.lines) &&
+      input.lines.length >= 1 &&
+      input.lines.length <= 100 &&
+      typeof input.pickup === 'boolean',
+  )
+  const products = catalog(db),
+    used = new Map(),
+    keys = new Set()
+  const lines = input.lines.map((l) => {
+    check(
+      l &&
+        Number.isSafeInteger(l.quantity) &&
+        l.quantity >= 1 &&
+        l.quantity <= 999 &&
+        typeof l.accessory === 'boolean',
+    )
+    const v = products.get(l.product)?.variants.find((v) => v.code === l.variant)
+    check(v && v.stock >= l.quantity, 'Article indisponible.', 409)
+    const key = v.vid + '-' + l.accessory
+    check(!keys.has(key), 'Regroupez les lignes identiques.')
+    keys.add(key)
+    check(!l.accessory || [3, 5].includes(v.category), 'Option indisponible.')
+    const addon = l.accessory ? 500 : 0
+    const parts = v.pack ? v.parts : [{ item: v, qty: 1 }]
+    const weights = []
+    for (const { item, qty } of parts) {
+      const n = (used.get(item.vid) || 0) + qty * l.quantity
+      check(n <= item.stock, 'Stock insuffisant pour cette combinaison.', 409)
+      used.set(item.vid, n)
+      weights.push(...Array(qty).fill(item.grams))
+    }
+    return {
+      v,
+      quantity: l.quantity,
+      accessory: l.accessory,
+      addon,
+      amount: v.cents * l.quantity + addon,
+      parts,
+      weights,
+    }
+  })
+  const shipping = input.pickup ? { parcels: [], fee: 0 } : quoteDelivery(lines)
+  check(shipping, 'Poids à vérifier.')
+  const subtotal = lines.reduce((n, l) => n + l.amount, 0)
+  check(input.code == null || (typeof input.code === 'string' && input.code.length <= 100))
+  const code = input.code?.trim().toUpperCase() || null
+  const discount = promotion(db, code, lines)
+  return {
+    lines,
+    code,
+    parcels: shipping.parcels.map((grams) => ({ grams })),
+    ...totals(subtotal, discount, shipping.fee * 100, input.method, input.pickup),
+  }
+}
+module.exports = { catalog, landing, quote, totals, day }

@@ -1,0 +1,148 @@
+const { test } = require('node:test'),
+  assert = require('node:assert/strict')
+const { database } = require('../db.cjs'),
+  { configure, issue } = require('../account.cjs')
+const { start } = require('../server.cjs')
+const { once } = require('node:events')
+const password = crypto.randomUUID()
+async function setup(t) {
+  const db = database(':memory:')
+  await configure(db, password)
+  const server = start(db, 0)
+  await once(server, 'listening')
+  const origin = 'http://127.0.0.1:' + server.address().port
+  t.after(async () => {
+    server.close()
+    await once(server, 'close')
+    db.close()
+  })
+  return { db, origin }
+}
+test('public landing, origin checks, private sessions, one-time links and logout', async (t) => {
+  const { db, origin } = await setup(t)
+  const get = (path, cookie = '') => fetch(origin + path, { headers: { cookie } })
+  const post = (path, body, cookie = '', source = origin) =>
+    fetch(origin + '/api/' + path, {
+      method: 'POST',
+      headers: { cookie, origin: source, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  const list = await get('/api/products')
+  assert.equal(list.headers.get('access-control-allow-origin'), '*')
+  assert.equal(list.headers.get('cache-control'), 'public, max-age=120')
+  const data = await list.json()
+  assert.deepEqual(await (await get('/wp-json/wc/v3/products')).json(), data)
+  const pc = data.find((p) => p.slug === 'optiplex7060')
+  assert.equal(pc.price, '50.00')
+  assert.deepEqual(pc.price_range, { min_price: '50.00', max_price: '65.00' })
+  assert.equal(pc.stock_quantity, 13)
+  assert.equal((await fetch(pc.images[0].src)).status, 200)
+  assert.equal(
+    (await fetch(pc.permalink, { redirect: 'manual' })).headers.get('location'),
+    '/#produit/optiplex7060',
+  )
+  assert.equal((await get('/api/admin/dashboard')).status, 401)
+  const cookie = (r) => r.headers.get('set-cookie').split(';')[0]
+  const a = cookie(await get('/api/session')),
+    b = cookie(await get('/api/session'))
+  const input = {
+    key: crypto.randomUUID(),
+    contact: { firstName: 'Test', lastName: 'Local', contactEmail: 'test@example.org' },
+    lines: [{ product: 'noel', variant: 'base', accessory: false, quantity: 1 }],
+    method: 'cash',
+    pickup: true,
+    expected: 7200,
+  }
+  assert.equal((await post('orders', input, a, 'https://other.invalid')).status, 403)
+  const saved = await (await post('orders', input, a)).json()
+  assert.equal(saved.totalCents, 7200)
+  assert.equal((await (await post('orders', input, a)).json()).ref, saved.ref)
+  const orders = async (key) => (await (await get('/api/session', key)).json()).orders
+  assert.equal((await orders(b)).length, 0)
+  assert.equal(
+    (await post('order', { ref: saved.ref, version: 1, action: 'cancelOrder' }, b)).status,
+    404,
+  )
+  assert.equal((await post('order', { ref: saved.ref, version: 1, action: 'paid' }, a)).status, 400)
+  const token = db.transaction(() => issue(db, saved.ref, input.contact.contactEmail))
+  assert.equal((await post('exchange', { key: token }, b)).status, 200)
+  assert.equal((await post('exchange', { key: token }, a)).status, 404)
+  assert.equal((await orders(a)).length, 0)
+  assert.equal((await orders(b)).length, 1)
+  assert.equal((await post('admin/login', { password: 'incorrect' })).status, 401)
+  const login = await post('admin/login', { password })
+  assert.match(login.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/)
+  const admin = cookie(login)
+  assert.equal((await get('/api/admin/dashboard', admin)).status, 200)
+  await post('admin/logout', {}, admin)
+  assert.equal((await get('/api/admin/dashboard', admin)).status, 401)
+  assert.equal((await get('/data/sandbox.sqlite')).status, 404)
+})
+test('Chromium checkout → reload → edit → admin → tracking', async (t) => {
+  const { origin } = await setup(t)
+  const { chromium } = require(
+    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+  )
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    chromiumSandbox: true,
+  })
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 850 } })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => {
+      if (m.text().includes('Content Security Policy')) errors.push(m.text().slice(0, 200))
+    })
+    page.setDefaultTimeout(4000)
+    await page.route('https://**/*', (r) => r.abort())
+    try {
+      await page.goto(origin + '/#produit/optiplex7060')
+      await page.click('#addButton')
+      await page.click('#pickup')
+      await page.click('#orderButton')
+      for (const [k, v] of Object.entries({
+        firstName: 'Demo',
+        lastName: 'Local',
+        contactEmail: 'demo@example.org',
+      }))
+        await page.fill('#' + k, v)
+      await page.click('#cashPay')
+      await page.click('#reviewButton')
+      await page.click('#simulateButton')
+      await page.waitForSelector('#tracking')
+      const ref = await page.innerText('#orderRef')
+      await page.reload()
+      await page.waitForSelector('#tracking')
+      assert.equal(await page.innerText('#orderRef'), ref)
+      await page.click('#editContact')
+      await page.fill('#track-firstName', 'Amélie')
+      await page.click('#saveAction')
+      await page.waitForSelector('#orderContact:has-text("Amélie")')
+      const admin = await browser.newPage()
+      admin.setDefaultTimeout(5000)
+      try {
+        await admin.goto(origin + '/admin')
+        await admin.fill('#password', password)
+        await admin.click('#accountForm button')
+        await admin.click('.order-row:has-text("Amélie")')
+        await admin.getByText('Commencer la préparation', { exact: true }).click()
+        await admin.getByRole('button', { name: 'Confirmer', exact: true }).click()
+        await admin.waitForSelector('h2:has-text("En préparation")')
+        await page.reload()
+        await page.waitForSelector('#orderState:has-text("En préparation")')
+        assert(await page.isHidden('#cancelOrder'))
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+        assert.deepEqual(errors, [])
+      } catch (e) {
+        console.log('admin', (await admin.innerText('body')).slice(0, 300))
+        throw e
+      }
+    } catch (e) {
+      console.log('client', errors, (await page.innerText('body')).slice(0, 580))
+      throw e
+    }
+  } finally {
+    await browser.close()
+  }
+})
