@@ -20,7 +20,8 @@ $('username').required = staffMode
 function lock(message = '') {
   stockQuery = ''
   data = null
-  $('orders').hidden = $('adminNav').hidden = true
+  $('workspace').hidden = $('views').hidden = $('adminNav').hidden = true
+  clearPrivateViews()
   $('results').replaceChildren()
   $('access').hidden = false
   $('password').value = ''
@@ -66,6 +67,9 @@ async function api(path, input, afterLogin = false) {
       return
     }
     data = body
+    if (path === 'promotion') $('promoDialog').close()
+    if (path === 'sale') location.hash = 'dossier/' + body.saleRef
+    if (path === 'product') location.hash = 'produits'
     draw()
     if (path === 'product') window.scrollTo(0, 0)
     if (input)
@@ -80,6 +84,10 @@ async function api(path, input, afterLogin = false) {
       error instanceof TypeError ? 'Connexion au serveur impossible. Réessayez.' : error.message
     if (!data) lock(message)
     else {
+      if (path === 'promotion' && $('promoDialog').open) {
+        $('promoError').textContent = message
+        return
+      }
       $('notice').textContent = message
       $('notice').scrollIntoView({ block: 'center' })
     }
@@ -180,7 +188,7 @@ function productEditor(list, item) {
       'Sans stock, la fiche publiée reste absente de la liste. Ajoutez les exemplaires dans Stock.',
     ),
     el('button', 'Enregistrer', 'basket-save'),
-    button('Annuler', draw),
+    button('Annuler', () => (location.hash = 'produits')),
   )
   form.onsubmit = (e) => {
     e.preventDefault()
@@ -201,22 +209,9 @@ function productEditor(list, item) {
   form.scrollIntoView({ block: 'start' })
   name.focus({ preventScroll: true })
 }
-function productTable(list) {
-  list.append(button('Nouveau produit', () => productEditor(list), 'basket-save'))
-  for (const item of data.products) {
-    const row = el('section', '', 'co-panel')
-    row.append(
-      el('h2', item.name),
-      el('p', (item.published ? 'Publié' : 'Brouillon') + ' · ' + item.slug),
-      el('p', item.variants.map((v) => v.label + ' · ' + money(v.cents)).join(' / ')),
-      button('Modifier', () => productEditor(list, item)),
-    )
-    list.append(row)
-  }
-}
 let stockQuery = ''
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-function inventory(item, row) {
+function inventoryUnits(item, row) {
   const details = el('details', '', 'inventory')
   const summary = el('summary')
   details.append(summary)
@@ -250,173 +245,104 @@ function inventory(item, row) {
     return !row.hidden
   }
 }
-function draw() {
-  if (!data) return
-  $('access').hidden = true
-  $('orders').hidden = $('adminNav').hidden = false
-  const list = $('results')
-  list.replaceChildren()
-  const page = ['#stock', '#produits'].includes(location.hash) ? location.hash : '#commandes'
-  $('title').textContent = page[1].toUpperCase() + page.slice(2)
-  for (const link of $('adminNav').querySelectorAll('a'))
-    link.setAttribute('aria-current', link.hash === page ? 'page' : 'false')
-  if (page === '#produits') return productTable(list)
-  for (const r of data.reviews || [])
-    list.append(el('p', 'Paiement à rapprocher · ' + r.ref + ' · ' + r.id))
-  if (page === '#commandes' && data.history?.length) {
-    const history = el('details')
-    history.append(el('summary', 'Anciennes commandes · ' + data.history.length))
-    if (data.external) {
-      const link = el('a', 'Gérer les anciennes commandes · connexion historique')
-      link.href = '/admin/orders'
-      history.append(link)
-    }
-    for (const o of data.history)
-      history.append(el('p', [o.ref, o.created, o.status, money(o.amount)].join(' · ')))
-    list.append(history)
-  }
-  if (page === '#stock') {
-    if (data.issues?.length) {
-      const issues = el('details')
-      issues.append(el('summary', 'Migration · ' + data.issues.length + ' points à vérifier'))
-      for (const i of data.issues) {
-        issues.append(el('p', i.name + ' · ' + i.detail))
-        if (data.role === 'superadmin') {
-          const form = el('form', '', 'co-fields')
-          const label = el('label', 'Correction déjà effectuée')
-          const note = Object.assign(el('input'), { required: true, maxLength: 500 })
-          label.append(note)
-          form.append(label, el('button', 'Marquer comme vérifié', 'pref-link'))
-          form.onsubmit = (e) => {
-            e.preventDefault()
-            api('reconcile', { issue: i.id, note: note.value })
-          }
-          issues.append(form)
-        }
+function renderUnits(list, product) {
+  const back = el('a', '← Retour au stock', 'back-link')
+  back.href = '#stock'
+  list.append(back)
+  const search = Object.assign(el('input'), { type: 'search', value: stockQuery })
+  const title = el('label', 'Produit, configuration, identifiant ou commande', 'wide')
+  title.append(search)
+  const filters = el('div', '', 'co-fields')
+  filters.append(title)
+  const empty = el('p', 'Aucun exemplaire ou produit trouvé.')
+  list.append(filters, empty)
+  const rows = []
+  for (const item of data.stock.filter((item) => item.product === product.id)) {
+    const row = el('section', '', 'co-panel')
+    row.append(
+      el('h2', item.name),
+      el(
+        'p',
+        item.label + ' · ' + item.available + (item.available === 1 ? ' disponible' : ' disponibles'),
+      ),
+    )
+    if (item.pool) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
+    rows.push(inventoryUnits(item, row))
+    const add = button('Ajouter un exemplaire', () => {
+      const form = el('form', '', 'co-fields')
+      const field = el('label', 'Service Tag ou numéro de série', 'wide'),
+        serial = el('input')
+      field.append(serial)
+      const missing = el('input')
+      missing.type = 'checkbox'
+      missing.onchange = () => {
+        serial.disabled = missing.checked
+        if (missing.checked) serial.value = ''
       }
-      list.append(issues)
-    }
-    const search = Object.assign(el('input'), { type: 'search', value: stockQuery })
-    const title = el('label', 'Produit, configuration, identifiant ou commande', 'wide')
-    title.append(search)
-    const filters = el('div', '', 'co-fields')
-    filters.append(title)
-    const empty = el('p', 'Aucun exemplaire ou produit trouvé.')
-    list.append(filters, empty)
-    const rows = []
-    for (const item of data.stock) {
-      const row = el('section', '', 'co-panel')
-      row.append(
-        el('h2', item.name),
-        el(
-          'p',
-          item.label + ' · ' + item.available + (item.available === 1 ? ' disponible' : ' disponibles'),
-        ),
-      )
-      if (item.pool) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
-      rows.push(inventory(item, row))
-      const add = button('Ajouter un exemplaire', () => {
+      const label = el('label', 'Sans numéro de série', 'co-check')
+      label.prepend(missing)
+      form.append(field, label, el('button', 'Enregistrer', 'basket-save'), button('Annuler', draw))
+      form.onsubmit = (e) => {
+        e.preventDefault()
+        api('stock', { variant: item.id, serial: serial.value, noSerial: missing.checked })
+      }
+      actions.replaceWith(form)
+      serial.focus()
+    })
+    const actions = el('div', '', 'stock-actions')
+    actions.append(
+      add,
+      button('Ajouter un lot', () => {
         const form = el('form', '', 'co-fields')
-        const field = el('label', 'Service Tag ou numéro de série', 'wide'),
-          serial = el('input')
-        field.append(serial)
-        const missing = el('input')
-        missing.type = 'checkbox'
-        missing.onchange = () => {
-          serial.disabled = missing.checked
-          if (missing.checked) serial.value = ''
-        }
-        const label = el('label', 'Sans numéro de série', 'co-check')
-        label.prepend(missing)
-        form.append(field, label, el('button', 'Enregistrer', 'basket-save'), button('Annuler', draw))
+        const label = el('label', 'Numéros de série (un par ligne, 100 maximum)', 'wide')
+        const serials = Object.assign(el('textarea'), { required: true, rows: 5 })
+        label.append(serials)
+        form.append(label, el('button', 'Enregistrer le lot', 'basket-save'), button('Annuler', draw))
         form.onsubmit = (e) => {
           e.preventDefault()
-          api('stock', { variant: item.id, serial: serial.value, noSerial: missing.checked })
+          api('stock', {
+            variant: item.id,
+            action: 'batch',
+            serials: serials.value
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          })
         }
         actions.replaceWith(form)
-        serial.focus()
-      })
-      const actions = el('div', '', 'stock-actions')
-      actions.append(
-        add,
-        button('Ajouter un lot', () => {
-          const form = el('form', '', 'co-fields')
-          const label = el('label', 'Numéros de série (un par ligne, 100 maximum)', 'wide')
-          const serials = Object.assign(el('textarea'), { required: true, rows: 5 })
-          label.append(serials)
-          form.append(label, el('button', 'Enregistrer le lot', 'basket-save'), button('Annuler', draw))
-          form.onsubmit = (e) => {
-            e.preventDefault()
-            api('stock', {
-              variant: item.id,
-              action: 'batch',
-              serials: serials.value
-                .split('\n')
-                .map((s) => s.trim())
-                .filter(Boolean),
-            })
-          }
-          actions.replaceWith(form)
-          serials.focus()
-        }),
-      )
-      if (!item.pool || item.pool === item.id) row.append(actions)
-      const price = el('form', '', 'co-fields')
-      const priceField = el('label', 'Prix en CHF'),
-        value = el('input')
-      value.type = 'number'
-      value.min = '0.01'
-      value.max = '99999'
-      value.step = '0.01'
-      value.required = true
-      value.value = (item.cents / 100).toFixed(2)
-      priceField.append(value)
-      price.append(priceField, el('button', 'Modifier le prix', 'pref-link'))
-      price.onsubmit = (e) => {
-        e.preventDefault()
-        api('stock', {
-          action: 'price',
-          variant: item.id,
-          expected: item.cents,
-          cents: Math.round(value.valueAsNumber * 100),
-        })
-      }
-      row.insertBefore(price, row.lastChild)
-      list.append(row)
-    }
-    search.oninput = () => {
-      stockQuery = search.value
-      const query = normalize(stockQuery.trim())
-      empty.hidden = rows.map((filter) => filter(query)).some(Boolean)
-    }
-    search.oninput()
-    return
-  }
-  const selected = data.orders.find((o) => location.hash === '#dossier/' + o.ref)
-  if (selected) return detail(selected, list)
-  if (!data.orders.length) list.append(el('p', 'Aucune commande enregistrée.'))
-  const table = el('div', '', 'orders-table')
-  const head = el('div', '', 'order-row order-head')
-  for (const name of ['Commande', 'Client', 'Statut', 'Paiement', 'Montant'])
-    head.append(el('span', name))
-  table.append(head)
-  for (const o of data.orders) {
-    const link = el('a', '', 'order-row')
-    link.href = '#dossier/' + o.ref
-    const ref = el('span')
-    ref.append(el('b', o.ref, 'ref'), el('small', o.dates[0]))
-    const amount = el('span')
-    amount.append(el('strong', money(o.totalCents)))
-    link.append(
-      ref,
-      el('span', o.firstName + ' ' + o.lastName),
-      el('span', state(o), 'stage'),
-      el('span', payment(o), 'money'),
-      amount,
+        serials.focus()
+      }),
     )
-    table.append(link)
+    if (!item.pool || item.pool === item.id) row.append(actions)
+    const price = el('form', '', 'co-fields')
+    const priceField = el('label', 'Prix en CHF'),
+      value = el('input')
+    value.type = 'number'
+    value.min = '0.01'
+    value.max = '99999'
+    value.step = '0.01'
+    value.required = true
+    value.value = (item.cents / 100).toFixed(2)
+    priceField.append(value)
+    price.append(priceField, el('button', 'Modifier le prix', 'pref-link'))
+    price.onsubmit = (e) => {
+      e.preventDefault()
+      api('stock', {
+        action: 'price',
+        variant: item.id,
+        expected: item.cents,
+        cents: Math.round(value.valueAsNumber * 100),
+      })
+    }
+    row.insertBefore(price, row.lastChild)
+    list.append(row)
   }
-  if (data.orders.length) list.append(table)
+  search.oninput = () => {
+    stockQuery = search.value
+    const query = normalize(stockQuery.trim())
+    empty.hidden = rows.map((filter) => filter(query)).some(Boolean)
+  }
+  search.oninput()
 }
 const payment = (o) =>
   o.cancelled && o.payment === 'paid'
@@ -599,12 +525,13 @@ $('accountForm').onsubmit = (e) => {
 }
 $('logout').onclick = () => api('logout', {})
 $('refresh').onclick = () => api('dashboard')
-window.addEventListener('hashchange', draw)
+window.addEventListener('hashchange', () => {
+  draw()
+  window.scrollTo(0, 0)
+})
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
     lock()
     api('dashboard')
   }
 })
-if (document.documentElement.dataset.session === 'false') lock()
-else api('dashboard')

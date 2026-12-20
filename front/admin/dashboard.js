@@ -48,7 +48,7 @@ function drawDashboard() {
   recent.replaceChildren()
   for (const o of [...records].sort((a, b) => timestamp(b).localeCompare(timestamp(a))).slice(0, 5)) {
     const row = makeText('a', '')
-    row.href = '#dossier/' + o.ref
+    row.href = o.archived ? '#archive/' + o.id : '#dossier/' + o.ref
     const customer = makeText('span', ''),
       [key, label] = stateOf(o)
     customer.append(

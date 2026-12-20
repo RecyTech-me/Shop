@@ -51,6 +51,7 @@ function showCampaigns() {
     badge.dataset.tone = status === 'Actif' ? 'ready' : status === 'Planifié' ? 'active' : 'closed'
     const actions = makeText('div', '', 'promo-actions')
     const toggle = actionButton(c.enabled ? 'Désactiver' : 'Activer', () => {
+      if (typeof saveCampaign === 'function') return saveCampaign(c, { ...c, enabled: !c.enabled })
       c.enabled = !c.enabled
       showCampaigns()
       notifySaved(c.code + (c.enabled ? ' activé.' : ' désactivé.'))
@@ -144,7 +145,7 @@ function editCampaign(c) {
   $('promoHeading').textContent = c ? 'Modifier le code' : 'Créer un code'
   $('promoError').textContent = ''
   $('promoName').value = c?.code || ''
-  $('promoName').readOnly = !!c?.uses
+  $('promoName').readOnly = typeof saveCampaign === 'function' ? !!c : !!c?.uses
   $('promoKind').value = c?.kind || 'percent'
   $('promoValue').value = c ? c.amount / 100 : ''
   $('promoScope').value = c?.scope || 'all'
@@ -192,6 +193,7 @@ $('promoForm').onsubmit = (e) => {
     return fail('Sélectionnez au moins un produit à exclure.')
   if (!campaignProducts().some((p) => promoEligible(c, p)))
     return fail('Sélectionnez au moins un produit éligible.')
+  if (typeof saveCampaign === 'function') return saveCampaign(old, c)
   if (old) Object.assign(old, c)
   else campaigns.unshift(c)
   $('promoDialog').close()

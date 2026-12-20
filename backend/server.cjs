@@ -1,5 +1,3 @@
-const fs = require('node:fs'),
-  path = require('node:path')
 const serve = require('../front/serve.cjs')
 const { database, check, Problem, digest } = require('./db.cjs')
 const { login, token } = require('./account.cjs')
@@ -54,10 +52,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       buckets.set(key, { count: 0, until: now + 60000 })
     check(++buckets.get(key).count <= max, 'Trop de demandes. Réessayez dans une minute.', 429)
   }
-  const files = { '/admin': 'admin.html', '/admin.html': 'admin.html', '/admin.js': 'admin.js' }
-  const pages = Object.fromEntries(
-    Object.entries(files).map(([url, file]) => [url, fs.readFileSync(path.join(__dirname, file))]),
-  )
+  const pages = require('./admin-view.cjs').pages()
   async function dispatch(req, res, headers, url) {
     const origin = provider?.origin || 'http://' + req.headers.host
     const post = req.method === 'POST'
@@ -184,6 +179,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       return json(
         db.transaction(() => {
           expire(db)
+          let saleRef
           if (post && url === '/api/admin/order') {
             if (provider && ['paid', 'failed', 'refund'].includes(input.action)) {
               const sale = db.one('SELECT method FROM orders WHERE ref=?', input.ref)
@@ -194,14 +190,25 @@ function start(db, port = 4174, provider = null, gateway = null) {
               )
             }
             operate(db, user.name, input)
-          } else if (post && url === '/api/admin/reconcile') reconcile(db, user, input)
+          } else if (post && url === '/api/admin/promotion')
+            require('./campaigns.cjs').save(db, user, input)
+          else if (post && url === '/api/admin/sale')
+            saleRef = require('./staff-sale.cjs').sale(db, user, input)
+          else if (post && url === '/api/admin/reconcile') reconcile(db, user, input)
           else if (post && url === '/api/admin/product') saveProduct(db, user.name, input)
           else if (post && url === '/api/admin/stock') stock(db, user.name, input)
           else check(!post && url === '/api/admin/dashboard', 'Route introuvable.', 404)
           return {
             ...dashboard(db),
+            saleRef,
             external: !!provider,
             role: user.role,
+            account: user.name,
+            bitcoin: !!provider?.bitcoin,
+            team:
+              staffMode && user.role === 'superadmin'
+                ? db.all('SELECT name,role FROM staff ORDER BY name')
+                : [],
             reviews: provider
               ? db.all(
                   "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating')",

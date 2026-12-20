@@ -63,5 +63,7 @@ const checkoutMethods = {
   cash: 'Espèces au retrait',
 }
 function orderAmounts(method, record = order) {
+  if (record.totalCents != null && record.method === method && record.adminRecord)
+    return { total: record.totalCents / 100 }
   return discountTotals(record.lines, method, record.promo, record.fee, record.rate, record.manualCents)
 }

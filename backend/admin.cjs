@@ -2,15 +2,16 @@ const { check } = require('./db.cjs')
 const { read, text, day } = require('./orders.cjs')
 const { productList, categories } = require('./products.cjs')
 function dashboard(db) {
-  const orders = db.all('SELECT * FROM orders ORDER BY id DESC LIMIT 100').map((row) => ({
+  const orders = db.all('SELECT * FROM orders ORDER BY id DESC').map((row) => ({
     ...read(db, row, true),
+    created: row.created,
     mail: db.all(
       "SELECT recipient,subject,created FROM mail WHERE sale=? AND kind='message' ORDER BY id DESC",
       row.id,
     ),
   }))
   const stock = db.all(`
-    SELECT v.id,p.name,v.label,v.cents FROM variants v JOIN products p ON v.product=p.id
+    SELECT v.id,v.product,p.name,v.label,v.cents FROM variants v JOIN products p ON v.product=p.id
     WHERE NOT p.pack ORDER BY p.id,v.id`)
   const index = new Map(
     stock.map((item) => {
@@ -35,14 +36,30 @@ function dashboard(db) {
       item.pool = pool
       item.available = index.get(pool).available
     }
+  const history = migrated
+    ? db.all(`SELECT o.id,o.ref,o.status,o.amount,o.created,o.provider,
+    json_extract(r.data,'$.customer_name') customer,json_extract(r.data,'$.customer_email') email
+    FROM legacy_orders o LEFT JOIN legacy_records r ON r.kind='orders' AND r.id=CAST(o.id AS TEXT) ORDER BY o.id DESC`)
+    : []
+  const archive = new Map(history.map((o) => [o.id, Object.assign(o, { lines: [] })]))
+  if (migrated)
+    for (const { sale, ...line } of db.all(
+      'SELECT sale,name,quantity,amount FROM legacy_lines ORDER BY sale,position',
+    ))
+      archive.get(sale).lines.push(line)
   return {
+    movements: db.all(
+      "SELECT created,actor,action,target FROM events WHERE action IN ('block','unblock','add-unit','price','reconcile','resume-stock') ORDER BY id DESC LIMIT 200",
+    ),
+    photos: migrated
+      ? db.all('SELECT product,min(position) position FROM product_photos GROUP BY product')
+      : [],
+    campaigns: require('./campaigns.cjs').list(db),
+    history,
     issues: migrated
       ? db.all(
           'SELECT i.rowid id,p.name,i.detail FROM legacy_issues i JOIN products p ON p.id=i.product LEFT JOIN reconciled r ON r.issue=i.rowid WHERE r.issue IS NULL',
         )
-      : [],
-    history: migrated
-      ? db.all('SELECT ref,status,amount,created FROM legacy_orders ORDER BY id DESC')
       : [],
     orders,
     products: productList(db),

@@ -7,16 +7,8 @@
     <link rel="stylesheet" href="/admin.css" />
   </head>
   <body class="connected-admin">
-    <header>
-      <div class="shell nav">
-        <a class="brand" href="/"><img src="/assets/logo-paper.svg" alt="" />RecyTech</a>
-        <nav id="adminNav" hidden>
-          <a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a
-          ><button class="pref-link" id="logout">Déconnexion</button>
-        </nav>
-      </div>
-    </header>
-    <main class="shell service">
+    <!-- shared header -->
+    <div class="shell">
       <section id="access" hidden>
         <h1>Connexion</h1>
         <form method="post" class="co-panel" id="accountForm">
@@ -44,14 +36,15 @@
         </form>
       </section>
       <p role="status" id="notice"></p>
-      <section id="orders" hidden>
+      <section id="workspace" hidden>
         <div class="orders-top">
           <h1 id="title">Commandes</h1>
           <button class="pref-link" id="refresh">Actualiser</button>
         </div>
         <div id="results"></div>
       </section>
-    </main>
+    </div>
+    <div id="views" hidden><!-- shared views --></div>
     <script src="/admin.js"></script>
   </body>
 </html>
