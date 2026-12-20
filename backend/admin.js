@@ -240,6 +240,11 @@ function draw() {
   if (page === '#commandes' && data.history?.length) {
     const history = el('details')
     history.append(el('summary', 'Anciennes commandes · ' + data.history.length))
+    if (data.external) {
+      const link = el('a', 'Gérer les anciennes commandes · connexion historique')
+      link.href = '/admin/orders'
+      history.append(link)
+    }
     for (const o of data.history)
       history.append(el('p', [o.ref, o.created, o.status, money(o.amount)].join(' · ')))
     list.append(history)

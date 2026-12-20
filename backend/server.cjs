@@ -38,7 +38,7 @@ async function body(req, raw = false) {
 }
 const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
-function start(db, port = 4174, provider = null) {
+function start(db, port = 4174, provider = null, gateway = null) {
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
   if (provider) {
     providers.prepare(db)
@@ -327,6 +327,7 @@ function start(db, port = 4174, provider = null) {
   const server = serve(
     port,
     (req, res, headers) => {
+      if (gateway?.(req, res)) return true
       const url = req.url.split('?')[0]
       if (
         !Object.hasOwn(pages, url) &&

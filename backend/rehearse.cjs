@@ -101,7 +101,7 @@ async function rehearse(live, folder, verify = inspect) {
     db.close()
   }
 }
-module.exports = { rehearse }
+module.exports = { rehearse, settings }
 if (require.main === module) {
   process.umask(0o077)
   const folder = fs.mkdtempSync(path.resolve('migration-'))

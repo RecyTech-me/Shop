@@ -202,3 +202,33 @@ test('Bitcoin verifies invoice, rejects forged callbacks and never creates two i
   assert.equal(db.one('SELECT payment FROM orders').payment, 'paid')
   assert.equal(db.one('SELECT count(*) n FROM mail').n, 2)
 })
+test('Cutover gate blocks writes and only delegates historical routes', (t) => {
+  const { db } = fixture(t)
+  let open = false
+  const hits = []
+  const gate = require('../gateway.cjs').gateway(
+    (req) => hits.push(req.url),
+    () => open,
+    db,
+  )
+  const res = {
+    writeHead(status) {
+      this.status = status
+    },
+    end() {},
+  }
+  assert.equal(gate({ method: 'POST', url: '/api/orders' }, res), true)
+  assert.equal(res.status, 503)
+  open = true
+  for (const url of [
+    '/api/orders',
+    '/checkout',
+    '/checkout/stripe/intent',
+    '/admin/orders/new',
+    '/admin/products/new',
+  ])
+    assert.equal(gate({ method: 'POST', url }, res), false)
+  for (const url of ['/admin/orders/12/update', '/webhooks/stripe'])
+    assert.equal(gate({ method: 'POST', url }, res), true)
+  assert.deepEqual(hits, ['/admin/orders/12/update', '/webhooks/stripe'])
+})
