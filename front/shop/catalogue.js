@@ -178,6 +178,7 @@ $('products').addEventListener('click', (e) => {
   }
 })
 function getAvailable(p, v) {
+  if (connected && !publishedSlugs.has(p[6])) return 0
   if (p[6] === 'noel')
     return Math.min(
       ...bundleParts.map(([key, id]) => {
@@ -243,7 +244,7 @@ function updatePurchase() {
         '<div><dt>' +
         escapeHTML(key) +
         '</dt><dd>' +
-        escapeHTML(key === 'Mémoire vive' ? v.id + ' Go' : val) +
+        escapeHTML(key === 'Mémoire vive' ? (/^\d+$/.test(v.id) ? v.id + ' Go' : v.name) : val) +
         '</dd></div>',
     )
     .join('')

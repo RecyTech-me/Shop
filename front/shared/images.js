@@ -134,7 +134,8 @@ function refreshPhotos(root, detail = false) {
 
 function photo(p, detail = false) {
   if (p[8]) return packPhoto()
-  if (!Object.hasOwn(frames, p[6]) || !Object.hasOwn(imageAssets, p[6])) return ''
+  if (!Object.hasOwn(frames, p[6]) || !Object.hasOwn(imageAssets, p[6]))
+    return '<img src="/assets/logo-footer.svg" alt="Photo à venir">'
   const [w, h] = p[7] ? [246, 214] : [800, 600]
   const label = detail ? 'role="img" aria-label="' + escapeHTML(p[0]) + '"' : 'aria-hidden="true"'
   const [, , fw, fh] = frames[p[6]]

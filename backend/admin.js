@@ -49,6 +49,7 @@ async function api(path, input) {
     }
     data = body
     draw()
+    if (path === 'product') window.scrollTo(0, 0)
     if (input)
       $('notice').textContent =
         input.action === 'message'
@@ -56,8 +57,122 @@ async function api(path, input) {
           : 'Modification enregistrée.'
   } catch (error) {
     $('notice').textContent = error.message
+    $('notice').scrollIntoView({ block: 'center' })
   } finally {
     busy = false
+  }
+}
+function productEditor(list, item) {
+  const form = el('form', '', 'co-panel')
+  form.id = 'productEditor'
+  const fields = el('div', '', 'co-fields')
+  function field(parent, title, value, options = {}, tag = 'input') {
+    const label = el('label', title, 'wide')
+    const input = Object.assign(el(tag), { required: true, value, ...options })
+    label.append(input)
+    parent.append(label)
+    return input
+  }
+  const name = field(fields, 'Nom du produit', item?.name || '', { maxLength: 120 })
+  const label = field(fields, 'Libellé court', item?.label || '', { maxLength: 80 })
+  const description = field(
+    fields,
+    'Description',
+    item?.description || '',
+    { rows: 4, maxLength: 3000 },
+    'textarea',
+  )
+  const slug = field(fields, 'Adresse du produit (ex. dell-7400)', item?.slug || '', {
+    maxLength: 80,
+    disabled: !!item,
+  })
+  const category = field(fields, 'Catégorie', '', { disabled: !!item }, 'select')
+  data.categories.forEach((title, i) => {
+    if (i && (item?.pack || i < data.categories.length - 1)) category.add(new Option(title, i))
+  })
+  category.value = item?.category ?? 1
+  const grams = item?.pack
+    ? null
+    : field(fields, 'Poids en grammes', item?.variants[0].grams ?? '', {
+        type: 'number',
+        min: 1,
+        max: 29000,
+      })
+  const variants = el('div')
+  function addVariant(v) {
+    const row = el('fieldset', '', 'co-fields')
+    row.append(el('legend', 'Configuration'))
+    const code = field(row, 'Code unique', v?.code ?? (variants.childElementCount ? '' : 'base'), {
+      maxLength: 40,
+      disabled: !!v,
+    })
+    const label = field(
+      row,
+      'Nom de configuration',
+      v?.label ?? (variants.childElementCount ? '' : 'Configuration standard'),
+      { maxLength: 100 },
+    )
+    const price = field(row, 'Prix en CHF', v ? (v.cents / 100).toFixed(2) : '', {
+      type: 'number',
+      min: '0.01',
+      max: '99999',
+      step: '0.01',
+    })
+    if (!v && variants.childElementCount)
+      row.append(button('Retirer cette configuration', () => row.remove()))
+    row.readVariant = () => ({
+      code: code.value,
+      label: label.value,
+      cents: Math.round(price.valueAsNumber * 100),
+    })
+    variants.append(row)
+  }
+  if (item) item.variants.forEach(addVariant)
+  else addVariant()
+  form.append(el('h2', item ? item.name : 'Nouveau produit'), fields, variants)
+  if (!item?.pack) form.append(button('Ajouter une configuration', () => addVariant()))
+  const publish = el('label', 'Publier dans la boutique', 'co-check')
+  const published = Object.assign(el('input'), { type: 'checkbox', checked: !!item?.published })
+  publish.prepend(published)
+  form.append(
+    publish,
+    el(
+      'p',
+      'Sans stock, la fiche publiée reste absente de la liste. Ajoutez les exemplaires dans Stock.',
+    ),
+    el('button', 'Enregistrer', 'basket-save'),
+    button('Annuler', draw),
+  )
+  form.onsubmit = (e) => {
+    e.preventDefault()
+    api('product', {
+      id: item?.id,
+      revision: item?.revision,
+      name: name.value,
+      label: label.value,
+      description: description.value,
+      slug: slug.value,
+      category: Number(category.value),
+      grams: grams?.valueAsNumber ?? 0,
+      published: published.checked,
+      variants: Array.from(variants.children, (row) => row.readVariant()),
+    })
+  }
+  list.replaceChildren(form)
+  form.scrollIntoView({ block: 'start' })
+  name.focus({ preventScroll: true })
+}
+function productTable(list) {
+  list.append(button('Nouveau produit', () => productEditor(list), 'basket-save'))
+  for (const item of data.products) {
+    const row = el('section', '', 'co-panel')
+    row.append(
+      el('h2', item.name),
+      el('p', (item.published ? 'Publié' : 'Brouillon') + ' · ' + item.slug),
+      el('p', item.variants.map((v) => v.label + ' · ' + money(v.cents)).join(' / ')),
+      button('Modifier', () => productEditor(list, item)),
+    )
+    list.append(row)
   }
 }
 function draw() {
@@ -66,11 +181,12 @@ function draw() {
   $('orders').hidden = $('adminNav').hidden = false
   const list = $('results')
   list.replaceChildren()
-  const stock = location.hash === '#stock'
-  $('title').textContent = stock ? 'Stock' : 'Commandes'
+  const page = ['#stock', '#produits'].includes(location.hash) ? location.hash : '#commandes'
+  $('title').textContent = page[1].toUpperCase() + page.slice(2)
   for (const link of $('adminNav').querySelectorAll('a'))
-    link.setAttribute('aria-current', link.hash === (stock ? '#stock' : '#commandes') ? 'page' : 'false')
-  if (stock) {
+    link.setAttribute('aria-current', link.hash === page ? 'page' : 'false')
+  if (page === '#produits') return productTable(list)
+  if (page === '#stock') {
     for (const item of data.stock) {
       const row = el('section', '', 'co-panel')
       row.append(el('h2', item.name), el('p', item.label + ' · ' + item.available + ' disponibles'))

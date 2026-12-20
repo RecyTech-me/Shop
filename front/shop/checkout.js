@@ -32,12 +32,12 @@ function checkoutPrice() {
 function checkoutLine(x) {
   const p = itemProduct(x)
   const options = [
-    getVariants(p).length > 1 ? x.configuration : '',
+    !p || getVariants(p).length > 1 ? x.configuration : '',
     x.accessory ? 'Câble vidéo' : '',
   ].filter(Boolean)
   return (
     '<div class="co-item"><div class="basket-image" aria-hidden="true">' +
-    photo(p) +
+    (p ? photo(p) : '') +
     '</div><div><b>' +
     escapeHTML(x.name) +
     '</b><small><span class="line-count">Qté ' +

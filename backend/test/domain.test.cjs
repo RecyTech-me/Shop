@@ -185,3 +185,49 @@ test('online snapshot reopens with the same orders and allocated units', async (
   assert.equal(read(copy, copy.one('SELECT * FROM orders')).ref, saved.ref)
   assert.equal(available(copy, 'hp240c'), 0)
 })
+test('drafts, concurrent edits, bundle visibility and purchased snapshots', (t) => {
+  const { productList, saveProduct } = require('../products.cjs')
+  const db = database(temp(t))
+  t.after(() => db.close())
+  const save = (input) => db.transaction(() => saveProduct(db, 'admin', input))
+  const load = (slug) => {
+    const p = productList(db).find((row) => row.slug === slug)
+    return { ...p, grams: p.variants[0].grams, published: !!p.published }
+  }
+  const mouse = load('mouse')
+  save({ ...mouse, published: false })
+  assert(!catalog(db).has('noel'))
+  assert.throws(() => save(mouse), { status: 409 })
+  save({ ...load('mouse'), published: true })
+  assert(catalog(db).has('noel'))
+  const draft = {
+    slug: 'local-1',
+    name: 'Modèle local',
+    label: 'Test',
+    description: 'Fiche',
+    category: 1,
+    published: false,
+    grams: 1800,
+    variants: [{ code: 'base', label: 'Standard', cents: 2500 }],
+  }
+  save(draft)
+  assert.throws(() => save(draft), { status: 409 })
+  const product = load(draft.slug)
+  const variant = product.variants[0].id
+  db.transaction(() => stock(db, 'admin', { variant, serial: 'TEST-01' }))
+  const input = { ...cart(), lines: [line(draft.slug)], expected: 2500 }
+  assert.throws(() => quote(db, input), { status: 409 })
+  assert.throws(() => save({ ...product, variants: [...product.variants, ...product.variants] }), {
+    status: 400,
+  })
+  save({ ...product, published: true })
+  db.transaction(() => create(db, 'test', input))
+  const published = load(draft.slug)
+  db.transaction(() => stock(db, 'admin', { variant, action: 'price', expected: 2500, cents: 5000 }))
+  assert.throws(() => save(published), { status: 409 })
+  save({ ...load(draft.slug), published: false, name: 'Autre nom' })
+  const order = read(db, db.one('SELECT * FROM orders'))
+  assert.equal(order.lines[0].name, draft.name)
+  assert.equal(order.totalCents, 2500)
+  assert.equal(db.one("SELECT count(*) n FROM events WHERE action='create-product'").n, 1)
+})

@@ -30,6 +30,14 @@ Aucun mot de passe prédéfini. Le démarrage de la boutique seule fonctionne sa
 node account.cjs link RT-XXXXXXXX
 ```
 
+## Catalogue connecté
+
+Dans [Produits](http://127.0.0.1:4174/admin#produits), créez une fiche avec son adresse permanente, sa catégorie, son poids hors emballage et un prix en CHF par configuration. Le poids est commun aux configurations. Les codes et les adresses acceptent les minuscules sans accent, les chiffres et les tirets. Une nouvelle fiche est en brouillon par défaut.
+
+Dans **Stock**, ajoutez un exemplaire par appareil à la configuration correspondante. Cochez ensuite **Publier dans la boutique** dans la fiche et enregistrez. Rechargez la boutique pour voir les changements. Une fiche publiée sans stock reste consultable par lien direct. Un brouillon est exclu du catalogue public et de la commande. Retirer un composant de la publication masque aussi son pack.
+
+Les identifiants et catégories restent fixes. On peut ajouter des configurations et modifier les libellés et les prix. Les commandes existantes conservent leurs données d’achat. Si une autre personne modifie la fiche ou le prix entre-temps, actualisez avant de reprendre la modification.
+
 ## Sauvegarde et tests
 
 ```bash
@@ -46,7 +54,7 @@ La sauvegarde crée un fichier distinct et vérifie l’intégrité SQLite et le
 
 ## Limites avant publication
 
-- L’admin connectée couvre commandes, paiements locaux, suivi, SAV, messages, ajout d’exemplaires et prix. La gestion avancée des produits, les promotions éditables, les documents, les ventes manuelles, les statistiques et les rôles restent dans la maquette. Les listes connectées sont limitées aux 100 dernières commandes de leur périmètre.
+- L’admin connectée couvre commandes, paiements locaux, suivi, SAV, messages, ajout d’exemplaires et prix. Les nouveaux produits utilisent le logo en attendant la gestion des photos. La création de packs, les promotions éditables, les documents, les ventes manuelles, les statistiques et les rôles restent dans la maquette. Les listes connectées sont limitées aux 100 dernières commandes de leur périmètre.
 - La réservation part de la création de la commande et dure une heure pour les paiements en ligne ou sept jours par virement. Les espèces au retrait restent réservées jusqu’à remise ou annulation. Le supplément câble est appliqué une fois par ligne. Les paramètres d’emballage restent ceux du prototype.
 - Aucun débit, remboursement ou envoi de message externe. Les confirmations manuelles de carte et bitcoin sont exclusivement destinées au test. Avant ouverture, remplacer ces commandes par les notifications vérifiées des prestataires, traiter les résultats incertains et rapprocher les paiements tardifs.
 - Le serveur HTTP local utilise des cookies HttpOnly et SameSite Strict. Prévoir HTTPS, des cookies Secure, une limitation des tentatives adaptée à la production, les permissions par rôle et les politiques de sauvegarde et de conservation avant toute exposition.

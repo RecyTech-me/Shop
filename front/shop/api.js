@@ -11,25 +11,44 @@ async function shopRequest(path, input) {
   if (!response.ok) throw Error(data.error || 'Service indisponible.')
   return data
 }
+const publishedSlugs = new Set()
 async function syncStore() {
   const data = await shopRequest('session')
   sessionOrders.clear()
   for (const record of data.orders) sessionOrders.set(record.ref, record)
+  publishedSlugs.clear()
+  const bySlug = new Map(products.map((p) => [p[6], p]))
   for (const p of products) {
-    const variants = getVariants(p)
-    for (const v of variants) {
-      const item = data.stock.find((s) => s.product === p[6] && s.variant === v.id)
-      v.stock = item?.stock || 0
-      if (item) {
-        v.price = item.cents / 100
-        p[0] = item.name
-        const model = getModel(p)
-        model.description = item.description
-        if (item.grams) model.weightGrams = item.grams
-      }
+    p[4] = 0
+    for (const variant of getVariants(p)) variant.stock = 0
+  }
+  for (const item of data.stock) {
+    const key = item.product
+    let p = bySlug.get(key)
+    if (!p) {
+      p = [item.name, item.label, item.category, 0, 0, false, key, false]
+      products.push(p)
+      bySlug.set(key, p)
+      productModels[key] = { specs: [], accessory: [3, 5].includes(item.category) }
     }
-    p[4] = variants.reduce((n, v) => n + v.stock, 0)
-    p[3] = Math.min(...variants.map((v) => v.price))
+    const model = getModel(p)
+    if (!publishedSlugs.has(key)) {
+      publishedSlugs.add(key)
+      p[0] = item.name
+      p[1] = item.label
+      p[3] = item.cents / 100
+      model.description = item.description
+      model.weightGrams = item.grams
+      model.variants = []
+    }
+    model.variants.push({
+      id: item.variant,
+      name: item.config,
+      stock: item.stock,
+      price: item.cents / 100,
+    })
+    p[4] += item.stock
+    p[3] = Math.min(p[3], item.cents / 100)
   }
 }
 let pendingCheckout

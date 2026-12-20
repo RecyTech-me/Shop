@@ -1,6 +1,6 @@
 const { check } = require('./db.cjs')
 const { quoteDelivery } = require('../front/shared/shipping.js')
-const { categories } = require('../front/shared/fixtures.js')
+const { categories, products: samples } = require('../front/shared/fixtures.js')
 const day = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(ms)
 function catalog(db) {
   const rows = db.all(`SELECT p.*,v.id vid,v.code,v.cents,v.grams,v.label config,
@@ -29,6 +29,8 @@ function catalog(db) {
         v.invalid || !v.parts.length
           ? 0
           : Math.min(...v.parts.map(({ item, qty }) => Math.floor(item.stock / qty)))
+  for (const [slug, p] of products)
+    if (p.pack && p.variants.some((v) => v.invalid || !v.parts.length)) products.delete(slug)
   return products
 }
 function landing(db, origin) {
@@ -64,7 +66,15 @@ function landing(db, origin) {
       status: 'publish',
       permalink: origin + '/products/' + p.slug,
       images: [
-        { id: p.id + '-0', src: origin + '/assets/' + p.slug + '.webp', alt: p.name, position: 0 },
+        {
+          id: p.id + '-0',
+          src:
+            origin +
+            '/assets/' +
+            (samples.some((row) => row[6] === p.slug) ? p.slug + '.webp' : 'logo-footer.svg'),
+          alt: p.name,
+          position: 0,
+        },
       ],
     }
   })

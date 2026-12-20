@@ -1,5 +1,6 @@
 const { check } = require('./db.cjs')
 const { read, text, day } = require('./orders.cjs')
+const { productList, categories } = require('./products.cjs')
 function dashboard(db) {
   const orders = db.all('SELECT * FROM orders ORDER BY id DESC LIMIT 100').map((row) => ({
     ...read(db, row, true),
@@ -10,6 +11,8 @@ function dashboard(db) {
   }))
   return {
     orders,
+    products: productList(db),
+    categories: categories.map(([name]) => name),
     stock: db.all(
       `SELECT v.id,p.name,v.label,v.cents,count(a.id) available FROM variants v JOIN products p ON v.product=p.id LEFT JOIN available a ON a.variant=v.id WHERE NOT p.pack GROUP BY v.id ORDER BY p.id,v.id`,
     ),

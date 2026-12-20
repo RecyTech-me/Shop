@@ -33,7 +33,7 @@ function route(initial = false) {
     return
   }
   const p = slug.startsWith('produit/') ? products.find((x) => x[6] === slug.slice(8)) : null
-  if (p) {
+  if (p && (!connected || publishedSlugs.has(p[6]))) {
     showProduct(p)
     transitionTo($('productPage'))
     $('detailTitle').focus({ preventScroll: true })

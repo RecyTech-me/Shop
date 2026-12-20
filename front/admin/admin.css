@@ -217,3 +217,55 @@
 #parcelFields {
   min-width: 0;
 }
+
+/* Connected administration */
+.connected-admin #adminNav {
+  display: flex;
+  gap: 12px 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 650;
+}
+.connected-admin #adminNav a[aria-current="page"] {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.connected-admin .nav {
+  height: auto;
+  flex-wrap: wrap;
+  padding-block: 18px;
+}
+.connected-admin #orders #results > .co-panel {
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.connected-admin #productEditor {
+  max-width: 780px;
+  margin-inline: auto;
+}
+.connected-admin #productEditor textarea,
+.connected-admin #productEditor select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #a9b6aa;
+  border-radius: 11px;
+  padding: 12px;
+  background: white;
+  color: var(--ink);
+  font: 500 16px var(--body);
+}
+.connected-admin #productEditor fieldset {
+  margin-block: 24px;
+}
+.connected-admin #productEditor legend {
+  font: 750 20px var(--heading);
+  margin-bottom: 12px;
+}
+.connected-admin #productEditor .co-check {
+  margin-block: 16px;
+}
+.connected-admin #productEditor .basket-save {
+  margin-right: 16px;
+}

@@ -43,6 +43,7 @@ test('public landing, origin checks, private sessions, one-time links and logout
   )
   assert.equal((await get('/api/admin/dashboard')).status, 401)
   const cookie = (r) => r.headers.get('set-cookie').split(';')[0]
+  assert.equal((await post('admin/product', {})).status, 401)
   const a = cookie(await get('/api/session')),
     b = cookie(await get('/api/session'))
   const input = {
@@ -145,4 +146,59 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
   } finally {
     await browser.close()
   }
+})
+test('admin creates a draft, adds stock, publishes it and checks the storefront', async (t) => {
+  const { origin } = await setup(t)
+  const { chromium } = require(
+    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+  )
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    chromiumSandbox: true,
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(8000)
+  await page.route('https://**/*', (r) => r.abort())
+  await page.goto(origin + '/admin#produits')
+  await page.fill('#password', password)
+  await page.click('#accountForm button')
+  const click = (name) => page.getByRole('button', { name, exact: true }).click()
+  await page.setViewportSize({ width: 360, height: 780 })
+  await click('Nouveau produit')
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  for (const [label, value] of [
+    ['Nom du produit', 'Modèle local'],
+    ['Libellé court', 'Portable'],
+    ['Description', 'Test <local>'],
+    ['Adresse du produit', 'modele-local'],
+    ['Poids en grammes', '1600'],
+    ['Prix en CHF', '45.50'],
+  ])
+    await page.getByLabel(label).fill(value)
+  await click('Enregistrer')
+  const row = page.locator('#results section').filter({ hasText: 'Modèle local' })
+  await row.getByText(/Brouillon/).waitFor()
+  const url = origin + '/products/modele-local'
+  assert.equal((await fetch(url)).status, 404)
+  await page.getByRole('link', { name: 'Stock' }).click()
+  await row.getByText('Ajouter un exemplaire').click()
+  await page.getByLabel('Service Tag').fill('SERIAL-01')
+  await click('Enregistrer')
+  await row.getByText(/1 disponibles/).waitFor()
+  await page.getByRole('link', { name: 'Produits' }).click()
+  await row.getByText('Modifier').click()
+  await page.getByLabel('Publier dans la boutique').check()
+  await click('Enregistrer')
+  await row.getByText(/Publié/).waitFor()
+  const listing = (await (await fetch(origin + '/api/products')).json()).find(
+    (p) => p.slug === 'modele-local',
+  )
+  assert.equal(listing.price, '45.50')
+  assert.equal((await fetch(listing.images[0].src)).status, 200)
+  await page.goto(url)
+  await page.waitForSelector('#detailTitle:has-text("Modèle local")')
+  assert.equal(await page.innerText('#detailDescription'), 'Test <local>')
+  await page.click('#addButton')
+  await page.waitForSelector('#cartItems:has-text("Modèle local")')
 })

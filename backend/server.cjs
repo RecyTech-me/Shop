@@ -6,6 +6,7 @@ const { login, token } = require('./account.cjs')
 const { create, read, customer, expire, text } = require('./orders.cjs')
 const { landing, catalog } = require('./catalog.cjs')
 const { dashboard, operate, stock } = require('./admin.cjs')
+const { saveProduct } = require('./products.cjs')
 function session(db, req, name, actor) {
   const raw = (req.headers.cookie || '')
     .split(/; */)
@@ -93,11 +94,7 @@ function start(db, port = 4174) {
     }
     if (url.startsWith('/products/')) {
       const slug = url.slice(10)
-      check(
-        db.one('SELECT 1 FROM products WHERE published AND slug=?', slug),
-        'Produit introuvable.',
-        404,
-      )
+      check(catalog(db).has(slug), 'Produit introuvable.', 404)
       res.writeHead(302, { ...headers, Location: '/#produit/' + encodeURIComponent(slug) })
       return res.end()
     }
@@ -128,6 +125,7 @@ function start(db, port = 4174) {
         db.transaction(() => {
           expire(db)
           if (post && url === '/api/admin/order') operate(db, 'admin', input)
+          else if (post && url === '/api/admin/product') saveProduct(db, 'admin', input)
           else if (post && url === '/api/admin/stock') stock(db, 'admin', input)
           else check(!post && url === '/api/admin/dashboard', 'Route introuvable.', 404)
           return dashboard(db)
@@ -152,6 +150,9 @@ function start(db, port = 4174) {
               p.variants.map((v) => ({
                 product: p.slug,
                 name: p.name,
+                label: p.label,
+                category: p.category,
+                config: v.config,
                 description: p.description,
                 variant: v.code,
                 stock: v.stock,
