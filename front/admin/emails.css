@@ -1,49 +1,205 @@
-#emails{width:min(1100px,96vw);margin:auto;background:var(--paper,#faf9f2);color:var(--ink);padding:clamp(12px,3vw,32px);border:none;border-radius:20px;max-height:92dvh;overscroll-behavior:contain}
-#emails::backdrop{background:#102f2466}
-#closeTemplates{display:block;margin-left:auto}
-#emails h1{font-size:clamp(23px,3vw,32px)}
-#correspondence .co-heading{flex-wrap:wrap}
-.contact-status.failed{background:#ffebe6;color:#913a24}
-.team-user[data-paused=true] .co-check{opacity:.65}
-.mail-choice{width:min(100%,300px)}
-.mail-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;align-items:start}
-.mail-grid .co-panel{margin:0;min-width:0}
-.mail-bar,.mail-buttons,#mailSummary>div{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.mail-bar h2{margin:0;font:800 25px var(--heading)}
-#mailContext,#mailStatus{font-size:14px;color:var(--muted);margin:8px 0 24px}
-#mailStatus{margin:6px 0;min-height:20px}
-#mailStatus.invalid{color:#9a3925}
-#mailForm label{font-weight:700;font-size:15px}
-#mailForm input,#mailForm textarea{display:block;width:100%;margin:8px 0 16px;border:1px solid #abb6ae;background:white;color:var(--ink);font:400 16px/1.55 var(--body);padding:11px 14px;border-radius:12px;resize:vertical}
-#mailForm textarea{margin-bottom:0}
-.mail-insert,#mailScenario{width:min(100%,240px)}
-.mail-buttons{justify-content:flex-end;gap:24px}
-#mailRestore,#mailCancel{min-height:44px;font-weight:700;color:var(--green);font-size:14px}
-.mail-buttons button:disabled{opacity:.52;cursor:default}
-.mail-letter,#mailPreviewSubject{overflow-wrap:anywhere}
-#mailPreviewSubject{margin:20px 0;padding-bottom:18px;border-bottom:1px solid var(--line);font:700 19px var(--heading)}
-.mail-letter{font-size:15px;line-height:1.55}
-.mail-letter .doc-brand{font-size:23px;margin-bottom:20px}
-#mailText{white-space:pre-wrap}
-#mailSummary{border-block:1px solid var(--line);padding:12px 0;margin-top:20px;font-size:14px}
-#mailSummary>div{padding:3px 0}
-#mailSummary p{margin:10px 0 0;color:var(--green);font-weight:600}
-#mailLink{display:inline-block;background:var(--green);border-radius:11px;padding:12px 18px;font-weight:700;color:white;margin-top:20px}
-@media(max-width:930px){
- .mail-grid{grid-template-columns:minmax(0,1fr)}
- header:has(#adminNav) .nav{height:auto;flex-wrap:wrap;padding:10px 0;gap:6px}
+#emails {
+  width: min(1100px, 96vw);
+  margin: auto;
+  background: var(--paper, #faf9f2);
+  color: var(--ink);
+  padding: clamp(12px, 3vw, 32px);
+  border: none;
+  border-radius: 20px;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
 }
-@media(max-width:680px){
- #emails{padding-top:20px}
- .mail-choice{width:100%}
- #adminNav{flex-wrap:nowrap;overflow-x:auto}
- #adminNav a{white-space:nowrap}
- .mail-grid{margin-top:16px;gap:16px}
- .mail-grid .co-panel{padding:16px}
- .mail-bar h2{font-size:22px}
+#emails::backdrop {
+  background: #102f2466;
 }
-@media(max-width:440px){
- #adminNav a{font-size:12px;padding:0 3px}
- .mail-insert,#mailScenario{width:100%}
+#closeTemplates {
+  display: block;
+  margin-left: auto;
 }
-@media(max-width:410px){#emails #mailTitle{font-size:clamp(26px,8.2vw,33px)}}
+#emails h1 {
+  font-size: clamp(23px, 3vw, 32px);
+}
+#correspondence .co-heading {
+  flex-wrap: wrap;
+}
+.contact-status.failed {
+  background: #ffebe6;
+  color: #913a24;
+}
+.team-user[data-paused='true'] .co-check {
+  opacity: 0.65;
+}
+.mail-choice {
+  width: min(100%, 300px);
+}
+.mail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 26px;
+  align-items: start;
+}
+.mail-grid .co-panel {
+  margin: 0;
+  min-width: 0;
+}
+.mail-bar,
+.mail-buttons,
+#mailSummary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mail-bar h2 {
+  margin: 0;
+  font: 800 25px var(--heading);
+}
+#mailContext,
+#mailStatus {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 8px 0 24px;
+}
+#mailStatus {
+  margin: 6px 0;
+  min-height: 20px;
+}
+#mailStatus.invalid {
+  color: #9a3925;
+}
+#mailForm label {
+  font-weight: 700;
+  font-size: 15px;
+}
+#mailForm input,
+#mailForm textarea {
+  display: block;
+  width: 100%;
+  margin: 8px 0 16px;
+  border: 1px solid #abb6ae;
+  background: white;
+  color: var(--ink);
+  font: 400 16px/1.55 var(--body);
+  padding: 11px 14px;
+  border-radius: 12px;
+  resize: vertical;
+}
+#mailForm textarea {
+  margin-bottom: 0;
+}
+.mail-insert,
+#mailScenario {
+  width: min(100%, 240px);
+}
+.mail-buttons {
+  justify-content: flex-end;
+  gap: 24px;
+}
+#mailRestore,
+#mailCancel {
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--green);
+  font-size: 14px;
+}
+.mail-buttons button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.mail-letter,
+#mailPreviewSubject {
+  overflow-wrap: anywhere;
+}
+#mailPreviewSubject {
+  margin: 20px 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  font: 700 19px var(--heading);
+}
+.mail-letter {
+  font-size: 15px;
+  line-height: 1.55;
+}
+.mail-letter .doc-brand {
+  font-size: 23px;
+  margin-bottom: 20px;
+}
+#mailText {
+  white-space: pre-wrap;
+}
+#mailSummary {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin-top: 20px;
+  font-size: 14px;
+}
+#mailSummary > div {
+  padding: 3px 0;
+}
+#mailSummary p {
+  margin: 10px 0 0;
+  color: var(--green);
+  font-weight: 600;
+}
+#mailLink {
+  display: inline-block;
+  background: var(--green);
+  border-radius: 11px;
+  padding: 12px 18px;
+  font-weight: 700;
+  color: white;
+  margin-top: 20px;
+}
+@media (max-width: 930px) {
+  .mail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  header:has(#adminNav) .nav {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 0;
+    gap: 6px;
+  }
+}
+@media (max-width: 680px) {
+  #emails {
+    padding-top: 20px;
+  }
+  .mail-choice {
+    width: 100%;
+  }
+  #adminNav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  #adminNav a {
+    white-space: nowrap;
+  }
+  .mail-grid {
+    margin-top: 16px;
+    gap: 16px;
+  }
+  .mail-grid .co-panel {
+    padding: 16px;
+  }
+  .mail-bar h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 440px) {
+  #adminNav a {
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  .mail-insert,
+  #mailScenario {
+    width: 100%;
+  }
+}
+@media (max-width: 410px) {
+  #emails #mailTitle {
+    font-size: clamp(26px, 8.2vw, 33px);
+  }
+}

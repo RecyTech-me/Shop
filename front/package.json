@@ -1,10 +1,23 @@
 {
- "name":"recytech-shop-front",
- "private":true,
- "scripts":{
-  "build":"node build.cjs --portable",
-  "start":"node build.cjs && node serve.cjs",
-  "test":"node build.cjs --portable && node tests/browser.cjs && node tests/edge.cjs && node tests/regression.cjs"
- },
- "devDependencies":{"playwright":"1.57.0","jsdom":"31.0.1"}
+  "name": "recytech-shop-front",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs --portable",
+    "start": "node build.cjs && node serve.cjs",
+    "test": "node build.cjs --portable && node tests/security.cjs && node tests/browser.cjs && node tests/edge.cjs && node tests/regression.cjs",
+    "format": "prettier --write \"*.cjs\" \"{shop,admin,shared}/**/*.{js,css}\" \"tests/**/*.cjs\""
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "jsdom": "31.0.1",
+    "prettier": "3.7.4"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24"
+  },
+  "prettier": {
+    "printWidth": 105,
+    "singleQuote": true,
+    "semi": false
+  }
 }

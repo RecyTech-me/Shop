@@ -1,133 +1,366 @@
-let active=0,sortOrder='default';
-function priceMatches(v){
- const min=$('minPrice').value,max=$('maxPrice').value;
- return (!min||v.price>=Number(min))&&(!max||v.price<=Number(max));
+const weightLabel = (g) => (g / 1000).toLocaleString('fr-CH', { maximumFractionDigits: 3 }) + ' kg'
+function productWeight(p) {
+  if (p[6] !== 'noel') return getModel(p).weightGrams
+  return bundleParts.reduce((n, [key]) => n + productModels[key].weightGrams, 0)
 }
-function render(){
- const query=normalizeText($('searchInput').value),min=$('minPrice').value,max=$('maxPrice').value;
- const issue=Number(min)<0||Number(max)<0?'Les prix doivent être positifs.':min&&max&&Number(min)>Number(max)?'Le prix minimum dépasse le prix maximum.':'';
- $('priceError').textContent=issue;
- for(const id of ['minPrice','maxPrice'])$(id).setAttribute('aria-invalid',String(!!issue));
- let matches=products.map(listingProduct).filter(x=>(!active||active===x[2])&&x[4]>0&&(!query||normalizeText(x[0]+' '+x[1]+' '+getVariants(x).map(v=>v.name).join(' ')).includes(query)));
- const sort=sortOrder;if(sort==='priceUp')matches.sort((a,b)=>a[3]-b[3]);if(sort==='priceDown')matches.sort((a,b)=>b[3]-a[3]);if(sort==='name')matches.sort((a,b)=>a[0].localeCompare(b[0],'fr'));
- $('filterButton').setAttribute('aria-label',min||max?'Filtres de prix actifs':'Filtres');
- $('filterButton').classList.toggle('has-filter',Boolean(min||max));
- $('results').textContent=matches.length+' produit'+(matches.length===1?'':'s');
- $('categoryNav').innerHTML=categories.map(([name,icon],i)=>'<button class="chip '+(active===i?'active':'')+'" aria-pressed="'+(active===i)+'" data-category="'+i+'">'+svg(icon)+name+'</button>').join('');
- photoObserver?.disconnect();
- $('products').innerHTML=matches.map(p=>'<a class="product '+(p[8]?'seasonal':'')+'" href="#produit/'+p[6]+'"><div class="photo">'+photo(p)+'</div><div class="details"><div class="type">'+p[1]+'</div><h2 class="title">'+p[0]+'</h2><div class="bottom"><div><div class="priceblock">'+(p[5]?'<span class="from">Dès</span>':'')+'<span class="price">'+format(p[3])+'</span></div><div class="stock"><span class="dot"></span>'+p[4]+' en stock</div></div><span class="arrow" aria-hidden="true">'+svg('arrow')+'</span></div></div></a>').join('')||'<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez une autre recherche ou catégorie.</p><button class="reset" data-clear>Tout réinitialiser</button></div>';
- refreshPhotos($('products'));
+const itemVariant = (x) => getVariants(itemProduct(x)).find((v) => v.id === x.variant)
+let active = 0,
+  sortOrder = 'default'
+function priceMatches(v) {
+  const min = $('minPrice').value,
+    max = $('maxPrice').value
+  return (!min || v.price >= Number(min)) && (!max || v.price <= Number(max))
 }
-$('categoryNav').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(b){const left=$('categoryNav').scrollLeft;active=Number(b.dataset.category);render();$('categoryNav').scrollLeft=left;const selected=$('categoryNav').querySelector('.active');selected?.focus({preventScroll:true})}});
-['searchInput','minPrice','maxPrice'].forEach(x=>$(x).addEventListener('input',render));
-$('filterButton').addEventListener('click',()=>{const open=$('filterPanel').classList.toggle('open');$('filterButton').setAttribute('aria-expanded',open)});
-function reset(){active=0;$('searchInput').value='';$('minPrice').value='';$('maxPrice').value='';setSort('default');render()}
-$('reset').addEventListener('click',()=>{$('minPrice').value='';$('maxPrice').value='';render()});
-function setSort(order){sortOrder=order;const select=$('sortOrderField');if(select.value!==order){select.value=order;select.dispatchEvent(new Event('change'))}}
-$('sortOrderField').onchange=e=>{setSort(e.target.value);render()};
-document.addEventListener('click',e=>{if(e.target.closest('[data-clear]')){reset();$('searchInput').focus()}});
-let currentProduct=null,selectedVariant=0,quantity=1,accessory=false;
-const cartItems=[],choices=new Map();
-let listingY=0,lastCard='';
-function returnHome(){
- listingY=0;lastCard='';
- if(!currentProduct)window.scrollTo(0,0);
+function render() {
+  const query = normalizeText($('searchInput').value),
+    min = $('minPrice').value,
+    max = $('maxPrice').value
+  const issue =
+    Number(min) < 0 || Number(max) < 0
+      ? 'Les prix doivent être positifs.'
+      : min && max && Number(min) > Number(max)
+        ? 'Le prix minimum dépasse le prix maximum.'
+        : ''
+  $('priceError').textContent = issue
+  for (const id of ['minPrice', 'maxPrice']) $(id).setAttribute('aria-invalid', String(!!issue))
+  let matches = products.map(listingProduct).filter(
+    (x) =>
+      (!active || active === x[2]) &&
+      x[4] > 0 &&
+      (!query ||
+        normalizeText(
+          x[0] +
+            ' ' +
+            x[1] +
+            ' ' +
+            getVariants(x)
+              .map((v) => v.name)
+              .join(' '),
+        ).includes(query)),
+  )
+  const sort = sortOrder
+  if (sort === 'priceUp') matches.sort((a, b) => a[3] - b[3])
+  if (sort === 'priceDown') matches.sort((a, b) => b[3] - a[3])
+  if (sort === 'name') matches.sort((a, b) => a[0].localeCompare(b[0], 'fr'))
+  $('filterButton').setAttribute('aria-label', min || max ? 'Filtres de prix actifs' : 'Filtres')
+  $('filterButton').classList.toggle('has-filter', Boolean(min || max))
+  $('results').textContent = matches.length + ' produit' + (matches.length === 1 ? '' : 's')
+  $('categoryNav').innerHTML = categories
+    .map(
+      ([name, icon], i) =>
+        '<button class="chip ' +
+        (active === i ? 'active' : '') +
+        '" aria-pressed="' +
+        (active === i) +
+        '" data-category="' +
+        i +
+        '">' +
+        svg(icon) +
+        escapeHTML(name) +
+        '</button>',
+    )
+    .join('')
+  photoObserver?.disconnect()
+  $('products').innerHTML =
+    matches
+      .map(
+        (p) =>
+          '<a class="product ' +
+          (p[8] ? 'seasonal' : '') +
+          '" href="#produit/' +
+          escapeHTML(p[6]) +
+          '"><div class="photo">' +
+          photo(p) +
+          '</div><div class="details"><div class="type">' +
+          escapeHTML(p[1]) +
+          '</div><h2 class="title">' +
+          escapeHTML(p[0]) +
+          '</h2><div class="bottom"><div><div class="priceblock">' +
+          (p[5] ? '<span class="from">Dès</span>' : '') +
+          '<span class="price">' +
+          format(p[3]) +
+          '</span></div><div class="stock"><span class="dot"></span>' +
+          escapeHTML(p[4]) +
+          ' en stock</div></div><span class="arrow" aria-hidden="true">' +
+          svg('arrow') +
+          '</span></div></div></a>',
+      )
+      .join('') ||
+    '<div class="empty"><h2>Aucun produit trouvé</h2><p>Essayez une autre recherche ou catégorie.</p><button class="reset" data-clear>Tout réinitialiser</button></div>'
+  refreshPhotos($('products'))
 }
-document.addEventListener('click',e=>{
- if(e.target.closest('a.brand')&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey&&e.button===0)returnHome();
-});
-if('scrollRestoration' in history)history.scrollRestoration='manual';
-window.addEventListener('scroll',()=>{if(!currentProduct&&!$('listing').hidden&&!location.hash.startsWith('#produit/'))listingY=window.scrollY},{passive:true});
-$('products').addEventListener('click',e=>{
- const link=e.target.closest('a.product');
- if(link){listingY=window.scrollY;lastCard=link.hash}
-});
-function getAvailable(p,v){
- if(p[6]==='noel')return Math.min(...bundleParts.map(([key,id])=>{
-   const part=products.find(item=>item[6]===key);
-   return getAvailable(part,getVariants(part).find(option=>option.id===id))
- }));
- const inPack=bundleParts.some(([key,id])=>key===p[6]&&id===v.id);
- const reserved=[...sessionOrders.values()].filter(o=>!o.cancelled).flatMap(o=>o.lines);
- const used=cartItems.concat(reserved).reduce((n,x)=>n+((x.product===p[6]&&x.variant===v.id)||(inPack&&x.product==='noel')?x.quantity:0),0);
- return Math.max(0,v.stock-used);
+$('categoryNav').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-category]')
+  if (b) {
+    const left = $('categoryNav').scrollLeft
+    active = Number(b.dataset.category)
+    render()
+    $('categoryNav').scrollLeft = left
+    const selected = $('categoryNav').querySelector('.active')
+    selected?.focus({ preventScroll: true })
+  }
+})
+;['searchInput', 'minPrice', 'maxPrice'].forEach((x) => $(x).addEventListener('input', render))
+$('filterButton').addEventListener('click', () => {
+  const open = $('filterPanel').classList.toggle('open')
+  $('filterButton').setAttribute('aria-expanded', open)
+})
+function reset() {
+  active = 0
+  $('searchInput').value = ''
+  $('minPrice').value = ''
+  $('maxPrice').value = ''
+  setSort('default')
+  render()
 }
-function listingProduct(p){
- const available=getVariants(p).filter(v=>getAvailable(p,v)>0&&priceMatches(v));
- const prices=new Set(available.map(v=>v.price)),card=p.slice();
- card[3]=prices.size?Math.min(...prices):p[3];
- card[4]=available.reduce((n,v)=>n+getAvailable(p,v),0);
- card[5]=prices.size>1;
- return card;
+$('reset').addEventListener('click', () => {
+  $('minPrice').value = ''
+  $('maxPrice').value = ''
+  render()
+})
+function setSort(order) {
+  sortOrder = order
+  const select = $('sortOrderField')
+  if (select.value !== order) {
+    select.value = order
+    select.dispatchEvent(new Event('change'))
+  }
+}
+$('sortOrderField').onchange = (e) => {
+  setSort(e.target.value)
+  render()
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-clear]')) {
+    reset()
+    $('searchInput').focus()
+  }
+})
+let currentProduct = null,
+  selectedVariant = 0,
+  quantity = 1,
+  accessory = false
+const cartItems = [],
+  choices = new Map()
+let listingY = 0,
+  lastCard = ''
+function returnHome() {
+  listingY = 0
+  lastCard = ''
+  if (!currentProduct) window.scrollTo(0, 0)
+}
+document.addEventListener('click', (e) => {
+  if (
+    e.target.closest('a.brand') &&
+    !e.defaultPrevented &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.shiftKey &&
+    !e.altKey &&
+    e.button === 0
+  )
+    returnHome()
+})
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+window.addEventListener(
+  'scroll',
+  () => {
+    if (!currentProduct && !$('listing').hidden && !location.hash.startsWith('#produit/'))
+      listingY = window.scrollY
+  },
+  { passive: true },
+)
+$('products').addEventListener('click', (e) => {
+  const link = e.target.closest('a.product')
+  if (link) {
+    listingY = window.scrollY
+    lastCard = link.hash
+  }
+})
+function getAvailable(p, v) {
+  if (p[6] === 'noel')
+    return Math.min(
+      ...bundleParts.map(([key, id]) => {
+        const part = products.find((item) => item[6] === key)
+        return getAvailable(
+          part,
+          getVariants(part).find((option) => option.id === id),
+        )
+      }),
+    )
+  const inPack = bundleParts.some(([key, id]) => key === p[6] && id === v.id)
+  const reserved = [...sessionOrders.values()].filter((o) => !o.cancelled).flatMap((o) => o.lines)
+  const used = cartItems
+    .concat(reserved)
+    .reduce(
+      (n, x) =>
+        n +
+        ((x.product === p[6] && x.variant === v.id) || (inPack && x.product === 'noel')
+          ? x.quantity
+          : 0),
+      0,
+    )
+  return Math.max(0, v.stock - used)
+}
+function listingProduct(p) {
+  const available = getVariants(p).filter((v) => getAvailable(p, v) > 0 && priceMatches(v))
+  const prices = new Set(available.map((v) => v.price)),
+    card = p.slice()
+  card[3] = prices.size ? Math.min(...prices) : p[3]
+  card[4] = available.reduce((n, v) => n + getAvailable(p, v), 0)
+  card[5] = prices.size > 1
+  return card
 }
 // Illustrative catalogue specifications, in grams. Replace with the actual product records.
-function productPrice(){return getVariants(currentProduct)[selectedVariant].price}
-function updatePurchase(){
- const variants=getVariants(currentProduct),v=variants[selectedVariant],stock=getAvailable(currentProduct,v);
- quantity=Math.min(Math.max(quantity,1),Math.max(stock,1));
- $('unitPrice').textContent=format(productPrice());
- $('detailStock').textContent=stock?stock+' en stock':'Indisponible';$('detailStock').parentElement?.classList.toggle('unavailable',stock===0);
- $('qtyValue').textContent=quantity;
- $('decreaseQty').disabled=quantity<=1;
- $('increaseQty').disabled=quantity>=stock;
- $('addButton').disabled=stock===0;
- $('addTotal').hidden=(quantity===1&&!accessory)||!stock;
- $('addTotal').textContent=format(productPrice()*quantity+(accessory?cablePrice:0));
- $('specList').innerHTML=[...getModel(currentProduct).specs,['Poids',productWeight(currentProduct)>0?weightLabel(productWeight(currentProduct)):'À confirmer']].map(([key,val])=>'<div><dt>'+key+'</dt><dd>'+(key==='Mémoire vive'?v.id+' Go':val)+'</dd></div>').join('');
- for(const radio of $('variantOptions').querySelectorAll('input')){
-  const variant=variants[Number(radio.value)];
-  radio.disabled=!getAvailable(currentProduct,variant);
-  radio.closest('label').querySelector('small').textContent=radio.disabled?'Indisponible':format(variant.price);
- }
- choices.set(currentProduct[6],{selectedVariant,quantity,accessory});
+function productPrice() {
+  return getVariants(currentProduct)[selectedVariant].price
 }
-function showProduct(p){
- currentProduct=p;
- const saved=choices.get(p[6]);
- selectedVariant=saved?.selectedVariant??0;quantity=saved?.quantity??1;accessory=saved?.accessory??false;
- const model=getModel(p),variants=getVariants(p);
- const match=variants.findIndex(v=>getAvailable(p,v)>0&&priceMatches(v));
- if(!saved?.explicit&&match>=0&&!priceMatches(variants[selectedVariant])){selectedVariant=match;quantity=1}
- if(!getAvailable(p,variants[selectedVariant])){
-  selectedVariant=Math.max(0,variants.findIndex(v=>getAvailable(p,v)>0));quantity=1;
- }
- $('listing').hidden=true;$('productPage').hidden=false;
- const contents=$('packContents');contents.replaceChildren();contents.hidden=!p[8];
- if(p[8]){
-  const heading=document.createElement('h2');heading.textContent='Contenu du pack';contents.append(heading);
-  for(const [key,id] of bundleParts){
-   const item=products.find(a=>a[6]===key),v=getVariants(item).find(v=>v.id===id);
-   const link=document.createElement('a');link.href='#produit/'+key;
-   link.onclick=()=>choices.set(key,{selectedVariant:getVariants(item).findIndex(option=>option.id===id),quantity:1,accessory:false,explicit:true});
-   link.textContent=item[0]+(id==='base'?'':' · '+v.name)+' →';contents.append(link);
+function updatePurchase() {
+  const variants = getVariants(currentProduct),
+    v = variants[selectedVariant],
+    stock = getAvailable(currentProduct, v)
+  quantity = Math.min(Math.max(quantity, 1), Math.max(stock, 1))
+  $('unitPrice').textContent = format(productPrice())
+  $('detailStock').textContent = stock ? stock + ' en stock' : 'Indisponible'
+  $('detailStock').parentElement?.classList.toggle('unavailable', stock === 0)
+  $('qtyValue').textContent = quantity
+  $('decreaseQty').disabled = quantity <= 1
+  $('increaseQty').disabled = quantity >= stock
+  $('addButton').disabled = stock === 0
+  $('addTotal').hidden = (quantity === 1 && !accessory) || !stock
+  $('addTotal').textContent = format(productPrice() * quantity + (accessory ? cablePrice : 0))
+  $('specList').innerHTML = [
+    ...getModel(currentProduct).specs,
+    [
+      'Poids',
+      productWeight(currentProduct) > 0 ? weightLabel(productWeight(currentProduct)) : 'À confirmer',
+    ],
+  ]
+    .map(
+      ([key, val]) =>
+        '<div><dt>' +
+        escapeHTML(key) +
+        '</dt><dd>' +
+        escapeHTML(key === 'Mémoire vive' ? v.id + ' Go' : val) +
+        '</dd></div>',
+    )
+    .join('')
+  for (const radio of $('variantOptions').querySelectorAll('input')) {
+    const variant = variants[Number(radio.value)]
+    radio.disabled = !getAvailable(currentProduct, variant)
+    radio.closest('label').querySelector('small').textContent = radio.disabled
+      ? 'Indisponible'
+      : format(variant.price)
   }
- }
- $('detailType').textContent=p[1];$('detailTitle').textContent=p[0];$('detailDescription').textContent=model.description;
- renderGallery(p);
- $('configuration').hidden=variants.length===1;
- $('variantOptions').innerHTML=variants.map((v,i)=>'<label class="selection-card"><input type="radio" name="configuration" value="'+i+'" '+(i===selectedVariant?'checked':'')+'><strong>'+v.name+'</strong><small>'+format(v.price)+'</small></label>').join('');
- $('includedPower').hidden=p[2]===4;
- $('powerLabel').textContent=p[8]?'Câbles d’alimentation fournis':p[2]===1?'Chargeur fourni':'Câble d’alimentation fourni';
- $('accessoryField').hidden=!model.accessory;$('videoCable').checked=accessory;
- updatePurchase();
+  choices.set(currentProduct[6], { selectedVariant, quantity, accessory })
 }
-$('variantOptions').addEventListener('change',e=>{if(e.target.name==='configuration'){selectedVariant=Number(e.target.value);quantity=1;updatePurchase()}});
-$('videoCable').addEventListener('change',e=>{accessory=getModel(currentProduct).accessory&&e.target.checked;updatePurchase()});
-$('decreaseQty').addEventListener('click',()=>{quantity--;updatePurchase()});
-$('increaseQty').addEventListener('click',()=>{quantity++;updatePurchase()});
-function updateDock(){
- const slot=$('buySlot'),button=$('addButton');
- const rect=slot.getBoundingClientRect();
- const dock=innerWidth<=720&&rect.width>0&&(rect.bottom>innerHeight-8||rect.top<0);
- if(dock)slot.style.minHeight=button.offsetHeight+'px';
- else slot.style.minHeight='';
- slot.classList.toggle('docked',dock);
+function showProduct(p) {
+  currentProduct = p
+  const saved = choices.get(p[6])
+  selectedVariant = saved?.selectedVariant ?? 0
+  quantity = saved?.quantity ?? 1
+  accessory = saved?.accessory ?? false
+  const model = getModel(p),
+    variants = getVariants(p)
+  const match = variants.findIndex((v) => getAvailable(p, v) > 0 && priceMatches(v))
+  if (!saved?.explicit && match >= 0 && !priceMatches(variants[selectedVariant])) {
+    selectedVariant = match
+    quantity = 1
+  }
+  if (!getAvailable(p, variants[selectedVariant])) {
+    selectedVariant = Math.max(
+      0,
+      variants.findIndex((v) => getAvailable(p, v) > 0),
+    )
+    quantity = 1
+  }
+  $('listing').hidden = true
+  $('productPage').hidden = false
+  const contents = $('packContents')
+  contents.replaceChildren()
+  contents.hidden = !p[8]
+  if (p[8]) {
+    const heading = document.createElement('h2')
+    heading.textContent = 'Contenu du pack'
+    contents.append(heading)
+    for (const [key, id] of bundleParts) {
+      const item = products.find((a) => a[6] === key),
+        v = getVariants(item).find((v) => v.id === id)
+      const link = document.createElement('a')
+      link.href = '#produit/' + key
+      link.onclick = () =>
+        choices.set(key, {
+          selectedVariant: getVariants(item).findIndex((option) => option.id === id),
+          quantity: 1,
+          accessory: false,
+          explicit: true,
+        })
+      link.textContent = item[0] + (id === 'base' ? '' : ' · ' + v.name) + ' →'
+      contents.append(link)
+    }
+  }
+  $('detailType').textContent = p[1]
+  $('detailTitle').textContent = p[0]
+  $('detailDescription').textContent = model.description
+  renderGallery(p)
+  $('configuration').hidden = variants.length === 1
+  $('variantOptions').innerHTML = variants
+    .map(
+      (v, i) =>
+        '<label class="selection-card"><input type="radio" name="configuration" value="' +
+        i +
+        '" ' +
+        (i === selectedVariant ? 'checked' : '') +
+        '><strong>' +
+        escapeHTML(v.name) +
+        '</strong><small>' +
+        format(v.price) +
+        '</small></label>',
+    )
+    .join('')
+  $('includedPower').hidden = p[2] === 4
+  $('powerLabel').textContent = p[8]
+    ? 'Câbles d’alimentation fournis'
+    : p[2] === 1
+      ? 'Chargeur fourni'
+      : 'Câble d’alimentation fourni'
+  $('accessoryField').hidden = !model.accessory
+  $('videoCable').checked = accessory
+  updatePurchase()
 }
-if(window.ResizeObserver){
- const sizeWatcher=new ResizeObserver(updateDock);
- sizeWatcher.observe($('productPage'));
- sizeWatcher.observe($('addButton'));
- window.addEventListener('resize',updateDock);
- window.addEventListener('scroll',updateDock,{passive:true});
- window.addEventListener('hashchange',()=>requestAnimationFrame(updateDock));
+$('variantOptions').addEventListener('change', (e) => {
+  if (e.target.name === 'configuration') {
+    selectedVariant = Number(e.target.value)
+    quantity = 1
+    updatePurchase()
+  }
+})
+$('videoCable').addEventListener('change', (e) => {
+  accessory = getModel(currentProduct).accessory && e.target.checked
+  updatePurchase()
+})
+$('decreaseQty').addEventListener('click', () => {
+  quantity--
+  updatePurchase()
+})
+$('increaseQty').addEventListener('click', () => {
+  quantity++
+  updatePurchase()
+})
+function updateDock() {
+  const slot = $('buySlot'),
+    button = $('addButton')
+  const rect = slot.getBoundingClientRect()
+  const dock = innerWidth <= 720 && rect.width > 0 && (rect.bottom > innerHeight - 8 || rect.top < 0)
+  if (dock) slot.style.minHeight = button.offsetHeight + 'px'
+  else slot.style.minHeight = ''
+  slot.classList.toggle('docked', dock)
+}
+if (window.ResizeObserver) {
+  const sizeWatcher = new ResizeObserver(updateDock)
+  sizeWatcher.observe($('productPage'))
+  sizeWatcher.observe($('addButton'))
+  window.addEventListener('resize', updateDock)
+  window.addEventListener('scroll', updateDock, { passive: true })
+  window.addEventListener('hashchange', () => requestAnimationFrame(updateDock))
 }

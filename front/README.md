@@ -22,9 +22,17 @@ Le panier utilise sessionStorage quand le navigateur l'autorise. Les commandes c
 ## Vérification
 
 ```sh
-npm install
+npm ci --ignore-scripts
 npx playwright install chromium
 npm test
 ```
 
-Pour utiliser un Chromium déjà installé, définir CHROMIUM_PATH vers son exécutable. Le bac à sable Chromium doit être disponible. Les tests utilisent des données fictives et bloquent les images distantes dans les parcours navigateur. Le banc de régression génère ses pages temporaires à partir de la version assemblée.
+Pour utiliser un Chromium déjà installé, définir CHROMIUM_PATH vers son exécutable. Le bac à sable Chromium doit être disponible. Les tests utilisent des données fictives et bloquent les images distantes dans les parcours navigateur. Les suites de régression ouvrent directement la version assemblée. Utiliser npm run format pour uniformiser les scripts et les styles.
+
+## Sécurité et intégration
+
+Le serveur de prévisualisation ne publie que les pages compilées et leurs ressources sur la boucle locale. La politique de contenu bloque les connexions à une API et les soumissions HTML classiques. Les images HD du shop sont autorisées sous le chemin des photos produit. Les fichiers autonomes utilisent les empreintes du script et de la feuille de style intégrés. Toute modification de ces fichiers nécessite une reconstruction.
+
+Le catalogue de départ et les promotions sont dans shared/fixtures.js. Les calculs sont isolés dans shared/pricing.js et shared/shipping.js. Les montants et les réservations calculés par le navigateur sont indicatifs. L’API devra les recalculer, vérifier chaque permission et protéger les documents avant tout accès à des données réelles.
+
+L’import local vérifie le type annoncé, la signature et le poids des fichiers avant décodage, puis les dimensions avant conversion. Chaque photo est limitée à 16 Mio et 40 mégapixels dans la prévisualisation. Le serveur devra imposer ses propres contrôles avant de conserver ou de diffuser une image.
