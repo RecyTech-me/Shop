@@ -999,9 +999,13 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 .case-state{font-size:13px;border-radius:30px;background:#f0f5ee;padding:6px 12px;font-weight:700}
 .case-buttons{margin-top:14px}
 .case-buttons button{min-height:44px;font-size:14px;white-space:normal}
-.case-secondary,.case-card summary{color:var(--green);font-size:14px;font-weight:700}
-.case-card summary{padding:13px 0;cursor:pointer}
-.case-card details{margin-top:10px}
+.case-secondary,.case-history{color:var(--green);font-size:14px;font-weight:700}
+.case-history{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);padding:0 13px;min-height:44px;border-radius:12px;margin-top:14px}
+.case-history:hover{background:var(--tint);border-color:var(--green)}
+.case-history svg{width:17px;height:17px}
+.case-events{list-style:none;margin:14px 0 0;padding:0;overflow-wrap:anywhere}
+.case-events li{border-top:1px solid var(--line);padding:12px 0}
+.case-events small{display:block;color:var(--muted);margin-bottom:4px}
 .case-card small{color:var(--muted);font-size:13px}
 #cases .case-card p{color:var(--ink);font-size:15px}
 #dialogFields label{display:block;min-width:0;font-size:14px;font-weight:700}
@@ -4039,13 +4043,33 @@ function renderCases(){
   }
   if(buttons.childElementCount)card.append(buttons);
   if(r.events?.length){
-   const history=document.createElement('details');
-   history.append(makeText('summary','Historique de la demande'));
-   for(const entry of r.events)history.append(makeText('p',entry.event),makeText('small',entry.time));
+   const history=actionButton('Historique',()=>openCaseHistory(r));
+   history.className='case-history';
+   history.prepend($('historyBtn').querySelector('svg').cloneNode(true));
+   history.setAttribute('aria-haspopup','dialog');
    card.append(history);
   }
   list.append(card);
  }
+}
+
+function openCaseHistory(r){
+ const dialog=document.createElement('dialog');
+ dialog.className='warehouse-dialog';
+ dialog.setAttribute('aria-label','Historique de la demande');
+ const panel=makeText('div','','co-panel');
+ const header=makeText('div','','co-heading');
+ header.append(makeText('h2','Historique'),actionButton('Fermer',()=>dialog.close()));
+ panel.append(header,makeText('strong',caseTitle(r)));
+ const items=makeText('ol','','case-events');
+ for(const event of r.events){
+  const item=document.createElement('li');
+  item.append(makeText('small',event.time),makeText('div',event.event));
+  items.append(item);
+ }
+ panel.append(items);dialog.append(panel);document.body.append(dialog);
+ dialog.onclose=()=>dialog.remove();
+ dialog.showModal();
 }
 
 route();

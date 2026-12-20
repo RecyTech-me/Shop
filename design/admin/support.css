@@ -7,9 +7,13 @@
 .case-state{font-size:13px;border-radius:30px;background:#f0f5ee;padding:6px 12px;font-weight:700}
 .case-buttons{margin-top:14px}
 .case-buttons button{min-height:44px;font-size:14px;white-space:normal}
-.case-secondary,.case-card summary{color:var(--green);font-size:14px;font-weight:700}
-.case-card summary{padding:13px 0;cursor:pointer}
-.case-card details{margin-top:10px}
+.case-secondary,.case-history{color:var(--green);font-size:14px;font-weight:700}
+.case-history{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);padding:0 13px;min-height:44px;border-radius:12px;margin-top:14px}
+.case-history:hover{background:var(--tint);border-color:var(--green)}
+.case-history svg{width:17px;height:17px}
+.case-events{list-style:none;margin:14px 0 0;padding:0;overflow-wrap:anywhere}
+.case-events li{border-top:1px solid var(--line);padding:12px 0}
+.case-events small{display:block;color:var(--muted);margin-bottom:4px}
 .case-card small{color:var(--muted);font-size:13px}
 #cases .case-card p{color:var(--ink);font-size:15px}
 #dialogFields label{display:block;min-width:0;font-size:14px;font-weight:700}

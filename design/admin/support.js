@@ -145,11 +145,31 @@ function renderCases(){
   }
   if(buttons.childElementCount)card.append(buttons);
   if(r.events?.length){
-   const history=document.createElement('details');
-   history.append(makeText('summary','Historique de la demande'));
-   for(const entry of r.events)history.append(makeText('p',entry.event),makeText('small',entry.time));
+   const history=actionButton('Historique',()=>openCaseHistory(r));
+   history.className='case-history';
+   history.prepend($('historyBtn').querySelector('svg').cloneNode(true));
+   history.setAttribute('aria-haspopup','dialog');
    card.append(history);
   }
   list.append(card);
  }
+}
+
+function openCaseHistory(r){
+ const dialog=document.createElement('dialog');
+ dialog.className='warehouse-dialog';
+ dialog.setAttribute('aria-label','Historique de la demande');
+ const panel=makeText('div','','co-panel');
+ const header=makeText('div','','co-heading');
+ header.append(makeText('h2','Historique'),actionButton('Fermer',()=>dialog.close()));
+ panel.append(header,makeText('strong',caseTitle(r)));
+ const items=makeText('ol','','case-events');
+ for(const event of r.events){
+  const item=document.createElement('li');
+  item.append(makeText('small',event.time),makeText('div',event.event));
+  items.append(item);
+ }
+ panel.append(items);dialog.append(panel);document.body.append(dialog);
+ dialog.onclose=()=>dialog.remove();
+ dialog.showModal();
 }
