@@ -23,7 +23,7 @@ function allocate(o){
    if(group?.archived)return false;
    const unit=group?.units.find(u=>!u.ref&&!u.hold&&!u.exit&&!needed.some(n=>n.unit===u));
    if(!unit)return false;
-   needed.push({group,unit});
+   needed.push({group,unit,index:o.lines.indexOf(line),serial:unit.serial});
   }
  }
  for(const {unit} of needed)unit.ref=o;
@@ -39,9 +39,11 @@ for(const o of records){
   for(let i=0;i<line.quantity;i++)for(const [p,v] of parts)demoUnit(inventory.find(g=>g.key===p+'-'+v));
  }
  if(!allocate(o))throw Error(o.ref);
+ for(const r of o.requests)r.assignment=o.assigned.find(a=>a.index===r.index);
 }
 demoUnit(inventory.find(g=>g.key==='optiplex7060-8')).hold=true;
 function unitState(u){
+ if(u.inService)return 'hold';
  if(u.exit)return 'gone';
  if(u.ref&&!u.ref.cancelled)return u.ref.stage===3||(!u.ref.pickup&&u.ref.stage===2)?'gone':'reserved';
  return u.hold?'hold':'free';
@@ -110,11 +112,11 @@ function drawAssigned(o){
  const box=$('assigned');box.replaceChildren();
  box.hidden=!o.assigned?.length||!!o.cancelled;
  if(box.hidden)return;
- box.append(makeText('b',o.stage>=2&&!o.pickup||o.stage===3?'Articles sortis':'Articles attribués'));
- for(const {group,unit} of o.assigned){
+ box.append(makeText('b',o.requests.length?'Exemplaires de la commande':o.stage>=2&&!o.pickup||o.stage===3?'Articles sortis':'Articles attribués'));
+ for(const {group,unit,serial,returned} of o.assigned){
   const a=makeText('a','');
   a.href='#stock/'+group.key+'/'+unit.id;
-  a.append(makeText('span',group.originalName||group.name),makeText('b',group.bulk?'1 ×':unit.serial||unit.id));
+  a.append(makeText('span',group.originalName||group.name),makeText('b',(group.bulk?'1 ×':serial||unit.id)+(returned?' · Retourné':unit.inService?' · SAV':'')));
   box.append(a);
  }
 }
@@ -153,7 +155,7 @@ function drawUnits(message='',highlight){
  drawOptions(g);
  const summary=$('stockSummary');summary.replaceChildren();
  const tabs={all:'Tous',...stockLabels,gone:'Sortis'};
- if(g.bulk)delete tabs.hold
+ if(g.bulk&&!n.hold)delete tabs.hold
  for(const [key,label] of Object.entries(tabs)){
   const button=makeText('button',label+' ');
   button.dataset.status=key;

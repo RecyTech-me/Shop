@@ -990,6 +990,22 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 #saleModes button:focus-visible{outline-offset:-3px}
 #sale .co-heading h2{margin-bottom:0}
 @media(max-width:600px){#saleSearch{font-size:16px}.sale-tools .find-order{padding:0 9px;gap:6px}}
+#cases .co-heading{margin:0}
+#cases .co-heading h2{margin:0}
+#cases .co-heading button:before{display:none}
+.case-card{margin-top:12px;padding-top:18px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.case-head,.case-buttons{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.case-head{justify-content:space-between;margin-bottom:4px}
+.case-state{font-size:13px;border-radius:30px;background:#f0f5ee;padding:6px 12px;font-weight:700}
+.case-buttons{margin-top:14px}
+.case-buttons button{min-height:44px;font-size:14px;white-space:normal}
+.case-secondary,.case-card summary{color:var(--green);font-size:14px;font-weight:700}
+.case-card summary{padding:13px 0;cursor:pointer}
+.case-card details{margin-top:10px}
+.case-card small{color:var(--muted);font-size:13px}
+#cases .case-card p{color:var(--ink);font-size:15px}
+#dialogFields label{display:block;min-width:0;font-size:14px;font-weight:700}
+@media(max-width:560px){.case-buttons button{width:100%;justify-content:center}.case-buttons{gap:4px}}
 </style>
 </head>
 <body>
@@ -1352,7 +1368,7 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 </div>
 <button id="resolvePayment" class="basket-save">Réessayer ou changer de paiement</button>
 </section>
-<section class="co-panel" id="cases" hidden><h2>Service après-vente</h2><div id="caseList"></div></section><div class="co-panel" id="orderDetails">
+<section class="co-panel" id="cases" hidden><div class="co-heading"><h2>Service après-vente</h2><button id="newCase">+ Nouvelle demande</button></div><div id="caseList"></div></section><div class="co-panel" id="orderDetails">
 <section><div class="co-heading"><h2>Coordonnées</h2><button id="editContact">Modifier</button></div><p id="orderContact"></p></section>
 <section><div class="co-heading"><h2 id="orderDelivery"></h2><button id="editDelivery">Modifier</button></div><p id="orderAddress"></p><p id="orderBilling" hidden></p></section>
 
@@ -2281,13 +2297,15 @@ function stateOf(o){
  if(o.cancelled)return o.payment==='paid'?['issue','Annulée']:['cancelled','Annulée'];
  if(o.payment==='failed')return ['failed','Paiement échoué'];
  if(o.payment==='due'&&o.method==='transfer')return ['wait','Virement attendu'];
- if(o.requests.length)return ['support','Demande SAV'];
+ if(o.requests.some(activeCase))return ['support',pendingRefund(o)?'À rembourser':'Demande SAV'];
  if(o.stage===0)return ['ready','À préparer'];
  if(o.stage===1)return ['active','En préparation'];
  if(o.stage===2)return ['active',o.pickup?'Prête au retrait':'Expédiée'];
  return ['closed',o.pickup?'Retirée':'Livrée'];
 }
 function paymentOf(o){
+ if(pendingRefund(o))return ['refund','À rembourser'];
+ if(recordedCents(o)&&o.payment!=='refunded')return ['refunded','Remboursé en partie'];
  if(o.payment==='refunded')return ['refunded','Remboursé'];
  if(o.cancelled)return o.payment==='paid'?['refund','À rembourser']:['cancelled','Annulé'];
  if(o.payment==='due')return ['due',o.method==='cash'?'Au retrait':'En attente'];
@@ -2325,7 +2343,7 @@ $('orderRows').addEventListener('click',e=>{
 function drawOrders(){
  const query=normalizeSearch($('findOrder').value);
  const matching=records.filter(o=>normalizeSearch([o.ref,o.firstName,o.lastName,o.contactEmail].join(' ')).includes(query));
- const subset=k=>matching.filter(o=>k==='all'||(k==='cancelled'&&o.cancelled)||stateOf(o)[0]===k);
+ const subset=k=>matching.filter(o=>k==='all'||(k==='cancelled'&&o.cancelled)||(k==='issue'&&pendingRefund(o))||stateOf(o)[0]===k);
  for(const button of $('orderFilters').querySelectorAll('button')){
   const k=button.dataset.group;
   button.setAttribute('aria-pressed',String(selection===k));
@@ -2389,13 +2407,8 @@ function drawOperations(){
  $('processOrder').hidden=!op;
  $('processOrder').textContent=pending?'Confirmer':op?.[1]||'';
  $('operationHint').textContent=pending?op[2]:op?'':order.expired?'Réservation expirée. Les articles ont été libérés.':order.payment==='failed'?'Le client peut réessayer ou changer de moyen de paiement depuis son suivi.':$('orderNote').textContent;
- $('cases').hidden=!order.requests.length;
- $('caseList').replaceChildren();
- for(const r of order.requests){
-  const entry=document.createElement('article'),title=document.createElement('strong'),reason=document.createElement('p');
-  title.textContent=r.kind+' · '+order.lines[r.index].name;
-  reason.textContent=r.reason;entry.append(title,reason);$('caseList').append(entry);
- }
+ renderCases();
+
 }
 $('abortOp').onclick=()=>{pending=null;drawOperations();$('processOrder').focus()};
 $('processOrder').onclick=()=>{
@@ -2477,7 +2490,7 @@ function allocate(o){
    if(group?.archived)return false;
    const unit=group?.units.find(u=>!u.ref&&!u.hold&&!u.exit&&!needed.some(n=>n.unit===u));
    if(!unit)return false;
-   needed.push({group,unit});
+   needed.push({group,unit,index:o.lines.indexOf(line),serial:unit.serial});
   }
  }
  for(const {unit} of needed)unit.ref=o;
@@ -2493,9 +2506,11 @@ for(const o of records){
   for(let i=0;i<line.quantity;i++)for(const [p,v] of parts)demoUnit(inventory.find(g=>g.key===p+'-'+v));
  }
  if(!allocate(o))throw Error(o.ref);
+ for(const r of o.requests)r.assignment=o.assigned.find(a=>a.index===r.index);
 }
 demoUnit(inventory.find(g=>g.key==='optiplex7060-8')).hold=true;
 function unitState(u){
+ if(u.inService)return 'hold';
  if(u.exit)return 'gone';
  if(u.ref&&!u.ref.cancelled)return u.ref.stage===3||(!u.ref.pickup&&u.ref.stage===2)?'gone':'reserved';
  return u.hold?'hold':'free';
@@ -2564,11 +2579,11 @@ function drawAssigned(o){
  const box=$('assigned');box.replaceChildren();
  box.hidden=!o.assigned?.length||!!o.cancelled;
  if(box.hidden)return;
- box.append(makeText('b',o.stage>=2&&!o.pickup||o.stage===3?'Articles sortis':'Articles attribués'));
- for(const {group,unit} of o.assigned){
+ box.append(makeText('b',o.requests.length?'Exemplaires de la commande':o.stage>=2&&!o.pickup||o.stage===3?'Articles sortis':'Articles attribués'));
+ for(const {group,unit,serial,returned} of o.assigned){
   const a=makeText('a','');
   a.href='#stock/'+group.key+'/'+unit.id;
-  a.append(makeText('span',group.originalName||group.name),makeText('b',group.bulk?'1 ×':unit.serial||unit.id));
+  a.append(makeText('span',group.originalName||group.name),makeText('b',(group.bulk?'1 ×':serial||unit.id)+(returned?' · Retourné':unit.inService?' · SAV':'')));
   box.append(a);
  }
 }
@@ -2607,7 +2622,7 @@ function drawUnits(message='',highlight){
  drawOptions(g);
  const summary=$('stockSummary');summary.replaceChildren();
  const tabs={all:'Tous',...stockLabels,gone:'Sortis'};
- if(g.bulk)delete tabs.hold
+ if(g.bulk&&!n.hold)delete tabs.hold
  for(const [key,label] of Object.entries(tabs)){
   const button=makeText('button',label+' ');
   button.dataset.status=key;
@@ -3619,16 +3634,16 @@ function salePlan(items){
   if(used.has(item.unit)||!item.group.units.includes(item.unit)||unitState(item.unit)!=='free')return null;
   used.add(item.unit);
  }
- for(const item of items){
+ for(const [index,item] of items.entries()){
   if(!Number.isInteger(item.qty)||item.qty<1||item.qty>999||catalog.get(item.p)?.state!=='live')return null;
   for(const {group,qty} of item.parts){
    if(!inventory.includes(group)||group.archived||!catalog.has(group.p)||catalog.get(group.p).state==='archived')return null;
    let remaining=qty*item.qty;
-   if(item.unit){assigned.push({group,unit:item.unit});remaining--}
+   if(item.unit){assigned.push({group,unit:item.unit,index,serial:item.unit.serial});remaining--}
    for(const unit of group.units){
     if(!remaining)break;
     if(used.has(unit)||unitState(unit)!=='free')continue;
-    used.add(unit);assigned.push({group,unit});remaining--;
+    used.add(unit);assigned.push({group,unit,index,serial:unit.serial});remaining--;
    }
    if(remaining)return null;
   }
@@ -3874,6 +3889,162 @@ function manualOrderLines(o){
   $('orderState').textContent='Vente sur place';
   $('orderAddress').textContent='Remis au client';
   $('orderNote').textContent='Articles remis et paiement enregistré.';
+ }
+}
+
+// Keep the original assignment even after a returned unit goes on sale again.
+const caseLabels={new:'À traiter',expected:'Retour attendu',received:'À contrôler',refused:'Refusée',closed:'Clôturée'};
+const activeCase=r=>!['closed','refused'].includes(r.state);
+const pendingRefund=o=>o.requests.some(r=>r.refund&&!r.recorded);
+const recordedCents=o=>o.requests.reduce((n,r)=>n+(r.recorded?r.refund:0),0);
+const remainingCents=o=>Math.round(orderAmounts(o.method,o).total*100)-o.requests.reduce((n,r)=>n+(r.refund||0),0);
+const caseTitle=r=>r.kind+' · '+order.lines[r.index].name;
+const assignedLabel=a=>a.group.name+' · '+(a.serial||a.unit.id);
+function logCase(r,event){
+ (r.events??=[]).unshift({time:swissDate.format(new Date()),event});
+}
+function refreshCases(r,event){
+ logCase(r,event);
+
+ renderOrder();drawOperations();
+ $('cases').scrollIntoView?.({block:'nearest'});
+}
+function caseSelect(label,options){
+ const select=document.createElement('select');
+ select.required=true;
+ for(const [value,text] of options)select.add(new Option(text,value));
+ caseField(label,select);
+ return select;
+}
+function caseField(text,input){
+ const label=makeText('label',text,'wide');
+ label.append(input);$('dialogFields').append(label);
+ return input;
+}
+function caseAction(box,key,label,fn,primary=false){
+ const button=actionButton(label,fn);button.dataset.caseAction=key;
+ button.className=primary?'basket-save':'case-secondary';box.append(button);
+}
+function eligibleAssignments(){
+ return order.assigned.filter(a=>!a.returned&&a.unit.ref===order&&!order.requests.some(r=>activeCase(r)&&(r.assignment===a||(!r.assignment&&r.index===a.index))));
+}
+function newCase(){
+ const choices=eligibleAssignments();
+ actionDialog('Ouvrir une demande SAV',order.ref,'Créer la demande',()=>{
+  const assignment=choices[Number(item.value)];
+  if(!eligibleAssignments().includes(assignment))return 'Cet exemplaire ne peut plus être sélectionné.';
+  if(!reason.value.trim())return 'Indiquez le motif de la demande.';
+  const r={index:assignment.index,assignment,kind:kind.value,reason:reason.value.trim(),state:'new'};
+  order.requests.push(r);refreshCases(r,'Demande créée');return;
+ });
+ const item=caseSelect('Exemplaire',choices.map((a,i)=>[i,assignedLabel(a)]));
+ const kind=caseSelect('Demande',[['Retour','Retour'],['Garantie','Garantie']]);
+ const reason=caseField('Motif',field('Motif de la demande',''));
+ reason.maxLength=500;
+}
+function decideCase(r,accept){
+ actionDialog(accept?'Accepter la demande ?':'Refuser la demande ?',caseTitle(r),accept?'Accepter':'Refuser',()=>{
+  if(!accept&&!note.value.trim())return 'Précisez le motif du refus.';
+  r.state=accept?'expected':'refused';
+  refreshCases(r,accept?'Demande acceptée':'Refus · '+note.value.trim());
+ });
+ const note=accept?null:caseField('Motif du refus',field('Motif',''));
+}
+function receiveCase(r){
+ const a=r.assignment;
+ actionDialog('Confirmer la réception ?',assignedLabel(a)+'. L’article restera indisponible pendant le contrôle.','Confirmer la réception',()=>{
+  if(a.unit.ref!==order||unitState(a.unit)!=='gone'||a.returned)return 'Vérifiez l’exemplaire attribué.';
+  r.state='received';a.unit.inService=true;a.unit.reason='SAV · '+order.ref;
+  noteMovement(a.group,a.unit,'Réception SAV',r.kind);
+  refreshCases(r,'Article reçu et mis de côté');
+ });
+}
+function disposeCase(r){
+ const a=r.assignment,u=a.unit;
+ actionDialog('Après contrôle',assignedLabel(a),'Confirmer',()=>{
+  if(!u.inService||u.ref!==order)return 'Vérifiez la réception de cet article.';
+  if(choice.value==='stock'&&(a.group.archived||catalog.get(a.group.p)?.state==='archived'))return 'Restaurez cette configuration avant de la remettre en vente.';
+  if(choice.value==='exit'&&!note.value.trim())return 'Indiquez le motif de la sortie.';
+  const event=choice.selectedOptions[0].textContent;
+  r.disposition=choice.value;
+  const reason=note.value.trim();
+  noteMovement(a.group,u,event,reason||r.kind);
+  u.inService=false;u.reason='';
+  if(choice.value!=='client'){
+   a.returned=true;u.ref=null;
+   if(choice.value==='exit')u.exit=reason;
+  }
+  refreshCases(r,event+(reason?' · '+reason:''));
+ });
+ const choice=caseSelect('Destination',[['','Choisir une destination'],['client','Restitué au client'],['stock','Remis en stock après contrôle'],['exit','Sorti du stock']]);
+ const note=caseField('Note interne',field('Résultat du contrôle',''));note.required=false;
+ choice.onchange=()=>{note.required=choice.value==='exit'};
+}
+function planRefund(r){
+ const max=remainingCents(order);
+ actionDialog('Prévoir un remboursement','Montant encore remboursable sur cette commande · '+format(max/100)+'. Aucun paiement ne sera déclenché.','Ajouter aux remboursements',()=>{
+  const cents=Math.round(amount.valueAsNumber*100);
+  if(!Number.isSafeInteger(cents)||cents<1||cents>remainingCents(order)||r.refund)return 'Vérifiez le montant.';
+  r.refund=cents;
+  refreshCases(r,'Remboursement prévu · '+format(cents/100));
+ });
+ const amount=caseField('Montant (CHF)',field('Montant','','number'));amount.min='0.01';amount.max=(max/100).toFixed(2);
+}
+function recordRefund(r){
+ actionDialog('Enregistrer le remboursement externe ?', 'Confirmez que '+format(r.refund/100)+' ont déjà été remboursés au client en dehors de la boutique.','Confirmer',()=>{
+  if(!r.refund||r.recorded)return 'Vérifiez ce remboursement.';
+  r.recorded=true;
+  if(!remainingCents(order)&&!pendingRefund(order))order.payment='refunded';
+  refreshCases(r,'Remboursement externe enregistré · '+format(r.refund/100)+(reference.value.trim()?' · '+reference.value.trim():''));
+ });
+ const reference=caseField('Référence externe (facultatif)',field('Référence',''));reference.required=false;
+}
+function renderCases(){
+ const list=$('caseList');list.replaceChildren();
+ $('cases').hidden=order.stage!==3||!!order.cancelled;
+ if($('cases').hidden)return;
+ $('newCase').hidden=!eligibleAssignments().length;
+ $('newCase').onclick=newCase;
+ if(order.requests.length)$('operationHint').textContent='';
+ if(recordedCents(order)||pendingRefund(order)){
+  $('paymentBadge').textContent=paymentOf(order)[1];
+  $('paymentBadge').dataset.state=pendingRefund(order)?'due':'refunded';
+  if(recordedCents(order))$('orderMethod').textContent+=' · '+format(recordedCents(order)/100)+' remboursés';
+ }
+ for(const r of order.requests){
+  const a=r.assignment;
+  const card=makeText('article','','case-card'),head=makeText('div','','case-head');
+  const status=r.refund&&!r.recorded?format(r.refund/100)+' à rembourser':r.disposition&&activeCase(r)?'À clôturer':caseLabels[r.state||'new'];
+  head.append(makeText('strong',caseTitle(r)),makeText('span',status,'case-state'));
+  card.append(head,makeText('small',a.serial||a.unit.id),makeText('p',r.reason));
+  const buttons=makeText('div','','case-buttons');
+  if(!r.state||r.state==='new'){
+   caseAction(buttons,'accept','Accepter',()=>decideCase(r,true),true);
+   caseAction(buttons,'refuse','Refuser',()=>decideCase(r,false));
+  }else if(r.state==='expected'){
+   caseAction(buttons,'receive','Confirmer la réception',()=>receiveCase(r),true);
+  }else if(r.state==='received'){
+   if(r.disposition&&(!r.refund||r.recorded))caseAction(buttons,'finish','Clôturer la demande',()=>actionDialog('Clôturer la demande ?',r.refund?'Le remboursement externe a été enregistré.':'La demande sera clôturée sans remboursement.','Clôturer',()=>{
+    r.state='closed';refreshCases(r,'Demande clôturée');
+   }),true);
+   if(!r.disposition)caseAction(buttons,'inspect','Choisir la destination',()=>disposeCase(r),!r.refund);
+   if(r.refund&&!r.recorded){
+    caseAction(buttons,'record','Enregistrer le remboursement',()=>recordRefund(r),true);
+    caseAction(buttons,'undo','Annuler la prévision',()=>actionDialog('Annuler la prévision ?',caseTitle(r),'Confirmer',()=>{
+     delete r.refund;refreshCases(r,'Prévision de remboursement annulée');
+    }));
+   }else if(!r.refund&&order.payment==='paid'&&remainingCents(order)>0){
+    caseAction(buttons,'refund','Prévoir un remboursement',()=>planRefund(r));
+   }
+  }
+  if(buttons.childElementCount)card.append(buttons);
+  if(r.events?.length){
+   const history=document.createElement('details');
+   history.append(makeText('summary','Historique de la demande'));
+   for(const entry of r.events)history.append(makeText('p',entry.event),makeText('small',entry.time));
+   card.append(history);
+  }
+  list.append(card);
  }
 }
 

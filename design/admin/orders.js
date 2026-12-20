@@ -42,13 +42,15 @@ function stateOf(o){
  if(o.cancelled)return o.payment==='paid'?['issue','Annulée']:['cancelled','Annulée'];
  if(o.payment==='failed')return ['failed','Paiement échoué'];
  if(o.payment==='due'&&o.method==='transfer')return ['wait','Virement attendu'];
- if(o.requests.length)return ['support','Demande SAV'];
+ if(o.requests.some(activeCase))return ['support',pendingRefund(o)?'À rembourser':'Demande SAV'];
  if(o.stage===0)return ['ready','À préparer'];
  if(o.stage===1)return ['active','En préparation'];
  if(o.stage===2)return ['active',o.pickup?'Prête au retrait':'Expédiée'];
  return ['closed',o.pickup?'Retirée':'Livrée'];
 }
 function paymentOf(o){
+ if(pendingRefund(o))return ['refund','À rembourser'];
+ if(recordedCents(o)&&o.payment!=='refunded')return ['refunded','Remboursé en partie'];
  if(o.payment==='refunded')return ['refunded','Remboursé'];
  if(o.cancelled)return o.payment==='paid'?['refund','À rembourser']:['cancelled','Annulé'];
  if(o.payment==='due')return ['due',o.method==='cash'?'Au retrait':'En attente'];
@@ -86,7 +88,7 @@ $('orderRows').addEventListener('click',e=>{
 function drawOrders(){
  const query=normalizeSearch($('findOrder').value);
  const matching=records.filter(o=>normalizeSearch([o.ref,o.firstName,o.lastName,o.contactEmail].join(' ')).includes(query));
- const subset=k=>matching.filter(o=>k==='all'||(k==='cancelled'&&o.cancelled)||stateOf(o)[0]===k);
+ const subset=k=>matching.filter(o=>k==='all'||(k==='cancelled'&&o.cancelled)||(k==='issue'&&pendingRefund(o))||stateOf(o)[0]===k);
  for(const button of $('orderFilters').querySelectorAll('button')){
   const k=button.dataset.group;
   button.setAttribute('aria-pressed',String(selection===k));
@@ -150,13 +152,8 @@ function drawOperations(){
  $('processOrder').hidden=!op;
  $('processOrder').textContent=pending?'Confirmer':op?.[1]||'';
  $('operationHint').textContent=pending?op[2]:op?'':order.expired?'Réservation expirée. Les articles ont été libérés.':order.payment==='failed'?'Le client peut réessayer ou changer de moyen de paiement depuis son suivi.':$('orderNote').textContent;
- $('cases').hidden=!order.requests.length;
- $('caseList').replaceChildren();
- for(const r of order.requests){
-  const entry=document.createElement('article'),title=document.createElement('strong'),reason=document.createElement('p');
-  title.textContent=r.kind+' · '+order.lines[r.index].name;
-  reason.textContent=r.reason;entry.append(title,reason);$('caseList').append(entry);
- }
+ renderCases();
+
 }
 $('abortOp').onclick=()=>{pending=null;drawOperations();$('processOrder').focus()};
 $('processOrder').onclick=()=>{

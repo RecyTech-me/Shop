@@ -22,16 +22,16 @@ function salePlan(items){
   if(used.has(item.unit)||!item.group.units.includes(item.unit)||unitState(item.unit)!=='free')return null;
   used.add(item.unit);
  }
- for(const item of items){
+ for(const [index,item] of items.entries()){
   if(!Number.isInteger(item.qty)||item.qty<1||item.qty>999||catalog.get(item.p)?.state!=='live')return null;
   for(const {group,qty} of item.parts){
    if(!inventory.includes(group)||group.archived||!catalog.has(group.p)||catalog.get(group.p).state==='archived')return null;
    let remaining=qty*item.qty;
-   if(item.unit){assigned.push({group,unit:item.unit});remaining--}
+   if(item.unit){assigned.push({group,unit:item.unit,index,serial:item.unit.serial});remaining--}
    for(const unit of group.units){
     if(!remaining)break;
     if(used.has(unit)||unitState(unit)!=='free')continue;
-    used.add(unit);assigned.push({group,unit});remaining--;
+    used.add(unit);assigned.push({group,unit,index,serial:unit.serial});remaining--;
    }
    if(remaining)return null;
   }

@@ -2,9 +2,9 @@
 
 Ouvrir orders-v1-standalone.html pour explorer neuf commandes fictives. La recherche accepte les noms, les numéros et les adresses e-mail. Les compteurs des filtres suivent la recherche.
 
-Une fiche permet de confirmer chaque étape, de constater un virement ou un encaissement en espèces et d’enregistrer un remboursement intégral déjà effectué en dehors du shop. Les demandes de SAV sont en lecture seule côté administration.
+Une fiche permet de confirmer chaque étape, de constater un virement ou un encaissement en espèces et d’enregistrer un remboursement intégral déjà effectué en dehors du shop.
 
-Maquette locale sans authentification, base de données, envoi de mail, paiement, remboursement réel ou modification de stock. Les données sont réinitialisées au rechargement. Ne saisir que des informations fictives.
+Maquette locale sans authentification, base de données, envoi de mail, paiement, remboursement réel ou modification du stock réel. Les données sont réinitialisées au rechargement. Ne saisir que des informations fictives.
 
 Après avoir reconstruit la maquette de suivi, exécuter `node build.cjs` dans ce dossier puis `node test-orders.cjs` avec jsdom 31.0.1 dans le chemin des modules Node.
 
@@ -59,3 +59,12 @@ Le prix unitaire saisi est celui de la vente avant remise. Il ne modifie pas le 
 La vente sur place suppose le paiement et la remise immédiats. Les coordonnées sont facultatives dans ce cas. Pour le retrait ultérieur ou la livraison, valider la commande réserve les articles. La sortie intervient à la remise ou à l’expédition. Un virement en attente expire après sept jours dans la simulation. Le brouillon reste en mémoire pendant la navigation et peut être abandonné avec « Annuler ». Aucun envoi de mail ou de facture. Les données sont réinitialisées au rechargement.
 
 Après génération, lancer `node test-sale.cjs` avec Playwright et Chromium. Utiliser CAPTURE=1 pour obtenir des captures de contrôle dans /tmp.
+
+
+## Retours et garanties
+
+Ouvrir Commandes, filtrer par SAV et choisir RT-1001. Une demande porte sur un exemplaire. Pour une commande terminée, « Nouvelle demande » permet aussi de saisir un cas reçu par un autre canal. Le refus est motivé. L’acceptation laisse l’appareil chez le client jusqu’à confirmation de sa réception. Une fois reçu, il reste indisponible et lié au dossier. Après contrôle, choisir la restitution au client, la remise en stock ou une sortie motivée.
+
+Un remboursement partiel ou total peut être prévu après réception. Le plafond tient compte du total payé, des remboursements enregistrés et des montants déjà prévus sur la même commande. Seuls les remboursements effectués hors boutique sont à enregistrer. Une prévision en attente bloque la clôture et apparaît aussi dans le filtre Remboursements. Les mouvements et décisions sont simulés dans l’onglet. Les maquettes client et administration restent indépendantes.
+
+Lancer `node test-support.cjs` avec Playwright et Chromium après génération.
