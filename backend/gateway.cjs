@@ -17,6 +17,7 @@ function gateway(legacy, ready, db) {
         JSON.stringify({
           status: ok ? 'ok' : 'error',
           engine: 'v2',
+          release: process.env.SHOP_RELEASE || null,
           open: ready(),
           checks: { database: ok ? 'ok' : 'error' },
         }),

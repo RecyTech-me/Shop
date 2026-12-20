@@ -1,0 +1,14 @@
+[Unit]
+Description=RecyTech Shop - publish tested main revision
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=recytech
+Group=shopsite
+UMask=0077
+WorkingDirectory=/home/recytech/apps
+ExecStart=/usr/bin/python3 -I /usr/local/lib/recytech-v2/publish.py
+TimeoutStartSec=10min
+PrivateTmp=true
