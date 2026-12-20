@@ -5,7 +5,7 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const { categories } = require('../front/shared/fixtures.js')
 
-function stage(source) {
+function stage(source, { staff = false, resume = false } = {}) {
   const file = fs.realpathSync(source)
   const old = new DatabaseSync(file, { readOnly: true, allowExtension: false })
   let db, dir
@@ -130,6 +130,17 @@ function stage(source) {
     assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0)
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok')
     db.exec('COMMIT')
+    if (staff || resume) {
+      db.close()
+      db = null
+      const target = require('./db.cjs').database(path.join(dir, 'stage.sqlite'))
+      try {
+        if (staff) require('./identities.cjs').importStaff(target, file)
+        if (resume) require('./resume-stock.cjs').resumeStock(target)
+      } finally {
+        target.close()
+      }
+    }
     return { dir, products: products.length, ...counts }
   } catch (error) {
     if (db) db.close()
@@ -143,6 +154,11 @@ function stage(source) {
 }
 if (require.main === module) {
   process.umask(0o077)
-  console.log(stage(process.argv[2]))
+  console.log(
+    stage(process.argv[2], {
+      staff: process.argv.includes('--staff'),
+      resume: process.argv.includes('--resume-stock'),
+    }),
+  )
 }
 module.exports = { stage }

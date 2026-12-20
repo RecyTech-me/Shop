@@ -72,12 +72,15 @@ function renderOrder(message = '') {
               : stage === 1
                 ? 'Nous préparons vos articles pour l’envoi.'
                 : 'Votre commande est en route.'
+  $('payCard').hidden = !(externalServices && !cancelled && payment === 'due' && method === 'card')
   if (order.expired) {
     $('orderState').textContent = 'Réservation expirée'
     $('orderNote').textContent = 'Les articles sont de nouveau disponibles à la vente.'
   } else if (connected && !cancelled && payment === 'due' && ['card', 'bitcoin'].includes(method)) {
     $('orderState').textContent = 'Paiement en attente'
-    $('orderNote').textContent = 'Paiement local en attente de confirmation. Aucun débit réel.'
+    $('orderNote').textContent = externalServices
+      ? 'Le statut sera actualisé après confirmation par Stripe.'
+      : 'Paiement local en attente de confirmation. Aucun débit réel.'
   }
   $('resolvePayment').hidden = !canPay()
   $('editContact').hidden = $('cancelOrder').hidden = !canEdit()
@@ -293,3 +296,15 @@ $('trackForm').addEventListener('submit', (e) => {
   $('trackTitle').focus()
   window.scrollTo(0, 0)
 })
+$('payCard').onclick = async () => {
+  $('payCard').disabled = true
+  try {
+    const { url } = await shopRequest('checkout', { ref: order.ref })
+    if (!url.startsWith('https://checkout.stripe.com/')) throw Error('Lien de paiement invalide.')
+    location.assign(url)
+  } catch (error) {
+    $('orderNote').textContent = error.message
+  } finally {
+    $('payCard').disabled = false
+  }
+}

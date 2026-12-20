@@ -5,7 +5,7 @@ const { database, check, Problem, digest } = require('./db.cjs')
 const { login, token } = require('./account.cjs')
 const { create, read, customer, expire, text } = require('./orders.cjs')
 const { landing, catalog } = require('./catalog.cjs')
-const { dashboard, operate, stock } = require('./admin.cjs')
+const { reconcile, dashboard, operate, stock } = require('./admin.cjs')
 const { saveProduct } = require('./products.cjs')
 function session(db, req, name, actor) {
   const raw = (req.headers.cookie || '')
@@ -17,15 +17,16 @@ function session(db, req, name, actor) {
   if (db.one('SELECT 1 FROM sessions WHERE digest=? AND actor=? AND expires>?', hash, actor, db.now()))
     return hash
 }
-async function body(req) {
+async function body(req, raw = false) {
   check(req.headers['content-type']?.split(';')[0] === 'application/json', 'JSON requis.', 415)
   const parts = []
   let bytes = 0
   for await (const part of req) {
     bytes += part.length
-    check(bytes <= 32768, 'Requête trop volumineuse.', 413)
+    check(bytes <= (raw ? 262144 : 32768), 'Requête trop volumineuse.', 413)
     parts.push(part)
   }
+  if (raw) return Buffer.concat(parts)
   let input
   try {
     input = JSON.parse(Buffer.concat(parts).toString())
@@ -35,7 +36,12 @@ async function body(req) {
   check(input && typeof input === 'object' && !Array.isArray(input))
   return input
 }
-function start(db, port = 4174) {
+const providers = require('./providers.cjs')
+function start(db, port = 4174, provider = null) {
+  const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
+  if (provider) providers.prepare(db)
+  const secure = provider?.origin?.startsWith('https://')
+
   let loginPending = false
   const buckets = new Map()
   function limit(key, max) {
@@ -49,7 +55,7 @@ function start(db, port = 4174) {
     Object.entries(files).map(([url, file]) => [url, fs.readFileSync(path.join(__dirname, file))]),
   )
   async function dispatch(req, res, headers, url) {
-    const origin = 'http://' + req.headers.host
+    const origin = provider?.origin || 'http://' + req.headers.host
     const post = req.method === 'POST'
     const json = (obj, status = 200, extra = {}) => {
       res.writeHead(status, { ...headers, 'Content-Type': 'application/json; charset=utf-8', ...extra })
@@ -58,8 +64,17 @@ function start(db, port = 4174) {
     const cookie = (name, value, seconds) =>
       res.setHeader(
         'Set-Cookie',
-        name + '=' + value + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + seconds,
+        name +
+          '=' +
+          value +
+          '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' +
+          seconds +
+          (secure ? '; Secure' : ''),
       )
+    if (provider && post && url === '/api/stripe/webhook') {
+      providers.webhook(db, provider, await body(req, true), req.headers['stripe-signature'])
+      return json({ ok: true })
+    }
     if (Object.hasOwn(pages, url)) {
       check(req.method === 'GET' || req.method === 'HEAD', 'Méthode invalide.', 405)
       res.writeHead(200, {
@@ -128,7 +143,9 @@ function start(db, port = 4174) {
       check(!loginPending, 'Connexion en cours.', 429)
       loginPending = true
       try {
-        const secret = await login(db, input.password)
+        const secret = staffMode
+          ? await require('./identities.cjs').authenticate(db, input.username, input.password)
+          : await login(db, input.password)
         cookie('rt_admin', secret, 3600)
         return json({ ok: true })
       } finally {
@@ -138,6 +155,13 @@ function start(db, port = 4174) {
     if (url.startsWith('/api/admin/')) {
       const admin = session(db, req, 'rt_admin', 'admin')
       check(admin, 'Connexion requise.', 401)
+      const user = staffMode
+        ? db.one(
+            'SELECT s.name,s.role FROM staff s JOIN staff_sessions a ON a.name=s.name WHERE a.digest=?',
+            admin,
+          )
+        : { name: 'admin', role: 'superadmin' }
+      check(user, 'Session invalide.', 401)
       if (post && url === '/api/admin/logout') {
         db.run('DELETE FROM sessions WHERE digest=?', admin)
         cookie('rt_admin', '', 0)
@@ -146,11 +170,30 @@ function start(db, port = 4174) {
       return json(
         db.transaction(() => {
           expire(db)
-          if (post && url === '/api/admin/order') operate(db, 'admin', input)
-          else if (post && url === '/api/admin/product') saveProduct(db, 'admin', input)
-          else if (post && url === '/api/admin/stock') stock(db, 'admin', input)
+          if (post && url === '/api/admin/order') {
+            if (provider && ['paid', 'failed', 'refund'].includes(input.action)) {
+              const sale = db.one('SELECT method FROM orders WHERE ref=?', input.ref)
+              check(
+                !['card', 'bitcoin'].includes(sale?.method),
+                'Confirmation par le prestataire requise.',
+                403,
+              )
+            }
+            operate(db, user.name, input)
+          } else if (post && url === '/api/admin/reconcile') reconcile(db, user, input)
+          else if (post && url === '/api/admin/product') saveProduct(db, user.name, input)
+          else if (post && url === '/api/admin/stock') stock(db, user.name, input)
           else check(!post && url === '/api/admin/dashboard', 'Route introuvable.', 404)
-          return dashboard(db)
+          return {
+            ...dashboard(db),
+            external: !!provider,
+            role: user.role,
+            reviews: provider
+              ? db.all(
+                  "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review'",
+                )
+              : [],
+          }
         }),
       )
     }
@@ -168,6 +211,7 @@ function start(db, port = 4174) {
             cookie('rt_customer', secret, 86400)
           }
           return {
+            external: !!provider,
             stock: [...catalog(db).values()].flatMap((p) =>
               p.variants.map((v) => ({
                 product: p.slug,
@@ -178,6 +222,8 @@ function start(db, port = 4174) {
                 config: v.config,
                 description: p.description,
                 variant: v.code,
+                pool: v.pool,
+                cableVariant: v.cableVariant,
                 stock: v.stock,
                 cents: v.cents,
                 grams: v.grams,
@@ -192,6 +238,23 @@ function start(db, port = 4174) {
       )
     }
     check(owner && post, 'Session indisponible. Rechargez la boutique.', 401)
+    if (provider && url === '/api/checkout') {
+      limit('checkout', 60)
+      return json(await providers.checkout(db, provider, owner, text(input.ref, 32)))
+    }
+    if (provider && (url === '/api/orders' || input.action === 'resolvePayment'))
+      check(['cash', 'transfer', 'card'].includes(input.method), 'Mode de paiement indisponible.')
+    if (url === '/api/promotion') {
+      limit('promotions', 60)
+      const code = text(input.code, 100).toUpperCase()
+      const row = db.one('SELECT rules FROM promotions WHERE code=?', code)
+      check(row, 'Code inconnu.', 404)
+      const campaign = JSON.parse(row.rules)
+      campaign.uses =
+        (campaign.uses || 0) +
+        db.one('SELECT count(*) n FROM orders WHERE promo=? AND cancelled=0', code).n
+      return json(campaign)
+    }
     if (url === '/api/recover') {
       limit('recover', 5)
       db.transaction(() => {
@@ -242,27 +305,47 @@ function start(db, port = 4174) {
       }),
     )
   }
-  const server = serve(port, (req, res, headers) => {
-    const url = req.url.split('?')[0]
-    if (
-      !Object.hasOwn(pages, url) &&
-      !url.startsWith('/api/') &&
-      !url.startsWith('/products/') &&
-      url !== '/wp-json/wc/v3/products'
-    )
-      return false
-    dispatch(req, res, headers, url).catch((error) => {
-      if (res.headersSent || res.destroyed) return
-      const known = error instanceof Problem
-      if (!known) console.error('Erreur interne', error.code || error.name)
-      res.writeHead(known ? error.status : 500, {
-        ...headers,
-        'Content-Type': 'application/json; charset=utf-8',
+  const server = serve(
+    port,
+    (req, res, headers) => {
+      const url = req.url.split('?')[0]
+      if (
+        !Object.hasOwn(pages, url) &&
+        !url.startsWith('/api/') &&
+        !url.startsWith('/products/') &&
+        url !== '/wp-json/wc/v3/products'
+      )
+        return false
+      dispatch(req, res, headers, url).catch((error) => {
+        if (res.headersSent || res.destroyed) return
+        const known = error instanceof Problem
+        if (!known) console.error('Erreur interne', error.code || error.name)
+        res.writeHead(known ? error.status : 500, {
+          ...headers,
+          'Content-Type': 'application/json; charset=utf-8',
+        })
+        res.end(JSON.stringify({ error: known ? error.message : 'Service indisponible.' }))
       })
-      res.end(JSON.stringify({ error: known ? error.message : 'Service indisponible.' }))
-    })
-    return true
-  })
+      return true
+    },
+    secure ? new URL(provider.origin).host : null,
+  )
+  if (provider) {
+    let sending = false
+    const worker = setInterval(async () => {
+      if (sending) return
+      sending = true
+      try {
+        await providers.sendNext(db, provider)
+      } catch {
+        console.error('Envoi différé.')
+      } finally {
+        sending = false
+      }
+    }, 2500)
+    worker.unref()
+    server.on('close', () => clearInterval(worker))
+  }
   const timer = setInterval(() => {
     try {
       db.transaction(() => expire(db))

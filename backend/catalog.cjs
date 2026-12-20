@@ -6,6 +6,16 @@ function catalog(db) {
   const rows = db.all(`SELECT p.*,v.id vid,v.code,v.cents,v.grams,v.label config,
  (SELECT count(*) FROM available WHERE variant=v.id) stock
  FROM products p JOIN variants v ON v.product=p.id WHERE p.published ORDER BY p.id,v.id`)
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'")) {
+    const pools = new Map(db.all('SELECT * FROM shared_stock').map((x) => [x.variant, x.pool]))
+    const counts = new Map(rows.map((v) => [v.vid, v.stock]))
+    const cables = new Set(db.all('SELECT product FROM cable_options').map((x) => x.product))
+    for (const v of rows) {
+      v.pool = pools.get(v.vid)
+      v.cableVariant = cables.has(v.id)
+      if (v.pool) v.stock = counts.get(v.pool)
+    }
+  }
   const variants = new Map(rows.map((v) => [v.vid, v]))
   const products = new Map()
   for (const v of rows) {
@@ -45,7 +55,7 @@ function landing(db, origin) {
     const prices = p.variants.map((v) => v.cents)
     const min = (Math.min(...prices) / 100).toFixed(2),
       max = (Math.max(...prices) / 100).toFixed(2)
-    const stock = p.variants.reduce((n, v) => n + v.stock, 0)
+    const stock = p.variants.reduce((n, v) => n + (v.pool && v.pool !== v.vid ? 0 : v.stock), 0)
     const category = categories[p.category][0]
     return {
       id: p.id,
@@ -151,14 +161,14 @@ function quote(db, input) {
     const key = v.vid + '-' + l.accessory
     check(!keys.has(key), 'Regroupez les lignes identiques.')
     keys.add(key)
-    check(!l.accessory || [3, 5].includes(v.category), 'Option indisponible.')
+    check(!l.accessory || (!v.cableVariant && [3, 5].includes(v.category)), 'Option indisponible.')
     const addon = l.accessory ? 500 : 0
     const parts = v.pack ? v.parts : [{ item: v, qty: 1 }]
     const weights = []
     for (const { item, qty } of parts) {
-      const n = (used.get(item.vid) || 0) + qty * l.quantity
+      const n = (used.get(item.pool ?? item.vid) || 0) + qty * l.quantity
       check(n <= item.stock, 'Stock insuffisant pour cette combinaison.', 409)
-      used.set(item.vid, n)
+      used.set(item.pool ?? item.vid, n)
       weights.push(...Array(qty).fill(item.grams))
     }
     return {

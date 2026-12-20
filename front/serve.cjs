@@ -21,7 +21,7 @@ const headers = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': require('./policy.cjs')(),
 }
-function serve(port = 4173, app = null) {
+function serve(port = 4173, app = null, publicHost = null) {
   const responseHeaders = app
     ? {
         ...headers,
@@ -35,9 +35,11 @@ function serve(port = 4173, app = null) {
         res.end()
       }
       if (
-        !['127.0.0.1', 'localhost'].some(
-          (host) => req.headers.host === host + ':' + req.socket.localPort,
-        )
+        publicHost
+          ? req.headers.host !== publicHost
+          : !['127.0.0.1', 'localhost'].some(
+              (host) => req.headers.host === host + ':' + req.socket.localPort,
+            )
       )
         return reject(403)
       if (app) {

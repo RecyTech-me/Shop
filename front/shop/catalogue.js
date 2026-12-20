@@ -198,7 +198,8 @@ function getAvailable(p, v) {
     .reduce(
       (n, x) =>
         n +
-        ((x.product === p[6] && x.variant === v.id) || (inPack && x.product === 'noel')
+        ((x.product === p[6] && (x.variant === v.id || (v.pool && itemVariant(x)?.pool === v.pool))) ||
+        (inPack && x.product === 'noel')
           ? x.quantity
           : 0),
       0,
@@ -210,7 +211,9 @@ function listingProduct(p) {
   const prices = new Set(available.map((v) => v.price)),
     card = p.slice()
   card[3] = prices.size ? Math.min(...prices) : p[3]
-  card[4] = available.reduce((n, v) => n + getAvailable(p, v), 0)
+  card[4] = available
+    .filter((v, i) => !v.pool || available.findIndex((x) => x.pool === v.pool) === i)
+    .reduce((n, v) => n + getAvailable(p, v), 0)
   card[5] = prices.size > 1
   return card
 }

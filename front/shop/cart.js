@@ -47,7 +47,18 @@ document.addEventListener('keydown', (e) => {
 })
 
 // Amounts are in centimes and percentages in hundredths of a percent.
-const basketCode = promoControl('cart', () => cartItems, refreshDelivery)
+const basketCode = promoControl(
+  'cart',
+  () => cartItems,
+  refreshDelivery,
+  undefined,
+  connected
+    ? async (code) => {
+        const campaign = await shopRequest('promotion', { code })
+        campaigns.splice(0, campaigns.length, campaign)
+      }
+    : null,
+)
 
 let editing = -1
 function mergeLine(line) {
@@ -66,7 +77,10 @@ function editor(x, i) {
       ? '<fieldset><legend>Configuration</legend><div class="option-grid">' +
         variants
           .map((v) => {
-            const disabled = v.id !== x.variant && getAvailable(p, v) < x.quantity
+            const disabled =
+              v.id !== x.variant &&
+              !(v.pool && itemVariant(x)?.pool === v.pool) &&
+              getAvailable(p, v) < x.quantity
             return (
               '<label class="selection-card"><input type="radio" name="cartVariant" value="' +
               escapeHTML(v.id) +
@@ -206,7 +220,11 @@ function changeLine(i, action, id, cable) {
   }
   if (action === 'save') {
     const next = getVariants(p).find((opt) => opt.id === id)
-    if (!next || (next.id !== v.id && getAvailable(p, next) < x.quantity)) return
+    if (
+      !next ||
+      (next.id !== v.id && !(v.pool && next.pool === v.pool) && getAvailable(p, next) < x.quantity)
+    )
+      return
     const updated = makeLine(p, next, !!cable && !!getModel(p).accessory, x.quantity)
     cartItems.splice(i, 1)
     const duplicate = cartItems.some(

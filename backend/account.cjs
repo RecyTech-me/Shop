@@ -44,7 +44,7 @@ function issue(db, ref, email) {
   db.event('console', 'issue-ticket', row.id)
   return secret
 }
-module.exports = { login, token, configure, issue }
+module.exports = { login, token, configure, issue, derive }
 if (require.main === module) {
   process.umask(0o077)
   const db = database()

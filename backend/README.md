@@ -1,6 +1,6 @@
 # RecyTech Shop V2 · Serveur local
 
-La boutique et l’administration connectées utilisent une base SQLite indépendante. Utiliser des coordonnées fictives. Cette version écoute exclusivement sur la boucle locale et ne contacte aucun prestataire de paiement ou d’e-mail. Les images de meilleure définition peuvent être chargées depuis le shop. Le mode statique du dossier front reste indépendant.
+Le démarrage local avec `npm start` reste distinct du service HTTPS décrit en fin de document. La boutique et l’administration connectées utilisent une base SQLite indépendante. Utiliser des coordonnées fictives. Cette version écoute exclusivement sur la boucle locale et ne contacte aucun prestataire de paiement ou d’e-mail. Les images de meilleure définition peuvent être chargées depuis le shop. Le mode statique du dossier front reste indépendant.
 
 ## Démarrage
 
@@ -51,12 +51,13 @@ npm ci --ignore-scripts
 npx playwright install chromium
 npm test
 cd ../backend
+npm ci --ignore-scripts
 npm test
 ```
 
 La sauvegarde crée un fichier distinct et vérifie l’intégrité SQLite et les clés étrangères. Elle contient des données privées. Les tests utilisent des bases temporaires et vérifient notamment la réouverture d’une copie, la concurrence entre deux connexions, les prix, les droits d’accès et le parcours navigateur. CHROMIUM_PATH permet de sélectionner un navigateur déjà installé.
 
-## Limites avant publication
+## Limites du serveur local avant publication
 
 - L’admin connectée couvre commandes, paiements locaux, suivi, SAV, messages, gestion des exemplaires et prix. Les nouveaux produits utilisent le logo en attendant la gestion des photos. La création de packs, les promotions éditables, les documents, les ventes manuelles, les statistiques et les rôles restent dans la maquette. Les listes connectées sont limitées aux 100 dernières commandes de leur périmètre.
 - La réservation part de la création de la commande et dure une heure pour les paiements en ligne ou sept jours par virement. Les espèces au retrait restent réservées jusqu’à remise ou annulation. Le supplément câble est appliqué une fois par ligne. Les paramètres d’emballage restent ceux du prototype.
@@ -68,8 +69,42 @@ La sauvegarde crée un fichier distinct et vérifie l’intégrité SQLite et le
 
 Depuis le dossier backend, lancer `node stage-legacy.cjs /chemin/prive/copie.db` sur une sauvegarde SQLite vérifiée, hors du dépôt. Chaque exécution crée un nouveau dossier privé `rehearsal-*` à côté de la copie. Conserver la sauvegarde originale. Le fichier `stage.sqlite` est une étape intermédiaire réservée au contrôle local.
 
-Les produits sont des brouillons. Les poids à zéro restent à renseigner. Les quantités, identifiants matériels, options et chemins des images restent dans les tables de préparation. Aucune unité vendable n’est créée. Les options de câble restent dans les données sources pour éviter de doubler le stock. Les références, statuts, montants et lignes historiques restent dans `legacy_orders` et `legacy_lines`, sans paiement, réservation ou envoi. Les coordonnées, métadonnées de commande, fiches originales, identités admin sans mot de passe, traces des envois et réglages sélectionnés sont archivés dans `legacy_records`. Cette base contient donc des données privées. Les sessions et identifiants SMTP sont exclus. Les promotions en pourcentage sont converties avec leurs utilisations passées. Les codes de la maquette client restent à raccorder. Les documents externes nécessitent une copie séparée.
+Les produits sont des brouillons. Les poids à zéro restent à renseigner. Les quantités, identifiants matériels, options et chemins des images restent dans les tables de préparation. Aucune unité vendable n’est créée. Les options de câble restent dans les données sources pour éviter de doubler le stock. Les références, statuts, montants et lignes historiques restent dans `legacy_orders` et `legacy_lines`, sans paiement, réservation ou envoi. Les coordonnées, métadonnées de commande, fiches originales, identités admin sans mot de passe, traces des envois et réglages sélectionnés sont archivés dans `legacy_records`. Cette base contient donc des données privées. Les sessions et identifiants SMTP sont exclus. Les promotions en pourcentage sont converties avec leurs utilisations passées. La boutique connectée interroge SQLite pour chaque code saisi. Les documents externes nécessitent une copie séparée.
 
 Placer les images originales dans `medias/` à côté de la sauvegarde. Les photos référencées sont intégrées à SQLite et accessibles via la boutique uniquement après publication du produit. Les images manquantes se repèrent dans `legacy_media` par un contenu nul. Le fichier local facultatif `poids.json` associe un ID produit ou une clé `ID:index` (index à partir de zéro) aux champs `slug`, `g` (grammes), `n` (précision), `url` (source) et éventuellement `selection` (tableau des options d’origine). Consulter `legacy_issues` et contrôler physiquement les unités bloquées avant toute activation.
 
 Vérifier avant toute activation les quantités manquantes, les numéros de série, les poids, les suppléments de câble, les libellés trop longs et les lignes historiques sans correspondance. Le script vérifie les clés étrangères, l’intégrité SQLite, les nombres de produits, commandes et lignes ainsi que la somme des montants en centimes, tous statuts confondus.
+
+## Candidat V2 derrière un proxy HTTPS
+
+Ce service reste à valider sur le serveur. Le workflow catalogue ne l’installe pas.
+
+Sur une nouvelle sauvegarde hors dépôt, avec les médias et les poids à jour, lancer depuis backend les commandes suivantes.
+
+```bash
+umask 077
+npm ci --ignore-scripts
+npm run build
+node stage-legacy.cjs /chemin/prive/copie.db --staff --resume-stock
+```
+
+- `--staff` reprend les comptes admin et superadmin avec leurs vérificateurs de mot de passe. Protéger la copie comme la base originale. Les sessions restent exclues. Le premier accès convertit le vérificateur de l’ancien format.
+- `--resume-stock` réactive les seules fiches précédemment publiées. Les variantes sans quantité individuelle partagent le solde. Les identifiants PROV signalent des unités provisoires. Les options de câble reprennent le prix par appareil et le stock commun. Un poids nul empêche l’expédition. Dans Stock, corriger les écarts avant de les marquer comme vérifiés avec un compte superadmin. La note de vérification ne change aucune quantité.
+- Les commandes historiques sont consultables en lecture seule. Terminer ou transférer les dossiers encore ouverts avant le retrait de l’ancien système. Les sessions de paiement en cours et les anciens liens de suivi nécessitent une continuité de service.
+
+Pour le service, utiliser `node connected.cjs` avec une base neuve issue de la dernière sauvegarde et des variables injectées par le serveur. Ne jamais placer ces valeurs dans le dépôt. Utiliser des adresses fictives et un serveur SMTP de capture en test.
+
+| Variable | Usage |
+| --- | --- |
+| SHOP_DB | Chemin absolu du fichier SQLite migré |
+| SHOP_ORIGIN | Origine HTTPS sans barre finale, transmise dans Host par le proxy |
+| SHOP_PORT | Port local, 4175 par défaut |
+| SHOP_MODE | test ou live |
+| STRIPE_SECRET_KEY | Clé Stripe du mode retenu |
+| STRIPE_V2_WEBHOOK_SECRET | Secret propre à la destination POST /api/stripe/webhook pour checkout.session.completed |
+| SMTP_HOST, SMTP_PORT, SMTP_SECURE | Connexion SMTP avec TLS, valeur true pour TLS implicite |
+| SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM_EMAIL | Identifiants et expéditeur du service |
+
+Avant bascule, vérifier le retour de Stripe Checkout et la signature du webhook avec une commande de test. Vérifier la réception des messages, la récupération d’accès, les droits des comptes et la restauration des sauvegardes. Une signature invalide est refusée. Les écarts de montant et les paiements tardifs apparaissent dans le tableau de bord. Surveiller les messages non remis dans delivery, notamment après huit tentatives. Une interruption après acceptation SMTP peut créer un doublon.
+
+Le mode externe propose carte, virement et espèces au retrait. Bitcoin, les remboursements automatiques, la gestion des comptes, les documents et plusieurs fonctions de l’ancienne administration restent à raccorder. L’installation exige une validation serveur distincte. Prévoir une fenêtre sans écritures, une sauvegarde finale, la vérification des volumes et du proxy, puis une réouverture surveillée. En cas de retour arrière après de nouvelles ventes, rapprocher les écritures des deux bases avant la reprise.

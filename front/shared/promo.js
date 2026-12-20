@@ -3,7 +3,7 @@ function showPromo(prefix, promo) {
   $(prefix + 'PromoLabel').textContent = promo ? 'Code ' + promo.code : ''
   $(prefix + 'PromoAmount').textContent = promo ? '−' + format(promo.cents / 100) : ''
 }
-function promoControl(prefix, getLines, refresh, lookup) {
+function promoControl(prefix, getLines, refresh, lookup, load) {
   let applied = null
   const input = $(prefix + 'Code'),
     toggle = $(prefix + 'Toggle'),
@@ -32,7 +32,17 @@ function promoControl(prefix, getLines, refresh, lookup) {
     display()
     return true
   }
-  function apply() {
+  async function apply() {
+    if (load) {
+      const code = input.value
+      try {
+        await load(code)
+      } catch (error) {
+        if (input.value === code) status.textContent = error.message
+        return
+      }
+      if (input.value !== code) return
+    }
     const result = offer(input.value, getLines(), lookup)
     if (result.error) {
       status.textContent = result.error

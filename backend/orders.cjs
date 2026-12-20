@@ -155,7 +155,7 @@ function create(db, owner, input) {
       const allocated = db.run(
         'INSERT INTO allocations(line,unit) SELECT ?,id FROM available WHERE variant=? ORDER BY id LIMIT ?',
         line,
-        item.vid,
+        item.pool ?? item.vid,
         count,
       )
       check(allocated.changes === count, 'Les articles ne sont plus disponibles.', 409)

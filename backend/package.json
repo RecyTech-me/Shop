@@ -9,5 +9,9 @@
     "start": "npm run build && node server.cjs",
     "test": "npm run build && node --test test/*.test.cjs",
     "admin": "node account.cjs"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.8",
+    "stripe": "^23.4.0"
   }
 }

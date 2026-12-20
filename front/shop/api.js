@@ -11,9 +11,19 @@ async function shopRequest(path, input) {
   if (!response.ok) throw Error(data.error || 'Service indisponible.')
   return data
 }
+let externalServices = false
 const publishedSlugs = new Set()
 async function syncStore() {
   const data = await shopRequest('session')
+  externalServices = !!data.external
+  if (!document.getElementById('shopAdminLink')) {
+    const link = document.createElement('a')
+    link.id = 'shopAdminLink'
+    link.href = '/admin'
+    link.textContent = 'Administration'
+    document.querySelector('.site-footer nav').append(link)
+  }
+  if (externalServices) $('bitcoinPay').disabled = $('bitcoinPay').parentElement.hidden = true
   sessionOrders.clear()
   for (const record of data.orders) sessionOrders.set(record.ref, record)
   publishedSlugs.clear()
@@ -22,6 +32,7 @@ async function syncStore() {
     p[4] = 0
     for (const variant of getVariants(p)) variant.stock = 0
   }
+  const pools = new Set()
   for (const item of data.stock) {
     const key = item.product
     let p = bySlug.get(key)
@@ -45,14 +56,17 @@ async function syncStore() {
       model.weightGrams = item.grams
       model.variants = []
     }
+    if (item.cableVariant) model.accessory = false
     model.variants.push({
+      pool: item.pool,
       id: item.variant,
       grams: item.grams,
       name: item.config,
       stock: item.stock,
       price: item.cents / 100,
     })
-    p[4] += item.stock
+    if (!item.pool || !pools.has(item.pool)) p[4] += item.stock
+    if (item.pool) pools.add(item.pool)
     p[3] = Math.min(p[3], item.cents / 100)
   }
 }

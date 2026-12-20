@@ -1,0 +1,166 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { database } = require('../db.cjs')
+const { create, expire } = require('../orders.cjs')
+const { prepare, checkout, webhook, sendNext } = require('../providers.cjs')
+const Stripe = require('stripe')
+const secret = crypto.randomUUID()
+const stripe = new Stripe('test-' + crypto.randomUUID())
+const provider = {
+  origin: 'https://example.org',
+  secret,
+  live: false,
+  stripe: {
+    webhooks: stripe.webhooks,
+    checkout: {
+      sessions: {
+        create: async (params, options) => {
+          assert.equal(params.line_items[0].price_data.unit_amount, 3500)
+          assert.ok(options.idempotencyKey.includes(params.client_reference_id))
+          return { id: 'cs_test', url: 'https://checkout.stripe.com/test' }
+        },
+      },
+    },
+  },
+}
+function fixture(t) {
+  let now = Date.now()
+  const db = database(':memory:', () => now)
+  t.after(() => db.close())
+  prepare(db)
+  const input = {
+    lines: [{ product: 'hp240c', quantity: 1, variant: 'base', accessory: false }],
+    method: 'card',
+    pickup: true,
+    expected: 3500,
+    key: crypto.randomUUID(),
+    contact: { firstName: 'Test', lastName: 'Local', contactEmail: 'test@example.org' },
+  }
+  const { ref } = db.transaction(() => create(db, 'alice', input))
+  const event = (id, amount_total = 3500) => {
+    const payload = JSON.stringify({
+      id,
+      type: 'checkout.session.completed',
+      livemode: false,
+      data: {
+        object: {
+          mode: 'payment',
+          id: 'cs_test',
+          client_reference_id: ref,
+          currency: 'chf',
+          amount_total,
+          payment_status: 'paid',
+        },
+      },
+    })
+    const signature = stripe.webhooks.generateTestHeaderString({ payload, secret })
+    webhook(db, provider, Buffer.from(payload), signature)
+  }
+  return {
+    db,
+    ref,
+    event,
+    tick: (ms) => {
+      now += ms
+    },
+  }
+}
+test('Stripe checks owner, signature, amount and idempotency', async (t) => {
+  const { db, ref, event } = fixture(t)
+  await assert.rejects(checkout(db, provider, 'bob', ref))
+  const link = await checkout(db, provider, 'alice', ref)
+  assert.deepEqual(link, await checkout(db, provider, 'alice', ref))
+  assert.throws(() => webhook(db, provider, Buffer.from('{}'), 'wrong'), /Signature/)
+  event('wrong', 1)
+  assert.equal(db.one('SELECT payment FROM orders').payment, 'due')
+  event('valid')
+  event('valid')
+  event('repeat')
+  assert.equal(db.one('SELECT payment FROM orders').payment, 'paid')
+  assert.equal(db.one("SELECT count(*) n FROM stripe_events WHERE decision='paid'").n, 1)
+  assert.equal(db.one('SELECT count(*) n FROM mail').n, 2)
+})
+test('Late payments require review without reclaiming stock', async (t) => {
+  const { db, ref, event, tick } = fixture(t)
+  await checkout(db, provider, 'alice', ref)
+  tick(3600001)
+  db.transaction(() => expire(db))
+  event('late')
+  assert.equal(db.one('SELECT decision FROM stripe_events').decision, 'review')
+  assert.equal(db.one('SELECT cancelled FROM orders').cancelled, 2)
+})
+test('SMTP lease, retry and recovery link', async (t) => {
+  const { db, tick } = fixture(t)
+  const sent = []
+  const service = {
+    ...provider,
+    transport: {
+      sendMail: async (m) => {
+        sent.push(m)
+        return { accepted: [m.to] }
+      },
+    },
+  }
+  await assert.rejects(
+    sendNext(db, {
+      transport: {
+        sendMail: async () => {
+          throw Error('offline')
+        },
+      },
+    }),
+  )
+  await sendNext(db, service)
+  assert.equal(sent.length, 0)
+  tick(310000)
+  await Promise.all([sendNext(db, service), sendNext(db, service)])
+  assert.equal(sent.length, 1)
+  db.run(
+    "INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(1,'request',?,'test@example.org','link','')",
+    db.now(),
+  )
+  await sendNext(db, service)
+  assert.match(sent[1].text, /#acces\//)
+  assert.equal(db.one('SELECT count(*) n FROM tickets').n, 1)
+})
+test('proxy host, secure cookies and refusal of simulated payments', async (t) => {
+  const { db, ref } = fixture(t)
+  const { once } = require('node:events')
+  const { request } = require('node:http')
+  const { digest } = require('../db.cjs')
+  const server = require('../server.cjs').start(db, 0, provider)
+  await once(server, 'listening')
+  t.after(() => server.close())
+  function call(path, body, host = 'example.org') {
+    return new Promise((resolve, reject) => {
+      const req = request(
+        {
+          host: '127.0.0.1',
+          port: server.address().port,
+          path,
+          method: body ? 'POST' : 'GET',
+          headers: {
+            host,
+            origin: provider.origin,
+            cookie: 'rt_admin=testing',
+            'content-type': 'application/json',
+          },
+        },
+        (res) => {
+          res.resume()
+          res.on('end', () => resolve(res))
+        },
+      )
+      req.on('error', reject)
+      req.end(body && JSON.stringify(body))
+    })
+  }
+  assert.equal((await call('/api/session', null, 'invalid.example')).statusCode, 403)
+  const resp = await call('/api/session')
+  assert.equal(resp.statusCode, 200)
+  assert.match(resp.headers['set-cookie'][0], /; Secure/)
+  db.run("INSERT INTO sessions VALUES(?,'admin',?)", digest('testing'), db.now() + 60000)
+  const result = await call('/api/admin/order', { ref, version: 1, action: 'paid' })
+  assert.equal(result.statusCode, 403)
+  assert.equal(db.one('SELECT payment FROM orders').payment, 'due')
+})

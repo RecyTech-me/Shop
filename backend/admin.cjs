@@ -28,12 +28,46 @@ function dashboard(db) {
     item.units.push(unit)
     if (!unit.ref && !unit.blocked) item.available++
   }
+  const migrated = db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'")
+  if (migrated && db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'"))
+    for (const { variant, pool } of db.all('SELECT * FROM shared_stock')) {
+      const item = index.get(variant)
+      item.pool = pool
+      item.available = index.get(pool).available
+    }
   return {
+    issues: migrated
+      ? db.all(
+          'SELECT i.rowid id,p.name,i.detail FROM legacy_issues i JOIN products p ON p.id=i.product LEFT JOIN reconciled r ON r.issue=i.rowid WHERE r.issue IS NULL',
+        )
+      : [],
+    history: migrated
+      ? db.all('SELECT ref,status,amount,created FROM legacy_orders ORDER BY id DESC')
+      : [],
     orders,
     products: productList(db),
     categories: categories.map(([name]) => name),
     stock,
   }
+}
+function reconcile(db, user, input) {
+  check(user.role === 'superadmin', 'Accès réservé au superadmin.', 403)
+  check(
+    Number.isSafeInteger(input.issue) && db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'"),
+  )
+  const note = text(input.note, 500)
+  check(
+    db.run(
+      'INSERT OR IGNORE INTO reconciled SELECT rowid,?,?,? FROM legacy_issues WHERE rowid=?',
+      user.name,
+      note,
+      db.now(),
+      input.issue,
+    ).changes,
+    'Point déjà traité ou absent.',
+    409,
+  )
+  db.event(user.name, 'reconcile', input.issue)
 }
 function stock(db, actor, input) {
   check(Number.isSafeInteger(input.variant))
@@ -62,6 +96,12 @@ function stock(db, actor, input) {
     db.event(actor, 'price', variant.id)
     return
   }
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'"))
+    check(
+      !db.one('SELECT 1 FROM shared_stock WHERE variant=? AND pool<>variant', variant.id),
+      'Modifiez le stock sur la configuration principale du groupe.',
+      409,
+    )
   if (input.action === 'block' || input.action === 'unblock') {
     check(Number.isSafeInteger(input.unit))
     const blocked = Number(input.action === 'block')
@@ -172,4 +212,4 @@ function operate(db, actor, input) {
   db.run('UPDATE orders SET version=version+1 WHERE id=?', id)
   db.event(actor, action, id)
 }
-module.exports = { dashboard, operate, stock }
+module.exports = { reconcile, dashboard, operate, stock }

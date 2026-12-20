@@ -71,3 +71,79 @@ test('offline import quarantines stock and private records, preserves gallery an
     /Code indisponible/,
   )
 })
+
+test('shared stock, staff login and audited reconciliation', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'staff-'))
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }))
+  const file = path.join(folder, 'source.db')
+  const old = new DatabaseSync(file)
+  const salt = crypto.randomUUID().replaceAll('-', ''),
+    password = crypto.randomUUID()
+  const verifier = require('node:crypto').scryptSync(password, salt, 64).toString('hex')
+  old.exec('CREATE TABLE admins(id,username,role,password_hash)')
+  old.prepare('INSERT INTO admins VALUES(1,?,?,?)').run('staff', 'superadmin', salt + ':' + verifier)
+  old.close()
+  const db = database(':memory:')
+  t.after(() => db.close())
+  db.run('CREATE TABLE legacy_records(kind,id,data)')
+  db.run(
+    "INSERT INTO legacy_records VALUES('admins','1',?)",
+    JSON.stringify({ username: 'staff', role: 'superadmin' }),
+  )
+  const { importStaff, authenticate } = require('../identities.cjs')
+  assert.equal(importStaff(db, file), 1)
+  await assert.rejects(authenticate(db, 'staff', 'invalid'))
+  const session = await authenticate(db, 'staff', password)
+  assert.equal(db.one('SELECT legacy FROM staff').legacy, 0)
+  assert.equal(
+    db.one('SELECT name FROM staff_sessions WHERE digest=?', require('../db.cjs').digest(session)).name,
+    'staff',
+  )
+  db.run('DELETE FROM sessions')
+  assert.equal(db.one('SELECT count(*) n FROM staff_sessions').n, 0)
+  db.run('UPDATE products SET published=0')
+  db.run('CREATE TABLE legacy_stock(product,inventory,published,configurations)')
+  db.run('CREATE TABLE legacy_variants(variant,quantity)')
+  db.run('CREATE TABLE legacy_issues(product,detail)')
+  db.run(
+    "INSERT INTO products(slug,name,category,label,description,pack,published) VALUES('shared','Test',1,'Test','Description',0,0)",
+  )
+  const product = db.one("SELECT id FROM products WHERE slug='shared'").id
+  db.run("INSERT INTO legacy_stock VALUES(?,2,1,'[]')", product)
+  db.run("INSERT INTO legacy_issues VALUES(?,'Test')", product)
+  for (const name of ['one', 'two']) {
+    const v = db.run(
+      'INSERT INTO variants(product,code,label,cents,grams) VALUES(?,?,?,1000,1000)',
+      product,
+      name,
+      name,
+    ).lastInsertRowid
+    db.run('INSERT INTO legacy_variants VALUES(?,NULL)', v)
+  }
+  require('../resume-stock.cjs').resumeStock(db)
+  const { landing } = require('../catalog.cjs')
+  assert.equal(landing(db, '')[0].stock_quantity, 2)
+  const { reconcile } = require('../admin.cjs')
+  const note = { issue: 1, note: 'Vérifié' }
+  assert.throws(() => reconcile(db, { role: 'admin', name: 'test' }, note), /superadmin/)
+  reconcile(db, { role: 'superadmin', name: 'staff' }, note)
+  assert.equal(db.one('SELECT actor FROM reconciled').actor, 'staff')
+  const input = {
+    method: 'card',
+    pickup: true,
+    expected: 2000,
+    key: crypto.randomUUID(),
+    contact: { firstName: 'Test', lastName: 'Test', contactEmail: 'test@example.org' },
+    lines: ['one', 'two'].map((variant) => ({
+      product: 'shared',
+      variant,
+      quantity: 1,
+      accessory: false,
+    })),
+  }
+  input.lines[0].quantity = 2
+  assert.throws(() => quote(db, input), /Stock insuffisant/)
+  input.lines[0].quantity = 1
+  db.transaction(() => require('../orders.cjs').create(db, 'alice', input))
+  assert.equal(landing(db, '')[0].stock_quantity, 0)
+})

@@ -54,7 +54,9 @@ async function api(path, input) {
     if (input)
       $('notice').textContent =
         input.action === 'message'
-          ? 'Message enregistré localement. Aucun envoi externe.'
+          ? data.external
+            ? 'Message en file d’envoi.'
+            : 'Message enregistré localement. Aucun envoi externe.'
           : 'Modification enregistrée.'
   } catch (error) {
     $('notice').textContent = error.message
@@ -233,7 +235,36 @@ function draw() {
   for (const link of $('adminNav').querySelectorAll('a'))
     link.setAttribute('aria-current', link.hash === page ? 'page' : 'false')
   if (page === '#produits') return productTable(list)
+  for (const r of data.reviews || [])
+    list.append(el('p', 'Paiement à rapprocher · ' + r.ref + ' · ' + r.id))
+  if (page === '#commandes' && data.history?.length) {
+    const history = el('details')
+    history.append(el('summary', 'Anciennes commandes · ' + data.history.length))
+    for (const o of data.history)
+      history.append(el('p', [o.ref, o.created, o.status, money(o.amount)].join(' · ')))
+    list.append(history)
+  }
   if (page === '#stock') {
+    if (data.issues?.length) {
+      const issues = el('details')
+      issues.append(el('summary', 'Migration · ' + data.issues.length + ' points à vérifier'))
+      for (const i of data.issues) {
+        issues.append(el('p', i.name + ' · ' + i.detail))
+        if (data.role === 'superadmin') {
+          const form = el('form', '', 'co-fields')
+          const label = el('label', 'Correction déjà effectuée')
+          const note = Object.assign(el('input'), { required: true, maxLength: 500 })
+          label.append(note)
+          form.append(label, el('button', 'Marquer comme vérifié', 'pref-link'))
+          form.onsubmit = (e) => {
+            e.preventDefault()
+            api('reconcile', { issue: i.id, note: note.value })
+          }
+          issues.append(form)
+        }
+      }
+      list.append(issues)
+    }
     const search = Object.assign(el('input'), { type: 'search', value: stockQuery })
     const title = el('label', 'Produit, configuration, identifiant ou commande', 'wide')
     title.append(search)
@@ -251,6 +282,7 @@ function draw() {
           item.label + ' · ' + item.available + (item.available === 1 ? ' disponible' : ' disponibles'),
         ),
       )
+      if (item.pool) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
       rows.push(inventory(item, row))
       const add = button('Ajouter un exemplaire', () => {
         const form = el('form', '', 'co-fields')
@@ -297,7 +329,7 @@ function draw() {
           serials.focus()
         }),
       )
-      row.append(actions)
+      if (!item.pool || item.pool === item.id) row.append(actions)
       const price = el('form', '', 'co-fields')
       const priceField = el('label', 'Prix en CHF'),
         value = el('input')
@@ -416,10 +448,11 @@ function detail(o, list) {
             .join(' · '),
       ),
     )
-  if (o.cancelled && o.payment === 'paid')
+  const online = data.external && ['card', 'bitcoin'].includes(o.method)
+  if (!online && o.cancelled && o.payment === 'paid')
     confirmAction('Enregistrer le remboursement externe', 'refund')
   if (!o.cancelled) {
-    if (o.payment === 'due') {
+    if (!online && o.payment === 'due') {
       confirmAction(
         ['card', 'bitcoin'].includes(o.method)
           ? 'Simuler la confirmation du paiement'
@@ -478,7 +511,12 @@ function detail(o, list) {
   const messages = el('section', '', 'co-panel')
   messages.append(el('h2', 'Messages'))
   for (const m of o.mail)
-    messages.append(el('p', m.subject + ' · ' + m.recipient + ' · Enregistré localement'))
+    messages.append(
+      el(
+        'p',
+        m.subject + ' · ' + m.recipient + (data.external ? ' · Enregistré' : ' · Enregistré localement'),
+      ),
+    )
   messages.append(
     button('Écrire au client', () => {
       const form = el('form', '', 'co-fields'),
@@ -506,7 +544,10 @@ function detail(o, list) {
         label.append(input)
         form.append(label)
       }
-      form.append(button('Annuler', draw), el('button', 'Enregistrer localement', 'basket-save'))
+      form.append(
+        button('Annuler', draw),
+        el('button', data.external ? 'Envoyer' : 'Enregistrer localement', 'basket-save'),
+      )
       form.onsubmit = (e) => {
         e.preventDefault()
         act('message', { subject: subject.value, body: body.value })
@@ -519,7 +560,7 @@ function detail(o, list) {
 }
 $('accountForm').onsubmit = (e) => {
   e.preventDefault()
-  api('login', { password: $('password').value })
+  api('login', { username: $('username').value, password: $('password').value })
   $('password').value = ''
 }
 $('logout').onclick = () => api('logout', {})

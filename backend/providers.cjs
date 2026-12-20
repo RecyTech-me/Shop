@@ -1,0 +1,161 @@
+const { check } = require('./db.cjs')
+const { operate } = require('./admin.cjs')
+const { issue, token } = require('./account.cjs')
+
+function prepare(db) {
+  db.transaction(() => {
+    db.run(
+      'CREATE TABLE IF NOT EXISTS checkout(attempt INTEGER PRIMARY KEY REFERENCES attempts,session TEXT UNIQUE,url TEXT) STRICT',
+    )
+    db.run(
+      'CREATE TABLE IF NOT EXISTS stripe_events(id TEXT PRIMARY KEY,session TEXT,decision TEXT NOT NULL,created INTEGER NOT NULL) STRICT',
+    )
+    db.run(
+      'CREATE TABLE IF NOT EXISTS delivery(id INTEGER PRIMARY KEY REFERENCES mail,tries INTEGER DEFAULT 0,due INTEGER,sent INTEGER,lease TEXT) STRICT',
+    )
+    db.run(`CREATE TRIGGER IF NOT EXISTS queue_mail AFTER INSERT ON mail BEGIN
+      INSERT INTO delivery(id,due) VALUES(new.id,new.created); END`)
+    for (const [name, when, title] of [
+      ['created', 'INSERT', 'Commande enregistrée'],
+      [
+        'paid',
+        "UPDATE OF payment ON orders WHEN new.payment='paid' AND old.payment<>'paid'",
+        'Paiement reçu',
+      ],
+    ]) {
+      db.run(`CREATE TRIGGER IF NOT EXISTS notify_${name} AFTER ${when === 'INSERT' ? 'INSERT ON orders' : when} BEGIN
+        INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(new.id,'notice',unixepoch()*1000,json_extract(new.contact,'$.contactEmail'),
+        '${title} · '||new.ref,printf('Commande %s · %.2f CHF',new.ref,new.total/100.0)); END`)
+    }
+  })
+}
+async function checkout(db, provider, owner, ref) {
+  const row = db.transaction(() => {
+    const r = db.one(
+      `SELECT o.*,a.id attempt,c.url FROM orders o JOIN attempts a ON a.sale=o.id AND a.state='due'
+      LEFT JOIN checkout c ON c.attempt=a.id WHERE o.owner=? AND o.ref=? AND o.method='card' AND o.payment='due' AND o.cancelled=0`,
+      owner,
+      ref,
+    )
+    check(r && r.expires > db.now(), 'Réservation indisponible.', 409)
+    if (!r.url) {
+      check(
+        r.expires - db.now() > 1810000,
+        'Délai de paiement trop court. Annulez puis renouvelez la commande.',
+        409,
+      )
+      db.run('INSERT OR IGNORE INTO checkout(attempt) VALUES(?)', r.attempt)
+    }
+    return r
+  })
+  if (row.url) return { url: row.url }
+  const back = provider.origin + '/#suivi/' + ref
+  const session = await provider.stripe.checkout.sessions.create(
+    {
+      mode: 'payment',
+      payment_method_types: ['card'],
+      client_reference_id: ref,
+      expires_at: Math.floor(row.expires / 1000),
+      success_url: back,
+      cancel_url: back,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: 'chf',
+            unit_amount: row.total,
+            product_data: { name: 'RecyTech · ' + ref },
+          },
+        },
+      ],
+    },
+    { idempotencyKey: 'recytech-v2-' + ref + '-' + row.attempt },
+  )
+  check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
+  db.run('UPDATE checkout SET session=?,url=? WHERE attempt=?', session.id, session.url, row.attempt)
+  check(
+    db.one(
+      "SELECT 1 FROM orders WHERE id=? AND cancelled=0 AND payment='due' AND expires>?",
+      row.id,
+      db.now(),
+    ),
+    'Réservation indisponible.',
+    409,
+  )
+  return { url: session.url }
+}
+function webhook(db, provider, raw, signature) {
+  let event
+  try {
+    event = provider.stripe.webhooks.constructEvent(raw, signature, provider.secret)
+  } catch {
+    check(false, 'Signature invalide.', 400)
+  }
+  if (event.type !== 'checkout.session.completed') return
+  const s = event.data.object
+  db.transaction(() => {
+    if (db.one('SELECT 1 FROM stripe_events WHERE id=?', event.id)) return
+    const row = db.one(
+      `SELECT o.*,a.state FROM checkout c JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE c.session=?`,
+      s.id,
+    )
+    check(row, 'Session non rapprochée.', 409)
+    let decision = 'review'
+    if (
+      s.payment_status === 'paid' &&
+      s.mode === 'payment' &&
+      s.currency === 'chf' &&
+      s.amount_total === row.total &&
+      s.client_reference_id === row.ref &&
+      row.method === 'card' &&
+      event.livemode === provider.live
+    ) {
+      if (row.state === 'paid') decision = 'duplicate'
+      else if (row.state === 'due' && !row.cancelled && row.expires > db.now()) {
+        operate(db, 'stripe', { action: 'paid', version: row.version, ref: row.ref })
+        decision = 'paid'
+      }
+    }
+    db.run('INSERT INTO stripe_events VALUES(?,?,?,?)', event.id, s.id, decision, db.now())
+    db.event('stripe', decision, row.id)
+  })
+}
+async function sendNext(db, provider) {
+  const lease = token()
+  const msg = db.transaction(() => {
+    const row = db.one(
+      `SELECT m.*,o.ref,o.contact FROM delivery d JOIN mail m ON d.id=m.id JOIN orders o ON o.id=m.sale
+       WHERE d.sent IS NULL AND d.due<=? AND d.tries<8 ORDER BY d.due LIMIT 1`,
+      db.now(),
+    )
+    if (!row) return
+    db.run(
+      'UPDATE delivery SET tries=tries+1,due=?,lease=? WHERE id=?',
+      db.now() + 300000,
+      lease,
+      row.id,
+    )
+    if (row.kind === 'request') {
+      const key = issue(db, row.ref, row.recipient)
+      if (!key) {
+        db.run('UPDATE delivery SET due=NULL WHERE id=?', row.id)
+        return
+      }
+      row.subject = 'Accéder à la commande ' + row.ref
+      row.body =
+        'Lien personnel à usage unique valable 15 minutes\n' + provider.origin + '/#acces/' + key
+    }
+    return row
+  })
+  if (!msg) return
+  check(/^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(msg.recipient) && !/[\r\n]/.test(msg.subject))
+  const result = await provider.transport.sendMail({
+    from: provider.from,
+    to: { address: msg.recipient },
+    subject: msg.subject,
+    text: msg.body,
+  })
+  check(result.accepted?.length === 1)
+  db.run('UPDATE delivery SET sent=?,lease=NULL WHERE id=? AND lease=?', db.now(), msg.id, lease)
+}
+module.exports = { prepare, checkout, webhook, sendNext }

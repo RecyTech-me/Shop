@@ -45,7 +45,8 @@ function restoreBasket() {
     }
     const quantity = Math.min(getAvailable(p, v), stored.quantity)
     if (quantity !== stored.quantity) changed = true
-    if (quantity) mergeLine(makeLine(p, v, stored.accessory === true, quantity))
+    if (quantity)
+      mergeLine(makeLine(p, v, stored.accessory === true && !!getModel(p).accessory, quantity))
   }
   if (data.pickup === true) $('pickup').checked = true
   if (data.code && typeof data.code === 'string' && data.code.length <= 100 && cartItems.length) {
@@ -160,7 +161,9 @@ $('lookupForm').onsubmit = async (e) => {
     }
     if (connected) {
       await shopRequest('recover', { ref, email })
-      result.textContent = 'Demande enregistrée localement. Aucun e-mail envoyé.'
+      result.textContent = externalServices
+        ? 'Si les informations correspondent, vous recevrez un lien par e-mail.'
+        : 'Demande enregistrée localement. Aucun e-mail envoyé.'
       return
     }
     result.textContent = 'Demande simulée. Aucun e-mail envoyé dans cette version locale.'
