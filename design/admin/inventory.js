@@ -39,13 +39,20 @@ for(const menu of document.querySelectorAll('#inventory .stock-menu')){
  document.addEventListener('pointerdown',e=>{if(!menu.contains(e.target))closeStockMenu()});
  window.addEventListener('hashchange',()=>closeStockMenu());
 }
+function warehouseTotals(groups){
+ let available=0,cents=0;
+ for(const g of groups){
+  const free=countsFor(g).free;
+  available+=free;cents+=free*Math.round(g.v.price*100);
+ }
+ return {available,cents};
+}
 function drawWarehouseStats(data){
  filteredGroups=data.flatMap(d=>d.groups);
  $('exportFiltered').hidden=!data.length||(!normalizeSearch($('stockQuery').value)&&!$('stockCategory').value&&stockFilter==='all');
  const box=$('warehouseStats');box.replaceChildren();
  const physical=data.reduce((s,{n})=>s+n.free+n.hold+n.reserved,0);
- const available=data.reduce((s,{n})=>s+n.free,0);
- const cents=filteredGroups.reduce((s,g)=>s+countsFor(g).free*Math.round(g.v.price*100),0);
+ const {available,cents}=warehouseTotals(filteredGroups);
  for(const [label,value] of [['en stock',physical],['disponibles',available],['Valeur disponible',format(cents/100)]]){
   const item=makeText('span','');
   if(label==='Valeur disponible')item.append(label+' ',makeText('b',value));
@@ -182,6 +189,7 @@ function expireReservations(){
   if(!$('inventory').hidden)drawStock();
   if(!$('stockDetail').hidden&&$('unitForm').hidden)drawUnits();
   if(!$('orders').hidden)drawOrders();
+  if(!$('dashboard').hidden)drawDashboard();
   if(!$('tracking').hidden&&order.expired){pending=null;renderOrder();drawOperations()}
  }
 }

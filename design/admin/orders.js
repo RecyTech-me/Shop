@@ -85,10 +85,11 @@ $('orderRows').addEventListener('click',e=>{
  const row=e.target.closest('a');
  if(row){lastOrder=row.hash;listY=window.scrollY}
 });
+const inOrderGroup=(o,k)=>k==='all'||(k==='cancelled'&&o.cancelled)||(k==='issue'&&pendingRefund(o))||stateOf(o)[0]===k;
 function drawOrders(){
  const query=normalizeSearch($('findOrder').value);
  const matching=records.filter(o=>normalizeSearch([o.ref,o.firstName,o.lastName,o.contactEmail].join(' ')).includes(query));
- const subset=k=>matching.filter(o=>k==='all'||(k==='cancelled'&&o.cancelled)||(k==='issue'&&pendingRefund(o))||stateOf(o)[0]===k);
+ const subset=k=>matching.filter(o=>inOrderGroup(o,k));
  for(const button of $('orderFilters').querySelectorAll('button')){
   const k=button.dataset.group;
   button.setAttribute('aria-pressed',String(selection===k));
@@ -182,6 +183,8 @@ function route(){
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
  if($('promoDialog').open)$('promoDialog').close();
+ const dashboard=path==='accueil';
+ $('dashboard').hidden=!dashboard;
  const emails=path==='emails';
  $('emails').hidden=!emails;
  const promos=path==='promos';
@@ -193,15 +196,16 @@ function route(){
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
  for(const link of $('adminNav').children){
-  if(link.hash===(emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  if(link.hash===(dashboard?'#accueil':emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=emails||promos||creating||productView||stockView||!!selected;
+ $('orders').hidden=dashboard||emails||promos||creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
  for(const id of ['cartPage','productPage','checkout','listing'])$(id).hidden=true;
+ if(dashboard){expireReservations();drawDashboard();transitionTo($('dashboard'));$('dashboardTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(emails){openEmails();return}
  if(promos){showCampaigns();transitionTo($('promotions'));$('promoTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(creating){openSale();return}

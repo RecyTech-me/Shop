@@ -1,0 +1,13 @@
+<main class="shell" id="dashboard" hidden>
+<div class="orders-top"><h1 tabindex="-1" id="dashboardTitle">Tableau de bord</h1><a class="basket-save" href="#nouvelle">Nouvelle commande</a></div>
+<div id="dashFigures">
+<div><span>Encaissements nets</span><strong id="dashRevenue"></strong><small id="dashPaid"></small></div>
+<a href="#stock" id="dashStock"><span>Valeur du stock disponible</span><strong id="dashValue"></strong><small id="dashUnits"></small></a>
+<a href="#produits" id="dashCatalog"><span>Produits publiés</span><strong id="dashPublished"></strong><small id="dashProducts"></small></a>
+<a href="#promos"><span>Codes promo actifs</span><strong id="dashCodes"></strong><small id="dashCampaigns"></small></a>
+</div>
+<div class="dash-columns">
+<section class="orders-table"><h2>À traiter</h2><div id="dashWork"></div></section>
+<section class="orders-table"><div class="dash-bar"><h2>Dernières commandes</h2><a href="#commandes" id="dashAll">Tout voir</a></div><div id="dashRecent"></div></section>
+</div>
+</main>

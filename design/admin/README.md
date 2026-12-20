@@ -100,3 +100,11 @@ Dans Commandes, ouvrir RT-1009 et choisir « Contacter le client » à côté de
 « Simuler l’envoi » ajoute un message à l’historique client de la commande. Les pièces jointes sont des copies visuelles des documents au moment de la simulation. Les notifications de l’équipe restent hors de cet historique. Les exemples incluent des messages automatiques et la confirmation d’une expédition ou de la disponibilité au retrait en ajoute un. Le SAV reste manuel. Aucun e-mail ne part et rien ne persiste après rechargement.
 
 Lancer `node test-contact.cjs` après génération.
+
+## Tableau de bord
+
+Ouvrir `dashboard-v1-standalone.html` ou choisir Accueil. Les chiffres portent sur toute la simulation. Les encaissements incluent la livraison et les commandes annulées payées en attente de remboursement. Les remboursements enregistrés sont déduits. La valeur du stock reprend les exemplaires disponibles à leur prix catalogue, sans compter les packs une deuxième fois.
+
+Les raccourcis « À traiter » ouvrent les filtres des commandes. Une demande SAV avec remboursement prévu peut figurer dans les deux filtres. Les cinq commandes les plus récentes ouvrent directement leur fiche.
+
+Lancer `node test-dashboard.cjs` après génération.
