@@ -1,4 +1,5 @@
 function route(initial=false){
+ lookupTask?.abort();
  const slug=location.hash.slice(1)||'catalogue';
  if($('photoZoom').open)$('photoZoom').close();
  for(const page of document.querySelectorAll('main'))page.hidden=true;
@@ -6,7 +7,7 @@ function route(initial=false){
  if(slug==='suivi'){showLookup();return}
  if(slug.startsWith('suivi/')){
   const selected=sessionOrders.get(slug.slice(6));
-  if(!selected){showLookup();return}
+  if(!selected){showLookup(true);return}
   order=selected;showOrder();return;
  }
  if(['commande','verification','simulation'].includes(slug)){

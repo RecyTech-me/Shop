@@ -95,7 +95,7 @@ function photo(p,detail=false){
 const normalizeText=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('fr').trim();
 const svg=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 const productModels={
- optiplex7060:{description:'Un ordinateur fixe compact pour la bureautique, les études et le quotidien.',variants:[{id:'8',name:'8 Go de RAM',price:50,stock:8},{id:'16',name:'16 Go de RAM',price:65,stock:5}],specs:[['Format','Ordinateur fixe'],['Mémoire vive',''],['Câble d’alimentation','Inclus']],accessory:true},
+ optiplex7060:{extraPhotos:[originalPhotos.optiplex7060],description:'Un ordinateur fixe compact pour la bureautique, les études et le quotidien.',variants:[{id:'8',name:'8 Go de RAM',price:50,stock:8},{id:'16',name:'16 Go de RAM',price:65,stock:5}],specs:[['Format','Ordinateur fixe'],['Mémoire vive',''],['Câble d’alimentation','Inclus']],accessory:true},
  noel:{description:'Un poste complet avec ordinateur, écran, clavier et souris.',specs:[['Contenu','Ordinateur, écran, clavier et souris'],['Câble d’alimentation','Inclus']]},
  p2417h:{description:'Écran Dell pour le travail et le quotidien.',specs:[['Type','Écran'],['Câble d’alimentation','Inclus']],accessory:true},
 };
@@ -264,3 +264,12 @@ function setPageTitle(){
  document.title=(title?.textContent.trim()||'Boutique')+' · RecyTech';
 }
 
+
+function shipmentSummary(o){
+ const parcels=o.parcels?.length?o.parcels:[o];
+ return parcels.map((parcel,i)=>{
+  const text=[parcel.carrier,parcel.parcelRef].filter(Boolean).join(' · ');
+  if(parcels.length===1)return text;
+  return 'Colis '+(i+1)+' · '+(text||'Suivi à venir');
+ }).join('\n');
+}

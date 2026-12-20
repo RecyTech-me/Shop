@@ -8,6 +8,7 @@ function customerText(o,index){
  if(index==='')return {subject:'',body:''};
  const fill=mailFormatter(o),m=mailModels[index].saved;
  const lines=[];
+ if(Number(index)===5)lines.push(shipmentSummary(o));
  if(Number(index)===0){
   const box=document.createElement('div');
   fillMailSummary(box,o);
@@ -16,14 +17,14 @@ function customerText(o,index){
  return {subject:fill(m.subject),body:fill(m.body),details:lines.join('\n')};
 }
 const mailTime=()=>new Intl.DateTimeFormat('fr-CH',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Zurich'}).format(new Date());
-function automaticMail(o,index,date=mailTime()){
+function seedMail(o,index,date=mailTime()){
  if(!o.contactEmail)return;
- messagesFor(o).unshift({...customerText(o,index),recipient:o.contactEmail,date,automatic:true,files:[]});
+ messagesFor(o).unshift({...customerText(o,index),recipient:o.contactEmail,date,model:String(index),automatic:true,files:[]});
 }
 for(const o of records){
  const when=step=>o.dates[step].split('-').reverse().join('.')+(step?'':' · '+o.time);
- automaticMail(o,o.payment==='failed'?3:0,when(0));
- if(o.stage>=2)automaticMail(o,o.pickup?4:5,when(2));
+ seedMail(o,o.payment==='failed'?3:0,when(0));
+ if(o.stage>=2)seedMail(o,o.pickup?4:5,when(2));
 }
 function drawCorrespondence(){
  const list=$('mailHistory');list.replaceChildren();
@@ -36,7 +37,9 @@ function drawCorrespondence(){
   const row=document.createElement('button');
   const info=document.createElement('span');
   info.append(makeText('b',entry.subject),makeText('small',(entry.automatic?'Automatique':'Manuel')+' · '+entry.date+(entry.files.length?' · '+entry.files.length+' PJ':'')));
-  row.append(info,makeText('span','Envoi simulé','contact-status'));
+  const status=makeText('span',entry.failed?'Échec':entry.retry?'Renvoi simulé':'Envoi simulé','contact-status');
+  if(entry.failed)status.classList.add('failed');
+  row.append(info,status);
   row.onclick=()=>showContact(entry);
   list.append(row);
  }
@@ -54,7 +57,7 @@ function writeMessage(message){
  $('composeDetails').textContent=message.details||'';
  $('composeSend').disabled=!message.subject.trim()||!message.body.trim();
 }
-function showContact(entry){
+function showContact(entry,model='2'){
  const reading=!!entry;
  composingFor=reading?null:order;
  $('composeHeading').textContent=reading?'E-mail de la commande':'Contacter le client';
@@ -63,11 +66,24 @@ function showContact(entry){
  $('composeSubject').readOnly=$('composeBody').readOnly=reading;
  $('composeFiles').hidden=reading||$('orderDocs').hidden;
  $('composeSend').hidden=reading;
+ $('resend').hidden=!reading||!order.contactEmail;
+ $('resend').textContent=entry?.failed?'Réessayer':'Renvoyer';
+ $('resend').onclick=()=>{
+  $('resend').hidden=true;
+  $('composeSend').hidden=false;
+  $('composeSend').textContent='Simuler le renvoi';
+  $('composeHeading').textContent='Confirmer le renvoi';
+  $('composeRecipient').textContent=order.ref+' · '+order.contactEmail;
+  composingFor=order;
+  $('composeSend').focus();
+ };
+ $('composeSend').textContent='Simuler l’envoi';
  $('composeCancel').textContent=reading?'Fermer':'Annuler';
  $('attachInvoice').checked=$('attachDelivery').checked=false;
  const files=$('sentFiles');files.replaceChildren();
  if(reading){
   writeMessage(entry);
+  $('composeForm').retryEntry=entry;
   for(const file of entry.files){
    const button=makeText('button',file.name);button.type='button';
    button.onclick=()=>{
@@ -86,9 +102,10 @@ function showContact(entry){
    if(order.payment==='failed')indices.push(3);
    else indices.push(0);
    if(order.stage===2)indices.push(order.pickup?4:5);
+   if(order.stage===3)indices.push(7);
   }
   for(const i of indices)select.add(new Option($('mailKind').options[i].text,String(i)));
-  select.value='2';
+  select.value=model;
   composeDrafts.clear();
   let active=select.value;
   select.onchange=()=>{
@@ -102,7 +119,7 @@ function showContact(entry){
 }
 $('contactClient').onclick=()=>showContact();
 $('composeCancel').onclick=$('composeClose').onclick=()=>$('contactDialog').close();
-$('contactDialog').onclose=()=>{composingFor=null;composeDrafts.clear()};
+$('contactDialog').onclose=()=>{$('composeForm').retryEntry=null;composingFor=null;composeDrafts.clear()};
 $('composeForm').oninput=()=>{
  const message=readMessage();
  $('composeSend').disabled=!message.subject.trim()||!message.body.trim();
@@ -110,8 +127,9 @@ $('composeForm').oninput=()=>{
 $('composeForm').onsubmit=e=>{
  e.preventDefault();
  if(!composingFor||composingFor!==order||!$('contactDialog').open||$('composeSend').disabled)return;
- const files=[];
- if(!$('orderDocs').hidden){
+ const retry=e.target.retryEntry;
+ const files=retry?[...retry.files]:[];
+ if(!retry&&!$('orderDocs').hidden){
   for(const invoice of [true,false]){
    if(!$(invoice?'attachInvoice':'attachDelivery').checked)continue;
    renderPaper(invoice);
@@ -120,7 +138,9 @@ $('composeForm').onsubmit=e=>{
    files.push({name:(invoice?'Facture':'Bon de livraison')+' · '+order.ref,paper});
   }
  }
- messagesFor(order).unshift({...readMessage(),recipient:order.contactEmail,date:mailTime(),files,automatic:false});
- composingFor=null;$('contactDialog').close();drawCorrespondence();
+ const failed=!navigator.onLine;
+ messagesFor(order).unshift({...readMessage(),recipient:order.contactEmail,date:mailTime(),files,model:retry?.model??$('composeKind').value,automatic:false,failed,retry:!!retry});
+ if(failed)notifySaved('Hors connexion. Ouvrez le message pour réessayer.');
+ composingFor=null;$('contactDialog').close();drawOperations();
  $('mailHistory').firstElementChild.focus();
 };

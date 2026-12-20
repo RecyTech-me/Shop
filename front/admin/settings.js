@@ -6,7 +6,7 @@ const prefSections=[
  ['messagerie','Messagerie','M2 5h20v14H2zM2 6l10 7L22 6'],
  ['equipe','Équipe et accès','M16 21v-2a6 6 0 0 0-12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q5 3 0 6M18 14q4 1 4 6']
 ];
-const rights=['Commandes et SAV','Produits et stock','Promos et e-mails','Paramètres et accès'];
+const rights=['Commandes et SAV','Produits et stock','Promotions','Statistiques','Modèles de message','Paramètres et accès'];
 let team=[{email:'admin@example.org',access:rights.map(()=>true),owner:true}];
 let settingSection='',settingDrafts=new Map();
 const prefForm=$('settingForm');
@@ -106,6 +106,8 @@ function renderPrefs(){
   group();
   field('fromName','Nom de l’expéditeur');field('fromEmail','E-mail d’expédition','email');
   field('notifyEmail','Notifications de commande','email',{wide:true});
+  const editModels=makeText('button','Modifier les modèles de message','pref-link');
+  editModels.id='editModels';editModels.type='button';editModels.onclick=openEmails;target.append(editModels);
   group('Serveur SMTP','La connexion et les identifiants secrets seront gérés côté serveur.');
   field('smtpHost','Hôte','text',{optional:true});field('smtpPort','Port','number',{min:1,max:65535});
   field('tls','Sécurité','choices',{choices:['STARTTLS','TLS']});field('smtpUser','Identifiant','text',{optional:true});
@@ -126,18 +128,27 @@ function addTeamRow(user){
  label.append(input);row.append(label);
  if(user.owner)row.append(makeText('p','Tous les droits'));
  else{
+  const pause=makeText('button','','pref-link');pause.type='button';
+  const toggle=paused=>{
+   row.dataset.paused=String(paused);
+   pause.textContent=paused?'Réactiver l’accès':'Suspendre l’accès';
+   row.querySelectorAll('input[type=checkbox]').forEach(box=>box.disabled=paused);
+  };
+  pause.onclick=()=>{toggle(row.dataset.paused!=='true');prefChanged()};
+  row.append(pause);
   const remove=makeText('button','Retirer','pref-link');remove.type='button';
   remove.onclick=()=>{row.remove();prefChanged()};row.append(remove);
   for(const [i,title] of rights.entries()){
    const check=document.createElement('input');check.type='checkbox';check.checked=!!user.access[i];
    const item=makeText('label',title,'co-check');item.prepend(check);row.append(item);
   }
+  toggle(!!user.paused);
  }
  $('prefTeam').append(row);
 }
 function readTeam(){
  return [...$('prefTeam').children].map((row,i)=>i===0?team[0]:({
-  email:row.querySelector('input').value.trim(),access:[...row.querySelectorAll('[type=checkbox]')].map(el=>el.checked)
+  paused:row.dataset.paused==='true',email:row.querySelector('input').value.trim(),access:[...row.querySelectorAll('[type=checkbox]')].map(el=>el.checked)
  }));
 }
 function openPrefs(id){
@@ -157,7 +168,7 @@ prefForm.onsubmit=e=>{
  if(settingSection==='equipe'){
   const users=readTeam();
   if(new Set(users.map(u=>u.email.toLowerCase())).size!==users.length)return fail('Cette adresse est déjà utilisée.');
-  if(users.some(u=>!u.access.some(Boolean)))return fail('Choisissez au moins un droit par membre.');
+  if(users.some(u=>!u.paused&&!u.access.some(Boolean)))return fail('Choisissez au moins un droit par membre.');
   team=users;
  }else{
   const data=prefValues();

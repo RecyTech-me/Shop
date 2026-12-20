@@ -103,9 +103,7 @@ function showProduct(p){
   }
  }
  $('detailType').textContent=p[1];$('detailTitle').textContent=p[0];$('detailDescription').textContent=model.description;
- $('detailVisual').classList.toggle('seasonal',Boolean(p[8]));
- $('detailVisual').innerHTML=photo(p,true);
- refreshPhotos($('detailVisual'),true);
+ renderGallery(p);
  $('configuration').hidden=variants.length===1;
  $('variantOptions').innerHTML=variants.map((v,i)=>'<label class="selection-card"><input type="radio" name="configuration" value="'+i+'" '+(i===selectedVariant?'checked':'')+'><strong>'+v.name+'</strong><small>'+format(v.price)+'</small></label>').join('');
  $('includedPower').hidden=p[2]===4;

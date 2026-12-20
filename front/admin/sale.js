@@ -185,7 +185,7 @@ function saleDraft(){
   configuration:x.group?.v.name||'',quantity:x.qty,unit:x.price,accessory:x.cable,
   weights:x.parts.flatMap(part=>Array(part.qty).fill(catalog.get(part.group.p)?.grams))}));
  const quote=pickup?{fee:0}:quoteDelivery(lines);
- return {manualCents:Math.round(Number($('manualAmount').value)*100),rate:paymentRate(method),promo:saleCode.current,pickup,method,lines,fee:quote?.fee,payment:$('salePaid').value,immediate:saleMode==='now'};
+ return {manualCents:Math.round(Number($('manualAmount').value)*100),rate:paymentRate(method),promo:saleCode.current,pickup,method,lines,parcels:quote?.parcels?.map(grams=>({grams})),fee:quote?.fee,payment:$('salePaid').value,immediate:saleMode==='now'};
 }
 function saleTotals(){
  const valid=saleItems.every(x=>Number.isFinite(x.price)&&x.price>=0&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=999);

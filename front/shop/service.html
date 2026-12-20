@@ -3,14 +3,14 @@
 <h1 tabindex="-1">Suivre ma commande</h1>
 <div id="recentOrders"></div>
 <form class="co-panel" id="lookupForm">
-<h2>Retrouver une commande</h2>
-<p>Retrouvez ici les commandes de cette session. Pour une autre commande, utilisez le lien reçu par e-mail.</p>
+<h2 id="lookupHeading">Retrouver une commande</h2>
+<p id="lookupHint">Retrouvez ici les commandes de cette session. Pour une autre commande, utilisez le lien reçu par e-mail.</p>
 <div class="co-fields">
 <label class="wide">N° de commande<input id="lookupRef" required maxlength="64" placeholder="Ex. RT-1009" pattern=".*\S.*"></label>
 <label class="wide">Adresse e-mail de la commande<input id="lookupEmail" autocomplete="email" type="email" required maxlength="200"></label>
 </div>
-<button type="submit" class="basket-save">Retrouver ma commande</button>
-<p id="lookupResult" role="status"></p>
+<button id="findMyOrder" type="submit" class="basket-save">Retrouver ma commande</button>
+<button type="button" id="requestLink">Recevoir un nouveau lien</button><p id="lookupResult" role="status"></p>
 </form></main>
 <main class="shell service" id="information" hidden>
 <a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>

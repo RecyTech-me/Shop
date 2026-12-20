@@ -8,7 +8,8 @@ const mailModels=[
  ['Paiement échoué','Client · En cas d’échec du paiement','Paiement de la commande {commande}','Bonjour {prenom},\n\nVotre paiement a échoué. Vous pouvez réessayer ou choisir un autre moyen de paiement depuis votre commande.\n\nL’équipe RecyTech',4],
  ['Retrait','Client · Quand la commande est prête au retrait','Votre commande {commande} est prête','Bonjour {prenom},\n\nVotre commande est prête. Nous vous contacterons pour convenir du lieu et de l’heure du retrait.\n\nÀ bientôt,\nL’équipe RecyTech',5],
  ['Expédition','Client · Lors de l’expédition','Votre commande {commande} a été expédiée','Bonjour {prenom},\n\nVotre commande a été expédiée. Merci d’avoir choisi RecyTech.\n\nL’équipe RecyTech',7],
- ['Réponse SAV','Client · Réponse manuelle à une demande de retour ou de garantie','Votre demande concernant la commande {commande}','Bonjour {prenom},\n\nNous avons bien reçu votre demande concernant la commande {commande}. Nous reviendrons vers vous pour la suite.\n\nL’équipe RecyTech',8]
+ ['Réponse SAV','Client · Réponse manuelle à une demande de retour ou de garantie','Votre demande concernant la commande {commande}','Bonjour {prenom},\n\nNous avons bien reçu votre demande concernant la commande {commande}. Nous reviendrons vers vous pour la suite.\n\nL’équipe RecyTech',8],
+ ['Commande terminée','Client · Après la livraison ou le retrait','Commande {commande} terminée','Bonjour {prenom},\n\nVotre commande est terminée. Merci pour votre confiance. Pour toute question, répondez directement à ce message.\n\nL’équipe RecyTech',0]
 ].map(([title,context,subject,body,sample],i)=>{
  $('mailKind').add(new Option(title,String(i)));
  return {context,sample,defaults:{subject,body},saved:{subject,body},draft:{subject,body}};
@@ -68,10 +69,11 @@ function loadMail(){
  mailTarget=$('mailBody');
  drawMail();
 }
+$('closeTemplates').onclick=()=>$('emails').close();
 function openEmails(){
  $('emails').querySelector('.doc-brand').lastChild.textContent=shopPreferences.name;
  $('emails').querySelector('img').src=brand.querySelector('img').src;
- loadMail();transitionTo($('emails'));$('mailTitle').focus({preventScroll:true});window.scrollTo(0,0);
+ loadMail();$('emails').showModal();$('emails').scrollTop=0;$('mailTitle').focus({preventScroll:true});
 }
 $('mailKind').onchange=loadMail;
 $('mailPayment').onchange=drawMail;

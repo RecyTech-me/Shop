@@ -45,6 +45,8 @@ $('reviewPanel').addEventListener('click',event=>{
  if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)editSection=link.dataset.edit;
 });
 function openCheckout(step){
+ $('submitState').textContent='';
+ $('simulateButton').textContent='Simuler la commande';
  const done=step==='simulation'&&simulated&&!cartItems.length;
  if(!done){
   if(!cartItems.length||(!$('pickup').checked&&!quoteDelivery(cartItems)))return false;
@@ -90,9 +92,20 @@ $('checkoutForm').addEventListener('submit',e=>{
  if(location.hash==='#verification')route();
  else location.hash='verification';
 });
-$('simulateButton').addEventListener('click',()=>{
- if(!cartItems.length||$('reviewPanel').hidden||!$('checkoutForm').checkValidity())return;
+$('simulateButton').addEventListener('click',async()=>{
+ const button=$('simulateButton'),status=$('submitState');
+ if(button.disabled||!cartItems.length||$('reviewPanel').hidden||!$('checkoutForm').checkValidity())return;
  if(!basketCode.validate()){location.hash='panier';return}
+ button.disabled=true;
+ button.setAttribute('aria-busy','true');
+ status.textContent='Vérification de la commande…';
+ await new Promise(resolve=>setTimeout(resolve,180));
+ button.disabled=false;button.removeAttribute('aria-busy');status.textContent='';
+ if(location.hash!=='#verification'||$('reviewPanel').hidden||!cartItems.length)return;
+ if(!navigator.onLine){
+  status.textContent='Connexion perdue. Votre panier est conservé et aucune commande n’a été créée.';
+  button.textContent='Réessayer';return;
+ }
  usePromo(basketCode.current);
  captureOrder();
  $('doneSummary').textContent='Commande '+order.ref+' · '+[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');

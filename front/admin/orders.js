@@ -19,7 +19,9 @@ function makeSample([state,firstName,lastName,...keys],index){
   const p=products.find(item=>item[6]===key);
   return makeLine(p,getVariants(p)[key==='optiplex7060'?1:0],key==='p2417h',1);
  });
- o.fee=o.pickup?0:quoteDelivery(o.lines).fee;
+ const quote=o.pickup?null:quoteDelivery(o.lines);
+ if(quote)o.parcels=quote.parcels.map(grams=>({grams}));
+ o.fee=quote?.fee||0;
  if(state==='ready')o.stage=2;
  if(state==='transfer'){o.method='transfer';o.payment='due'}
  if(state==='cancelled')o.cancelled=true;
@@ -151,6 +153,10 @@ function drawOperations(){
  drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
+ const model=order.stage===3?7:order.pickup?4:5;
+ $('notifyCustomer').hidden=!!pending||!order.contactEmail||order.cancelled||order.expired||order.stage<2||
+  messagesFor(order).some(entry=>!entry.failed&&entry.model===String(model));
+ $('notifyCustomer').onclick=()=>showContact(null,String(model));
  $('abortOp').hidden=!pending;
  $('processOrder').hidden=!op;
  $('processOrder').textContent=pending?'Confirmer':op?.[1]||'';
@@ -169,11 +175,12 @@ $('processOrder').onclick=()=>{
  if(pending==='refund')order.payment='refunded';
  else if(pending==='paid')order.payment='paid';
  else order.dates[++order.stage]=todayCH();
- if(pending==='send')automaticMail(order,order.pickup?4:5);
+
  (order.assigned||[]).forEach(({group,unit},i)=>{
   if(states[i]!==unitState(unit))noteMovement(group,unit,'Sortie',order.pickup?'Retrait':'Expédition');
  });
  pending=null;renderOrder();drawOperations();$('trackTitle').focus();
+
 };
 function route(){
  document.querySelector(".contact-attachment[open]")?.close();
@@ -194,8 +201,7 @@ function route(){
  $('settings').hidden=!settingsView;
  const dashboard=path==='accueil';
  $('dashboard').hidden=!dashboard;
- const emails=path==='emails';
- $('emails').hidden=!emails;
+ if($('emails').open)$('emails').close();
  const promos=path==='promos';
  $('promotions').hidden=!promos;
  if($('variantDialog').open)$('variantDialog').close();
@@ -205,20 +211,20 @@ function route(){
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
  for(const link of $('adminNav').children){
-  if(link.hash===(access?'#parametres':stats?'#accueil':settingsView?'#parametres':dashboard?'#accueil':emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  if(link.hash===(access?'#parametres':stats?'#accueil':settingsView?'#parametres':dashboard?'#accueil':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=access||stats||settingsView||dashboard||emails||promos||creating||productView||stockView||!!selected;
+ $('orders').hidden=access||stats||settingsView||dashboard||promos||creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
 
  if(access){openAccount(path==='connexion');return}
  if(stats){drawStats();transitionTo($('analytics'));$('statsTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(settingsView){openPrefs(path.split('/')[1]);return}
  if(dashboard){expireReservations();drawDashboard();transitionTo($('dashboard'));$('dashboardTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
- if(emails){openEmails();return}
+ if(path==='emails'){location.replace('#parametres/messagerie');return}
  if(promos){showCampaigns();transitionTo($('promotions'));$('promoTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(creating){openSale();return}
  if(productView){openProductAdmin(path.slice(9));return}

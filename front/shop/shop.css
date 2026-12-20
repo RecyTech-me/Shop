@@ -33,3 +33,11 @@
 #checkoutForm .co-address .wide{min-width:0}
 #catalogueStatus{margin:12px 0}
 @media(max-width:420px){.site-footer .footer-bottom{display:grid;grid-template-columns:1fr;gap:0;justify-items:start}.site-footer .footer-bottom span{margin-bottom:8px}}
+.gallery{grid-area:visual;min-width:0}
+#thumbnails{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#thumbnails button{margin-top:12px;background:white;border:1px solid var(--line);border-radius:12px;padding:5px;width:clamp(46px,13vw,70px);aspect-ratio:1}
+#thumbnails img{width:100%;height:100%;object-fit:contain}
+#thumbnails button[aria-pressed=true]{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#requestLink{font-weight:700;min-height:44px;color:var(--green);padding:0 12px}
+#parcelInfo{white-space:pre-line;overflow-wrap:anywhere}
+#submitState:empty{display:none}#submitState{line-height:1.45;margin:14px 0}

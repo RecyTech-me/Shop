@@ -72,7 +72,7 @@ const {pathToFileURL}=require('node:url')
   const csv=fs.readFileSync(await (await file).path(),'utf8')
   assert(csv.includes('RT-1009')&&!csv.includes('@'))
   await p.selectOption('#statsMethod','transfer',{force:true});assert.match(await text('#statsCount'),/^1 commande /)
-  for(const [hash,id] of Object.entries({commandes:'orders','dossier/RT-1009':'tracking',nouvelle:'sale',produits:'productAdmin','produits/nouveau':'productEditor',stock:'stockPage',promos:'promotions',emails:'emails',parametres:'settings'})){
+  for(const [hash,id] of Object.entries({commandes:'orders','dossier/RT-1009':'tracking',nouvelle:'sale',produits:'productAdmin','produits/nouveau':'productEditor',stock:'stockPage',promos:'promotions','parametres/messagerie':'settings',parametres:'settings'})){
    await p.goto(url('admin')+'#'+hash);await view(id)
    if(id==='tracking'){
     await click('#editDispatch');await p.fill('#staffNote','Privé');await p.fill('#parcelRef','CODE123');await p.fill('#actualReceived','130')

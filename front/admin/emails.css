@@ -1,4 +1,10 @@
-#emails{padding:36px 0 48px}
+#emails{width:min(1100px,96vw);margin:auto;background:var(--paper,#faf9f2);color:var(--ink);padding:clamp(12px,3vw,32px);border:none;border-radius:20px;max-height:92dvh;overscroll-behavior:contain}
+#emails::backdrop{background:#102f2466}
+#closeTemplates{display:block;margin-left:auto}
+#emails h1{font-size:clamp(23px,3vw,32px)}
+#correspondence .co-heading{flex-wrap:wrap}
+.contact-status.failed{background:#ffebe6;color:#913a24}
+.team-user[data-paused=true] .co-check{opacity:.65}
 .mail-choice{width:min(100%,300px)}
 .mail-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;align-items:start}
 .mail-grid .co-panel{margin:0;min-width:0}

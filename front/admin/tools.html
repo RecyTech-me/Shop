@@ -18,8 +18,10 @@
 <label>Montant reçu (CHF)<input id="actualReceived" type="number" min="0" max="9999999" step="0.01"></label>
 <label class="wide">Date de commande<input type="date" id="placedDate" required></label>
 <label class="wide" id="handoffLabel">Rendez-vous de retrait<input id="handoff" maxlength="250"></label>
-<label id="carrierLabel">Transporteur<input id="carrier" maxlength="90" placeholder="La Poste"></label>
-<label id="trackingLabel">N° de suivi<input id="parcelRef" maxlength="120"></label>
+<div class="wide" id="parcelFields"><div id="parcelRows"><div class="co-fields"><label id="carrierLabel">Transporteur<input id="carrier" maxlength="90" placeholder="La Poste"></label>
+<label id="trackingLabel">N° de suivi<input id="parcelRef" maxlength="120"></label></div></div>
+<button class="pref-link" type="button" id="addParcel">+ Ajouter un colis</button>
+<p id="parcelError" role="alert"></p></div>
 <label class="wide">Instructions de préparation<textarea id="preparation" rows="2" maxlength="1500"></textarea></label>
 <label class="wide">Note interne<textarea id="staffNote" rows="3" maxlength="2000"></textarea></label>
 </div>

@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process')
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'recy-reg-'))
 const source=path.join(__dirname,'admin')
 const page=fs.readFileSync(path.join(__dirname,'../dist/admin-portable.html'),'utf8')
-const starts={orders:'commandes',stock:'stock',products:'produits',dashboard:'accueil',promotions:'promos',settings:'parametres',emails:'emails'}
+const starts={orders:'commandes',stock:'stock',products:'produits',dashboard:'accueil',promotions:'promos',settings:'parametres',emails:'parametres/messagerie'}
 for(const [key,start] of Object.entries(starts)){
  fs.writeFileSync(path.join(dir,key+'-v1-standalone.html'),page.replace("location.hash.slice(1)||'accueil'","location.hash.slice(1)||'"+start+"'"))
 }

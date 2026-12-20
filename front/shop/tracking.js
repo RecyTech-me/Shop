@@ -5,7 +5,7 @@ function captureOrder(){
  const pickup=$('pickup').checked;
  const method=Object.keys(checkoutMethods).find(key=>$(key+'Pay').checked);
  order={promo:basketCode.current,ref:'RT-'+(++sequence),stage:0,dates:[new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())],pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
-  lines:cartItems.map(x=>({...x})),fee:pickup?0:quoteDelivery(cartItems).fee,requests:[]};
+  parcels:pickup?[]:quoteDelivery(cartItems).parcels.map(grams=>({grams})),lines:cartItems.map(x=>({...x})),fee:pickup?0:quoteDelivery(cartItems).fee,requests:[]};
  for(const key of contactKeys.concat(addressKeys))if(!$(key).matches(':disabled'))order[key]=$(key).value.trim();
  order.customerNote=$('customerNote').value.trim();
  const key=crypto.randomUUID?crypto.randomUUID():String(sequence);
@@ -79,7 +79,7 @@ function renderOrder(message=''){
  $('trackMode').textContent=pickup?'Retrait':'Livraison';
  $('trackFee').textContent=pickup?'Gratuit':format(order.fee);
  $('trackTotal').textContent=format(total);
- $('parcelInfo').textContent=cancelled?'':pickup?order.handoff||'':[order.carrier,order.parcelRef].filter(Boolean).join(' · ');
+ $('parcelInfo').textContent=cancelled?'':pickup?order.handoff||'':shipmentSummary(order);
  const requests=$('requestHistory');requests.replaceChildren();requests.hidden=!order.requests.length;
  if(order.requests.length){
   const heading=document.createElement('h2');heading.textContent='Retours et garanties';requests.append(heading);

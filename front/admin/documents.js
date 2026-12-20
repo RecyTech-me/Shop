@@ -5,7 +5,14 @@ function issuerDetails(){
 function refreshDocuments(){
  const blocked=order.cancelled||order.expired||order.payment==='failed';
  $('orderDocs').hidden=!!blocked;
- $('addressDoc').hidden=!!(order.pickup||!order.street||!order.postal||!order.town);
+ $('parcelLabels').replaceChildren();
+ if(!order.pickup&&order.street&&order.postal&&order.town&&order.parcels?.length>1){
+  order.parcels.forEach((_,i)=>{
+   const button=actionButton('Étiquette · Colis '+(i+1),()=>showLabel(i));
+   $('parcelLabels').append(button);
+  });
+ }
+ $('addressDoc').hidden=$('parcelLabels').childElementCount>0||!!(order.pickup||!order.street||!order.postal||!order.town);
  if(blocked&&$('docDialog').open)$('docDialog').close();
 }
 function selectPaper(label){
@@ -13,8 +20,9 @@ function selectPaper(label){
  $('addressPaper').hidden=!label;
  $('docDialog').setAttribute('aria-labelledby',label?'addressHeading':'docHeading');
 }
-$('addressDoc').onclick=()=>{
- if($('orderDocs').hidden||$('addressDoc').hidden)return;
+$('addressDoc').onclick=()=>showLabel(0);
+function showLabel(i){
+ if($('orderDocs').hidden||order.pickup)return;
  selectPaper(true);
  const s=shopPreferences;
  $('addressPaper').querySelector('.address-from').lastChild.textContent=[s.name,s.sameAddress?s.billing:s.sender].filter(Boolean).join(' · ');
@@ -22,7 +30,7 @@ $('addressDoc').onclick=()=>{
  $('addressName').textContent=[order.firstName,order.lastName].filter(Boolean).join(' ');
  $('addressStreet').textContent=order.street;
  $('addressCity').textContent=order.postal+' '+order.town;
- $('addressRef').textContent='Commande '+order.ref;
+ $('addressRef').textContent='Commande '+order.ref+(order.parcels?.length>1?' · Colis '+(i+1)+'/'+order.parcels.length:'');
  $('docDialog').showModal();$('docDialog').scrollTop=0;
 };
 function renderPaper(invoice){

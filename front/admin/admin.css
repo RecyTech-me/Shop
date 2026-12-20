@@ -40,3 +40,9 @@
 #settings .orders-top a{display:inline-flex;align-items:center}
 #manualAmount{display:block;width:100%;min-height:46px;margin-top:7px;border:1px solid #a9b6aa;background:white;color:inherit;border-radius:12px;padding:0 12px;font-size:16px}
 #manualToggle{display:block}
+#parcelLabels:empty,#parcelError:empty{display:none}
+#parcelLabels{display:flex;flex-wrap:wrap;gap:8px}
+#dispatchInfo p{white-space:pre-line;overflow-wrap:anywhere}
+#parcelRows>div+div{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
+#parcelError{color:#923622}
+#parcelFields{min-width:0}
