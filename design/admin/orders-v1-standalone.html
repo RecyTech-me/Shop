@@ -1136,6 +1136,49 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
  #printPaper.address-paper{page:shipping-label;display:flex;width:104mm;height:147mm;margin:.5mm;padding:6mm;border:.2mm solid black;box-sizing:border-box}
  #printPaper .address-to{font-size:15pt}
 }
+#emails{padding:36px 0 48px}
+.mail-choice{width:min(100%,300px)}
+.mail-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;align-items:start}
+.mail-grid .co-panel{margin:0;min-width:0}
+.mail-bar,.mail-buttons,#mailSummary>div{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mail-bar h2{margin:0;font:800 25px var(--heading)}
+#mailContext,#mailStatus{font-size:14px;color:var(--muted);margin:8px 0 24px}
+#mailStatus{margin:6px 0;min-height:20px}
+#mailStatus.invalid{color:#9a3925}
+#mailForm label{font-weight:700;font-size:15px}
+#mailForm input,#mailForm textarea{display:block;width:100%;margin:8px 0 16px;border:1px solid #abb6ae;background:white;color:var(--ink);font:400 16px/1.55 var(--body);padding:11px 14px;border-radius:12px;resize:vertical}
+#mailForm textarea{margin-bottom:0}
+.mail-insert,#mailScenario{width:min(100%,240px)}
+.mail-buttons{justify-content:flex-end;gap:24px}
+#mailRestore,#mailCancel{min-height:44px;font-weight:700;color:var(--green);font-size:14px}
+.mail-buttons button:disabled{opacity:.52;cursor:default}
+.mail-letter,#mailPreviewSubject{overflow-wrap:anywhere}
+#mailPreviewSubject{margin:20px 0;padding-bottom:18px;border-bottom:1px solid var(--line);font:700 19px var(--heading)}
+.mail-letter{font-size:15px;line-height:1.55}
+.mail-letter .doc-brand{font-size:23px;margin-bottom:20px}
+#mailText{white-space:pre-wrap}
+#mailSummary{border-block:1px solid var(--line);padding:12px 0;margin-top:20px;font-size:14px}
+#mailSummary>div{padding:3px 0}
+#mailSummary p{margin:10px 0 0;color:var(--green);font-weight:600}
+#mailLink{display:inline-block;background:var(--green);border-radius:11px;padding:12px 18px;font-weight:700;color:white;margin-top:20px}
+@media(max-width:930px){
+ .mail-grid{grid-template-columns:minmax(0,1fr)}
+ header:has(#adminNav) .nav{height:auto;flex-wrap:wrap;padding:10px 0;gap:6px}
+}
+@media(max-width:680px){
+ #emails{padding-top:20px}
+ .mail-choice{width:100%}
+ #adminNav{flex-wrap:nowrap;overflow-x:auto}
+ #adminNav a{white-space:nowrap}
+ .mail-grid{margin-top:16px;gap:16px}
+ .mail-grid .co-panel{padding:16px}
+ .mail-bar h2{font-size:22px}
+}
+@media(max-width:440px){
+ #adminNav a{font-size:12px;padding:0 3px}
+ .mail-insert,#mailScenario{width:100%}
+}
+@media(max-width:410px){#emails #mailTitle{font-size:clamp(26px,8.2vw,33px)}}
 </style>
 </head>
 <body>
@@ -1160,9 +1203,34 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <header>
 <div class="shell nav">
 <a class="brand" href="#catalogue" aria-label="RecyTech, accueil de la boutique"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODg4IiBoZWlnaHQ9Ijg5MCIgdmlld0JveD0iMCAwIDg4OCA4OTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiPgo8ZWxsaXBzZSBjeD0iNDQ0LjAwMSIgY3k9IjQ0NSIgcng9IjQ0NC4wMDEiIHJ5PSI0NDUiIGZpbGw9IiNmYWY5ZjIiLz4KPGVsbGlwc2UgY3g9IjQ0My41MDIiIGN5PSI0NDQuNSIgcng9IjM2Ny42NzIiIHJ5PSIzNjguNSIgZmlsbD0iI2ZhZjlmMiIgc3Ryb2tlLXdpZHRoPSI3MCIgc3Ryb2tlPSIjNEVBRTY2Ii8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTBfMTQ4XzIiIGZpbGw9IiNmYWY5ZjIiLz4KPG1hc2sgaWQ9InN0cm9rZTFfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjM5OC4wODYiIHk9IjcyMCIgd2lkdGg9IjE1MSIgaGVpZ2h0PSIxNTEiIGZpbGw9ImJsYWNrIj4KPHJlY3QgZmlsbD0id2hpdGUiIHg9IjM5OC4wODYiIHk9IjcyMCIgd2lkdGg9IjE1MSIgaGVpZ2h0PSIxNTEiLz4KPHVzZSB4bGluazpocmVmPSIjc3Ryb2tlMF8xNDhfMiIvPgo8L21hc2s+CjxwYXRoIGQ9Ik01MzcuMjkxIDc5NS43NUw1MzIuODAxIDcyOC4wMDJDNTMyLjgwMSA3MjguMDAxIDUzMi44IDcyOC4wMDEgNTMyLjc5OSA3MjguMDAxTDQwNi4wODggODEwLjQ5OUM0MDYuMDg3IDgxMC40OTkgNDA2LjA4NyA4MTAuNSA0MDYuMDg4IDgxMC41MDFMNTQxLjc3OSA4NjMuNDk5QzU0MS43OCA4NjMuNSA1NDEuNzggODYzLjQ5OSA1NDEuNzggODYzLjQ5OEw1MzcuMjkxIDc5NS43NVoiIHN0cm9rZS13aWR0aD0iMTQiIHN0cm9rZT0iI2ZhZjlmMiIgbWFzaz0idXJsKCNzdHJva2UxXzE0OF8yKSIvPgo8dXNlIHhsaW5rOmhyZWY9IiNzdHJva2UyXzE0OF8yIiBmaWxsPSIjMTczNzM2Ii8+CjxtYXNrIGlkPSJzdHJva2UzXzE0OF8yIiBtYXNrVW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4PSIxMDcuNzAxIiB5PSI1NTIiIHdpZHRoPSI2NzIiIGhlaWdodD0iMTAyIiBmaWxsPSJibGFjayI+CjxyZWN0IGZpbGw9IndoaXRlIiB4PSIxMDcuNzAxIiB5PSI1NTIiIHdpZHRoPSI2NzIiIGhlaWdodD0iMTAyIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTJfMTQ4XzIiLz4KPC9tYXNrPgo8cGF0aCBkPSJNMTMzLjg1MiA1ODIuNjk0QzEzNi45NjEgNTk2LjA1MSAxNDcuMDA4IDYyOC4yNzQgMTcxLjU4NCA2MjguMjc0SDcxNC4zNjhDNzM4Ljc3MiA2MjguMjc0IDc1MC40MjggNTk2LjgxMiA3NTQuMjg0IDU4My40MkM3NTUuMTU5IDU4MC4zNzkgNzUyLjgzNiA1NzcuNDk4IDc0OS42NzIgNTc3LjQ5NUwxMzguNTMzIDU3Ny4wMDVDMTM1LjQ2NyA1NzcuMDAyIDEzMy4xNTcgNTc5LjcwOCAxMzMuODUyIDU4Mi42OTRaIiBzdHJva2Utd2lkdGg9IjUwIiBzdHJva2U9IiNmYWY5ZjIiIG1hc2s9InVybCgjc3Ryb2tlM18xNDhfMikiLz4KPHBhdGggZD0iTTQzNS42NDQgODEwLjg2QzQzMi44NDMgODA5LjY3OCA0MzIuMzM0IDgwNS45MjYgNDM0LjcxOCA4MDQuMDM4TDUzNi4xMTQgNzIzLjc0N0M1MzguNjQ2IDcyMS43NDIgNTQyLjM4NiA3MjMuNDA3IDU0Mi41ODggNzI2LjYzTDU1MC41MjIgODUzLjA1QzU1MC43MDkgODU2LjAxNSA1NDcuNzExIDg1OC4xNDMgNTQ0Ljk3NCA4NTYuOTg4TDQzNS42NDQgODEwLjg2WiIgZmlsbD0iIzRFQUU2NiIvPgo8cmVjdCB4PSIzNTAuNDkzIiB5PSI2NDAuMDEyIiB3aWR0aD0iMTk0LjEwNiIgaGVpZ2h0PSIzOC4yMTM4IiByeD0iNy41IiBmaWxsPSIjMTczNzM2Ii8+CjxwYXRoIGQ9Ik0xNjguMzI5IDI1NUMxNjguMzI5IDIzMi45MDkgMTg2LjIzNyAyMTUgMjA4LjMyOSAyMTVINjc5LjQ1MUM3MDEuNTQyIDIxNSA3MTkuNDUxIDIzMi45MDkgNzE5LjQ1MSAyNTVWNTQyLjcxMkgxNjguMzI5VjI1NVoiIGZpbGw9IiMxNzM3MzYiLz4KPG1hc2sgaWQ9InN0cm9rZTRfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjEzOC4zMjkiIHk9IjE4NSIgd2lkdGg9IjYxMiIgaGVpZ2h0PSIzNTgiIGZpbGw9ImJsYWNrIj4KPHJlY3QgZmlsbD0id2hpdGUiIHg9IjEzOC4zMjkiIHk9IjE4NSIgd2lkdGg9IjYxMiIgaGVpZ2h0PSIzNTgiLz4KPHBhdGggZD0iTTE2OC4zMjkgMjU1QzE2OC4zMjkgMjMyLjkwOSAxODYuMjM3IDIxNSAyMDguMzI5IDIxNUg2NzkuNDUxQzcwMS41NDIgMjE1IDcxOS40NTEgMjMyLjkwOSA3MTkuNDUxIDI1NVY1NDIuNzEySDE2OC4zMjlWMjU1WiIvPgo8L21hc2s+CjxwYXRoIGQ9Ik0xMzguMzI5IDI1NUMxMzguMzI5IDIxNi4zNCAxNjkuNjY5IDE4NSAyMDguMzI5IDE4NUg2NzkuNDUxQzcxOC4xMSAxODUgNzQ5LjQ1MSAyMTYuMzQgNzQ5LjQ1MSAyNTVINjg5LjQ1MUM2ODkuNDUxIDI0OS40NzcgNjg0Ljk3MyAyNDUgNjc5LjQ1MSAyNDVIMjA4LjMyOUMyMDIuODA2IDI0NSAxOTguMzI5IDI0OS40NzcgMTk4LjMyOSAyNTVIMTM4LjMyOVpNNzE5LjQ1MSA1NDIuNzEySDE2OC4zMjlINzE5LjQ1MVpNMTM4LjMyOSA1NDIuNzEyVjI1NUMxMzguMzI5IDIxNi4zNCAxNjkuNjY5IDE4NSAyMDguMzI5IDE4NVYyNDVDMjAyLjgwNiAyNDUgMTk4LjMyOSAyNDkuNDc3IDE5OC4zMjkgMjU1VjU0Mi43MTJIMTM4LjMyOVpNNjc5LjQ1MSAxODVDNzE4LjExIDE4NSA3NDkuNDUxIDIxNi4zNCA3NDkuNDUxIDI1NVY1NDIuNzEySDY4OS40NTFWMjU1QzY4OS40NTEgMjQ5LjQ3NyA2ODQuOTczIDI0NSA2NzkuNDUxIDI0NVYxODVaIiBmaWxsPSIjZmFmOWYyIiBtYXNrPSJ1cmwoI3N0cm9rZTRfMTQ4XzIpIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTVfMTQ4XzIiIGZpbGw9IiM0RUFFNjYiLz4KPG1hc2sgaWQ9InN0cm9rZTZfMTQ4XzIiIG1hc2tVbml0cz0idXNlclNwYWNlT25Vc2UiIHg9IjI4NC4yOTIiIHk9Ijc3IiB3aWR0aD0iMzE5IiBoZWlnaHQ9IjQzMCIgZmlsbD0iYmxhY2siPgo8cmVjdCBmaWxsPSJ3aGl0ZSIgeD0iMjg0LjI5MiIgeT0iNzciIHdpZHRoPSIzMTkiIGhlaWdodD0iNDMwIi8+Cjx1c2UgeGxpbms6aHJlZj0iI3N0cm9rZTVfMTQ4XzIiLz4KPC9tYXNrPgo8cGF0aCBkPSJNNDQ4LjYxNiAxMDkuMDUzQzYwOC41OTcgMjU2LjA3OSA2MjIuNjA3IDQ3NyA0NDIuMjI2IDQ3N0MyNjEuODQ0IDQ3NyAyODEuODQyIDI1Ni4wNzcgNDQxLjkwOSAxMDkuMDUxQzQ0My43OTQgMTA3LjMxOCA0NDYuNzMxIDEwNy4zMiA0NDguNjE2IDEwOS4wNTNaIiBzdHJva2Utd2lkdGg9IjYwIiBzdHJva2U9IiNmYWY5ZjIiIG1hc2s9InVybCgjc3Ryb2tlNl8xNDhfMikiLz4KPHBhdGggZD0iTTQzMC4wMzIgMjA5Ljk2OUM0MzAuMDMyIDIwMi4yNTQgNDM2LjI4NiAxOTYgNDQ0LjAwMSAxOTZWMTk2QzQ1MS43MTUgMTk2IDQ1Ny45NjkgMjAyLjI1NCA0NTcuOTY5IDIwOS45NjlWNTc3SDQzMC4wMzJWMjA5Ljk2OVoiIGZpbGw9IiNmYWY5ZjIiLz4KPHBhdGggZD0iTTM1Ny45NTQgMzQ5Ljg3NkMzNTIuOTk3IDM0NC42OTQgMzUzLjE3MSAzMzYuNDY1IDM1OC4zNDIgMzMxLjQ5NlYzMzEuNDk2QzM2My41MTMgMzI2LjUyOCAzNzEuNzI0IDMyNi43MDEgMzc2LjY4MSAzMzEuODgzTDQ0OC41NDIgNDA3LjAxM0w0MjkuODE2IDQyNS4wMDZMMzU3Ljk1NCAzNDkuODc2WiIgZmlsbD0iI2ZhZjlmMiIvPgo8cGF0aCBkPSJNNTI5LjM2NSAzNDkuODc2QzUzNC4zMjIgMzQ0LjY5NCA1MzQuMTQ4IDMzNi40NjUgNTI4Ljk3NyAzMzEuNDk2VjMzMS40OTZDNTIzLjgwNiAzMjYuNTI4IDUxNS41OTUgMzI2LjcwMSA1MTAuNjM5IDMzMS44ODNMNDM4Ljc3NyA0MDcuMDEzTDQ1Ny41MDMgNDI1LjAwNkw1MjkuMzY1IDM0OS44NzZaIiBmaWxsPSIjZmFmOWYyIi8+CjxkZWZzPgo8cGF0aCBpZD0ic3Ryb2tlMF8xNDhfMiIgZD0iTTQwNi4wODggODEwLjUwMUM0MDYuMDg3IDgxMC41IDQwNi4wODcgODEwLjQ5OSA0MDYuMDg4IDgxMC40OTlMNTMyLjc5OSA3MjguMDAxQzUzMi44IDcyOC4wMDEgNTMyLjgwMSA3MjguMDAxIDUzMi44MDEgNzI4LjAwMkw1MzcuMjkxIDc5NS43NUw1NDEuNzggODYzLjQ5OEM1NDEuNzggODYzLjQ5OSA1NDEuNzggODYzLjUgNTQxLjc3OSA4NjMuNDk5TDQwNi4wODggODEwLjUwMVoiLz4KPHBhdGggaWQ9InN0cm9rZTJfMTQ4XzIiIGQ9Ik0xNzEuNTg0IDYyOC4yNzRDMTQ3LjAwOCA2MjguMjc0IDEzNi45NjEgNTk2LjA1MSAxMzMuODUyIDU4Mi42OTRDMTMzLjE1NyA1NzkuNzA4IDEzNS40NjcgNTc3LjAwMiAxMzguNTMzIDU3Ny4wMDVMNzQ5LjY3MiA1NzcuNDk1Qzc1Mi44MzYgNTc3LjQ5OCA3NTUuMTU5IDU4MC4zNzkgNzU0LjI4NCA1ODMuNDJDNzUwLjQyOCA1OTYuODEyIDczOC43NzIgNjI4LjI3NCA3MTQuMzY4IDYyOC4yNzRIMTcxLjU4NFoiLz4KPHBhdGggaWQ9InN0cm9rZTVfMTQ4XzIiIGQ9Ik00NDIuMjI2IDQ3N0M2MjIuNjA3IDQ3NyA2MDguNTk3IDI1Ni4wNzkgNDQ4LjYxNiAxMDkuMDUzQzQ0Ni43MzEgMTA3LjMyIDQ0My43OTQgMTA3LjMxOCA0NDEuOTA5IDEwOS4wNTFDMjgxLjg0MiAyNTYuMDc3IDI2MS44NDQgNDc3IDQ0Mi4yMjYgNDc3WiIvPgo8L2RlZnM+Cjwvc3ZnPgo=" alt="">RecyTech</a>
-<nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a><a href="#promos">Promos</a></nav><div class="header-right" hidden><button class="cart" id="cartButton" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count" id="cartCount">0</span></button></div>
+<nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a><a href="#promos">Promos</a><a href="#emails">E-mails</a></nav><div class="header-right" hidden><button class="cart" id="cartButton" aria-label="Panier, 0 article"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count" id="cartCount">0</span></button></div>
 </div>
 </header>
+<main id="emails" class="shell" hidden>
+<div class="orders-top"><h1 id="mailTitle" tabindex="-1">Modèles d’e‑mails</h1>
+<div class="mail-choice"><select id="mailKind" aria-label="Modèle d’e-mail" data-icon="list"></select></div></div>
+<div class="mail-grid">
+<form id="mailForm" class="co-panel">
+<div class="mail-bar"><h2>Contenu</h2><button type="button" id="mailRestore">Rétablir le modèle</button></div>
+<p id="mailContext"></p>
+<label for="mailSubject">Objet</label>
+<input id="mailSubject" required maxlength="150" autocomplete="off">
+<div class="mail-bar"><label for="mailBody">Message</label>
+<div class="mail-insert"><select id="mailToken" aria-label="Insérer une variable"><option value="">Insérer une variable</option></select></div></div>
+<textarea id="mailBody" rows="9" required maxlength="4000"></textarea>
+<p id="mailStatus" role="status"></p>
+<div class="mail-buttons"><button type="button" id="mailCancel">Annuler</button><button id="mailSave" class="basket-save">Enregistrer</button></div>
+</form>
+<section class="co-panel mail-side">
+<div class="mail-bar"><h2>Aperçu</h2><div id="mailScenario"><select aria-label="Exemple de paiement" id="mailPayment"><option value="0">Carte bancaire</option><option value="9">Bitcoin</option><option value="1">Espèces au retrait</option><option value="3">Virement bancaire</option></select></div></div>
+<h3 id="mailPreviewSubject"></h3>
+<div class="mail-letter">
+<div class="doc-brand"><img alt="">RecyTech</div>
+<div id="mailText"></div>
+<div id="mailSummary"></div>
+<span id="mailLink">Suivre ma commande</span>
+</div>
+</section></div></main>
 <main class="shell" id="promotions" hidden>
 <div class="orders-top"><h1 id="promoTitle" tabindex="-1">Codes promo</h1>
 <button class="basket-save" id="createPromo">+ Créer un code</button></div>
@@ -2704,6 +2772,8 @@ function route(){
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
  if($('promoDialog').open)$('promoDialog').close();
+ const emails=path==='emails';
+ $('emails').hidden=!emails;
  const promos=path==='promos';
  $('promotions').hidden=!promos;
  if($('variantDialog').open)$('variantDialog').close();
@@ -2713,15 +2783,16 @@ function route(){
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
  for(const link of $('adminNav').children){
-  if(link.hash===(promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  if(link.hash===(emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=promos||creating||productView||stockView||!!selected;
+ $('orders').hidden=emails||promos||creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
  for(const id of ['cartPage','productPage','checkout','listing'])$(id).hidden=true;
+ if(emails){openEmails();return}
  if(promos){showCampaigns();transitionTo($('promotions'));$('promoTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(creating){openSale();return}
  if(productView){openProductAdmin(path.slice(9));return}
@@ -4547,6 +4618,97 @@ window.addEventListener('beforeprint',()=>{
  document.body.append(sheet);
 });
 window.addEventListener('afterprint',()=>$('printPaper')?.remove());
+
+// Fixture snapshots stay independent of changes made to demonstration orders.
+const mailSamples=records.map(o=>({...o}));
+mailSamples.push({...mailSamples[0],method:'bitcoin'});
+const mailModels=[
+ ['Confirmation de commande','Client · À la réception de la commande','Commande {commande} reçue','Bonjour {prenom},\n\nMerci pour votre commande. Vous pouvez suivre son avancement et modifier vos coordonnées avant la préparation.\n\nÀ bientôt,\nL’équipe RecyTech',0],
+ ['Nouvelle commande','Équipe RecyTech · À la réception de la commande','Nouvelle commande {commande} · {total}','{prenom} {nom} vient de passer commande.\n\nRetrouvez les articles et le détail du paiement ci-dessous.',0],
+ ['Message au client','Client · Message manuel depuis une commande','Votre commande {commande}','Bonjour {prenom},\n\nNous vous contactons au sujet de votre commande {commande}.\n\nMeilleures salutations,\nL’équipe RecyTech',0],
+ ['Paiement échoué','Client · En cas d’échec du paiement','Paiement de la commande {commande}','Bonjour {prenom},\n\nVotre paiement a échoué. Vous pouvez réessayer ou choisir un autre moyen de paiement depuis votre commande.\n\nL’équipe RecyTech',4],
+ ['Retrait','Client · Quand la commande est prête au retrait','Votre commande {commande} est prête','Bonjour {prenom},\n\nVotre commande est prête. Nous vous contacterons pour convenir du lieu et de l’heure du retrait.\n\nÀ bientôt,\nL’équipe RecyTech',5],
+ ['Expédition','Client · Lors de l’expédition','Votre commande {commande} a été expédiée','Bonjour {prenom},\n\nVotre commande a été expédiée. Merci d’avoir choisi RecyTech.\n\nL’équipe RecyTech',7],
+ ['Réponse SAV','Client · Réponse manuelle à une demande de retour ou de garantie','Votre demande concernant la commande {commande}','Bonjour {prenom},\n\nNous avons bien reçu votre demande concernant la commande {commande}. Nous reviendrons vers vous pour la suite.\n\nL’équipe RecyTech',8]
+].map(([title,context,subject,body,sample],i)=>{
+ $('mailKind').add(new Option(title,String(i)));
+ return {context,sample,defaults:{subject,body},saved:{subject,body},draft:{subject,body}};
+});
+const mailFields={prenom:'Prénom',nom:'Nom',commande:'N° de commande',total:'Total',paiement:'Mode de paiement'};
+for(const [key,title] of Object.entries(mailFields))$('mailToken').add(new Option(title,key));
+const currentMail=()=>mailModels[$('mailKind').selectedIndex];
+let mailTarget=$('mailBody');
+function drawMail(){
+ const m=currentMail(),i=$('mailKind').selectedIndex;
+ const summary=i<2;
+ const o=mailSamples[summary?Number($('mailPayment').value):m.sample];
+ const values={prenom:o.firstName,nom:o.lastName,commande:o.ref,total:format(orderAmounts(o.method,o).total),paiement:checkoutMethods[o.method]};
+ const fill=s=>s.replace(/\{([a-z]+)\}/g,(token,k)=>Object.hasOwn(values,k)?values[k]:token);
+ const {subject,body}=m.draft;
+ const changed=subject!==m.saved.subject||body!==m.saved.body;
+ const invalid=/[{}]/.test(fill(subject)+fill(body));
+ const error=!subject.trim()||!body.trim()?'Renseignez l’objet et le message.':invalid?'Variable inconnue ou incomplète. Utilisez « Insérer une variable ».':'';
+ $('mailContext').textContent=m.context;
+ $('mailStatus').textContent=error||(changed?'Modifications non enregistrées':'');
+ $('mailStatus').classList.toggle('invalid',!!error);
+ $('mailCancel').disabled=!changed;
+ $('mailSave').disabled=!changed||!!error;
+ $('mailPreviewSubject').textContent=fill(subject);
+ $('mailText').textContent=fill(body);
+ $('mailScenario').hidden=!summary;
+ $('mailLink').hidden=i===1;
+ $('mailLink').textContent=i===3?'Reprendre le paiement':'Suivre ma commande';
+ const box=$('mailSummary');box.hidden=!summary;box.replaceChildren();
+ if(summary){
+  const row=(key,value)=>{const el=document.createElement('div');el.append(makeText('span',key),makeText('b',value));box.append(el)};
+  row('Commande',o.ref);
+  for(const x of o.lines){
+   const description=[x.name,x.configuration==='Configuration standard'?'':x.configuration,x.accessory?'Câble vidéo':''].filter(Boolean).join(' · ');
+   row(x.quantity+' × '+description,format(lineTotal(x)));
+  }
+  row(o.pickup?'Retrait':'Livraison',o.pickup?'Gratuit':format(o.fee));
+  if(orderAmounts(o.method,o).saving)row('Remise de 10 %','−'+format(orderAmounts(o.method,o).saving));
+  row('Total',values.total);
+  box.append(makeText('p',o.method==='transfer'?'Virement en attente · Référence '+o.ref:o.method==='cash'?'Paiement en espèces au retrait':o.method==='bitcoin'?'Paiement reçu en bitcoin':'Paiement reçu par carte bancaire'));
+ }
+}
+function loadMail(){
+ const m=currentMail();
+ $('mailSubject').value=m.draft.subject;$('mailBody').value=m.draft.body;
+ mailTarget=$('mailBody');
+ drawMail();
+}
+function openEmails(){
+ $('emails').querySelector('img').src=brand.querySelector('img').src;
+ loadMail();transitionTo($('emails'));$('mailTitle').focus({preventScroll:true});window.scrollTo(0,0);
+}
+$('mailKind').onchange=loadMail;
+$('mailPayment').onchange=drawMail;
+for(const field of [$('mailSubject'),$('mailBody')]){
+ field.onfocus=()=>{mailTarget=field};
+ field.oninput=()=>{
+  currentMail().draft={subject:$('mailSubject').value,body:$('mailBody').value};
+  drawMail();
+ };
+}
+$('mailToken').onchange=()=>{
+ const field=$('mailToken'),key=field.value;
+ if(!key)return;
+ field.value='';field.dispatchEvent(new Event('change',{bubbles:true}));
+ mailTarget.focus();
+ if(mailTarget.value.length-mailTarget.selectionEnd+mailTarget.selectionStart+key.length+2>mailTarget.maxLength){
+  $('mailStatus').textContent='Espace insuffisant pour cette variable.';return;
+ }
+ mailTarget.setRangeText('{'+key+'}',mailTarget.selectionStart,mailTarget.selectionEnd,'end');
+ mailTarget.oninput();
+};
+$('mailCancel').onclick=()=>{const m=currentMail();m.draft={...m.saved};loadMail()};
+$('mailRestore').onclick=()=>{const m=currentMail();m.draft={...m.defaults};loadMail()};
+$('mailForm').onsubmit=e=>{
+ e.preventDefault();
+ if($('mailSave').disabled)return;
+ const m=currentMail();m.saved={...m.draft};drawMail();$('mailStatus').textContent='Modèle enregistré.';
+};
 
 route();
 

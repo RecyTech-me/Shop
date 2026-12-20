@@ -84,3 +84,11 @@ Dans Commandes, ouvrir RT-1009 et choisir « Facture » ou « Bon de livraison �
 Les aperçus sont calculés à l’ouverture, sans émission comptable, numérotation définitive, archivage ni envoi. Lancer `node test-documents.cjs` après génération.
 
 L’étiquette d’adresse est proposée pour les livraisons avec adresse complète. L’impression utilise le format A6 portrait avec un cadre de découpe. Seul le nom de l’expéditeur est affiché en attendant le raccordement aux paramètres de la boutique. L’étiquette ne contient aucun affranchissement.
+
+## Modèles d’e-mails
+
+Ouvrir `emails-v1-standalone.html` ou choisir E-mails. Sélectionner un modèle, modifier son objet et son message, puis enregistrer. Insérer une variable agit dans le dernier champ actif. Chaque modèle garde son brouillon pendant la navigation. Annuler revient à la version enregistrée et Rétablir le modèle recharge le texte initial dans le brouillon.
+
+Les deux confirmations proposent des exemples de paiement. Les aperçus utilisent des commandes fictives. Les modèles restent en mémoire jusqu’au rechargement. La maquette ne déclenche aucun envoi et ne contient ni coordonnées bancaires ni lien de suivi actif. La réponse SAV reste manuelle.
+
+Lancer `node test-emails.cjs` après génération.

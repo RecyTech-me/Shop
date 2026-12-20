@@ -178,6 +178,8 @@ function route(){
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
  if($('promoDialog').open)$('promoDialog').close();
+ const emails=path==='emails';
+ $('emails').hidden=!emails;
  const promos=path==='promos';
  $('promotions').hidden=!promos;
  if($('variantDialog').open)$('variantDialog').close();
@@ -187,15 +189,16 @@ function route(){
  const productView=path==='produits'||path.startsWith('produits/');
  const stockView=path==='stock'||path.startsWith('stock/');
  for(const link of $('adminNav').children){
-  if(link.hash===(promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
+  if(link.hash===(emails?'#emails':promos?'#promos':productView?'#produits':stockView?'#stock':'#commandes'))link.setAttribute('aria-current','page');
   else link.removeAttribute('aria-current');
  }
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=promos||creating||productView||stockView||!!selected;
+ $('orders').hidden=emails||promos||creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
  for(const id of ['cartPage','productPage','checkout','listing'])$(id).hidden=true;
+ if(emails){openEmails();return}
  if(promos){showCampaigns();transitionTo($('promotions'));$('promoTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(creating){openSale();return}
  if(productView){openProductAdmin(path.slice(9));return}
