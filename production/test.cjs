@@ -63,6 +63,15 @@ test('production catalogue uses live routes and retains cart through checkout', 
   assert.equal(await page.locator('.staff').count(), 0)
   assert.equal(await page.locator('#products .product').count(), 2)
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.locator('a.cart').focus()
+  await page.keyboard.press('Tab')
+  const search = page.locator('#searchInput')
+  assert(await search.evaluate((el) => el.matches(':focus-visible')))
+  assert.equal(await search.evaluate((el) => getComputedStyle(el).outlineStyle), 'none')
+  assert.equal(
+    await page.locator('.search').evaluate((el) => getComputedStyle(el).outlineStyle),
+    'solid',
+  )
   await page.fill('#searchInput', 'ecran')
   assert.equal(await page.locator('.product:visible .title').innerText(), 'Écran <Test>')
   await page.fill('#searchInput', '')

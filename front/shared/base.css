@@ -173,9 +173,13 @@ h1 {
   background: transparent;
   font-size: 15px;
 }
+.search input:focus-visible {
+  outline: none;
+}
 .search:focus-within {
+  border-color: var(--green);
   outline: 2px solid var(--green);
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 .categories {
