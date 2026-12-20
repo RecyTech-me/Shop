@@ -1,6 +1,6 @@
 # RecyTech Shop V2
 
-Boutique et administration locales en français, avec un backend Node.js et SQLite. La branche `main` exécute les tests sans déployer. La boutique historique est conservée dans `legacy-shop-2`. La première archive reste dans `legacy-shop`.
+Boutique et administration locales en français, avec un backend Node.js et SQLite. Après les tests, la branche `main` publie uniquement le catalogue hybride si ses sources ont changé. La boutique historique est conservée dans `legacy-shop-2`. La première archive reste dans `legacy-shop`.
 
 ## Démarrage local
 
@@ -22,3 +22,9 @@ npm test
 - [Cadrage initial](docs/shop-v2.md)
 
 Les sauvegardes, données personnelles, photos importées et secrets restent hors du dépôt. La migration produit une base de contrôle séparée. L’ouverture de la boutique au public nécessite encore la validation du stock et des parcours de paiement, de livraison et d’accès.
+
+## Catalogue en production
+
+Le workflow CI teste le catalogue contre la version archivée de la boutique avec une base en mémoire. Sur un push modifiant les sources du catalogue ou une exécution manuelle depuis main, il transfère uniquement la vue d’accueil et les ressources versionnées. La vue reçoit les données publiées par le serveur existant. Les fiches, sessions, paniers, paiements, documents et accès admin restent gérés par ce serveur. Les bases SQLite locales ne sont jamais envoyées.
+
+Le script de promotion sauvegarde l’ancienne vue dans le répertoire privé voisin `shopsite.catalogue-backups`. Il remplace la vue par renommage atomique, redémarre le service et vérifie le site public. En cas d’échec il restaure la vue précédente et redémarre le service. Conserver les anciens répertoires de ressources pour le retour arrière. Une modification manuelle inconnue de la vue bloque la promotion.

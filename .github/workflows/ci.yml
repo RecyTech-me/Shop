@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches:
@@ -51,3 +52,63 @@ jobs:
           printf '%s  %s\n' "$GITLEAKS_SHA256" "/tmp/${archive}" | sha256sum --check --strict -
           tar -xzf "/tmp/${archive}" -C /tmp gitleaks
           /tmp/gitleaks git --redact --verbose .
+
+  catalogue:
+    name: Catalogue production
+    runs-on: ubuntu-latest
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency:
+      group: deploy-main
+      cancel-in-progress: false
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check catalogue changes
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- production front/assets front/shared front/shop/catalogue.html front/shop/shop.css; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changes.outputs.release == 'true'
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build and verify against the archived storefront
+        if: steps.changes.outputs.release == 'true'
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          set -euo pipefail
+          legacy="$RUNNER_TEMP/legacy"
+          mkdir "$legacy"
+          git archive f8cae835545224023e926fe552473ca8a128d68e | tar -xf - -C "$legacy"
+          npm ci --prefix front --ignore-scripts
+          npm ci --prefix "$legacy" --omit=dev --no-audit
+          node production/build.cjs "$RUNNER_TEMP/catalogue" "$GITHUB_SHA"
+          cp "$RUNNER_TEMP/catalogue/home.ejs" "$legacy/views/"
+          cp -R "$RUNNER_TEMP/catalogue/catalogue-$GITHUB_SHA" "$legacy/public/"
+          node production/test.cjs "$legacy"
+
+      - name: Publish catalogue only and verify live health
+        if: steps.changes.outputs.release == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          unset GH_TOKEN
+          bash production/deploy.sh

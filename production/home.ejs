@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr-CH" data-catalogue-v2="RELEASE_ID">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= seo.title %></title>
+  <meta name="description" content="<%= seo.description %>">
+  <meta name="robots" content="<%= seo.robots %>">
+  <% if (seo.canonicalUrl) { %><link rel="canonical" href="<%= seo.canonicalUrl %>"><meta property="og:url" content="<%= seo.canonicalUrl %>"><% } %>
+  <meta property="og:title" content="<%= seo.title %>">
+  <meta property="og:description" content="<%= seo.description %>">
+  <meta property="og:image" content="<%= seo.imageUrl %>">
+  <meta property="og:type" content="<%= seo.ogType %>">
+  <meta name="csrf-token" content="<%= csrfToken || '' %>">
+  <% for (const data of seo.structuredDataItems) { %>
+  <script nonce="<%= cspNonce %>" type="application/ld+json"><%- JSON.stringify(data).replace(/</g,'\\u003c') %></script>
+  <% } %>
+  <link rel="icon" href="/static/images/recytech-logo.svg">
+  <link rel="stylesheet" href="/static/catalogue-RELEASE_ID/shop.css">
+  <script defer src="/static/catalogue-RELEASE_ID/shop.js"></script>
+</head>
+<body id="catalogue">
+<!-- SYMBOLS -->
+<a href="#listing" class="jump">Aller au contenu</a>
+<header><div class="shell nav">
+  <a class="brand" href="/"><img src="/static/catalogue-RELEASE_ID/assets/logo-paper.svg" alt="">RecyTech</a>
+  <div class="header-right">
+    <a class="cart" href="/cart" aria-label="Panier, <%= cart.itemCount %> article(s)"><svg><use href="#bag"/></svg><span class="cartlabel">Panier</span><span class="count"><%= cart.itemCount %></span></a>
+  </div>
+</div></header>
+<%- include('partials/flash') %>
+<% if (currentAdmin || hasCatalogueFilters) { %>
+<nav class="shell tools">
+  <% if (currentAdmin) { %><a href="/admin">Administration</a><a href="/association-documents/committee">Documents</a><% } %>
+  <% if (hasCatalogueFilters) { %><a href="/">Afficher tout le catalogue</a><% } %>
+</nav>
+<% } %>
+<!-- LISTING -->
+<% let total = 0
+for (const p of products) {
+  if (!(p.inventory > 0)) continue
+  const options = p.public_valid_configurations || []
+  const prices = options.length ? options.filter(v => v.quantity !== 0).map(v => v.price_cents ?? p.price_cents) : [p.price_cents]
+  if (!prices.length) continue
+  const low = Math.min(...prices)
+  const cats = p.categories?.length ? p.categories : [p.category || 'Autres']
+  total++
+%>
+<a class="product" href="/products/<%= encodeURIComponent(p.slug) %>" data-cats="<%= JSON.stringify(cats) %>" data-prices="<%= JSON.stringify(prices) %>" data-search="<%= options.flatMap(v => v.selections.map(s => s.value)).join(' ') %>">
+  <div class="photo"><img src="<%= p.image_url || '/static/images/recytech-logo.svg' %>" alt="" referrerpolicy="no-referrer" loading="<%= total <= 4 ? 'eager' : 'lazy' %>"></div>
+  <div class="details">
+    <div class="type"><%= cats.join(' · ') %></div><h2 class="title"><%= p.name %></h2>
+    <div class="bottom"><div><div class="priceblock"><span class="from" <%= Math.max(...prices) === low ? 'hidden' : '' %>>Dès</span><span class="price"><%= (low / 100).toFixed(2) %> CHF</span></div>
+    <div class="stock"><span class="dot"></span><%= p.inventory %> en stock</div></div>
+    <span class="arrow" aria-hidden="true"><svg><use href="#arrow"/></svg></span></div>
+  </div>
+</a>
+<% } %>
+<div class="empty" id="none" <%= total ? 'hidden' : '' %>><h2>Aucun produit trouvé</h2><a class="reset" href="/">Tout réinitialiser</a></div>
+</div></main>
+<footer class="site-footer"><div class="shell">
+<div class="footer-body">
+<div class="footer-identity"><a class="brand" href="/"><img src="/static/catalogue-RELEASE_ID/assets/logo-footer.svg" alt="">RecyTech</a>
+<p><%= settings.tagline %></p><a class="footer-contact" href="mailto:<%= settings.support_email %>"><%= settings.support_email %></a></div>
+<nav class="foot-links" aria-label="Liens utiles"><h2>Liens utiles</h2>
+<a href="/cart">Mon panier</a><a href="https://recytech.me/">L’association</a><a href="https://recytech.me/documents/">Documents de l’association</a>
+<a href="<%= currentAdmin ? '/admin' : '/admin/login' %>"><%= currentAdmin ? 'Administration' : 'Connexion' %></a></nav>
+<nav class="foot-links" aria-label="Informations"><h2>Informations</h2><a href="/remboursements-retours">Retours et remboursements</a><a href="/politique-confidentialite">Confidentialité</a><a href="/conditions-generales-de-vente">Conditions générales</a></nav>
+</div><div class="footer-bottom">© <%= new Date().getFullYear() %> RecyTech</div></div></footer>
+<div id="savedNotice" role="status"></div>
+</body></html>
