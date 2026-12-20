@@ -19,14 +19,28 @@
     <main class="shell service">
       <section id="access" hidden>
         <h1>Connexion</h1>
-        <form class="co-panel" id="accountForm">
+        <form method="post" class="co-panel" id="accountForm">
           <div class="co-fields">
-            <label class="wide">Identifiant<input id="username" autocomplete="username" /></label>
+            <label class="wide" id="usernameField"
+              >Identifiant<input
+                id="username"
+                name="username"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                maxlength="256"
+            /></label>
             <label class="wide"
-              >Mot de passe<input type="password" required autocomplete="current-password" id="password"
+              >Mot de passe<input
+                type="password"
+                name="password"
+                required
+                autocomplete="current-password"
+                id="password"
             /></label>
           </div>
-          <button class="basket-save">Se connecter</button>
+          <p id="loginError" role="alert"></p>
+          <button type="submit" class="basket-save" id="signIn">Se connecter</button>
         </form>
       </section>
       <p role="status" id="notice"></p>

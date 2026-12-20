@@ -14,18 +14,30 @@ const button = (name, fn, css = 'pref-link') => {
 const money = (n) => (n / 100).toFixed(2) + ' CHF'
 let data,
   busy = false
-function lock() {
+const staffMode = document.documentElement.dataset.staff !== 'false'
+$('usernameField').hidden = !staffMode
+$('username').required = staffMode
+function lock(message = '') {
   stockQuery = ''
   data = null
   $('orders').hidden = $('adminNav').hidden = true
   $('results').replaceChildren()
   $('access').hidden = false
-  $('password').focus()
+  $('password').value = ''
+  $('loginError').textContent = message
+  if (staffMode && !$('username').value.trim()) $('username').focus()
+  else $('password').focus()
 }
-async function api(path, input) {
+async function api(path, input, afterLogin = false) {
   if (busy) return
   busy = true
   $('notice').textContent = ''
+  $('loginError').textContent = ''
+  const signingIn = path === 'login'
+  if (signingIn) {
+    $('signIn').disabled = true
+    $('signIn').textContent = 'Connexion en cours…'
+  }
   try {
     const response = await fetch(
       '/api/admin/' + path,
@@ -37,12 +49,17 @@ async function api(path, input) {
           }
         : { cache: 'no-store' },
     )
-    const body = await response.json()
-    if (response.status === 401) lock()
-    if (!response.ok) throw Error(body.error)
-    if (path === 'login') {
+    const body = await response.json().catch(() => null)
+    if (response.status === 401) {
+      if (signingIn) lock(body?.error || 'Identifiants invalides.')
+      else if (afterLogin) lock('Session non conservée. Vérifiez que les cookies sont autorisés.')
+      else lock(data ? 'Session expirée. Reconnectez-vous.' : '')
+      return
+    }
+    if (!response.ok || !body) throw Error(body?.error || 'Service indisponible. Réessayez.')
+    if (signingIn) {
       busy = false
-      return api('dashboard')
+      return await api('dashboard', undefined, true)
     }
     if (path === 'logout') {
       lock()
@@ -59,9 +76,18 @@ async function api(path, input) {
             : 'Message enregistré localement. Aucun envoi externe.'
           : 'Modification enregistrée.'
   } catch (error) {
-    $('notice').textContent = error.message
-    $('notice').scrollIntoView({ block: 'center' })
+    const message =
+      error instanceof TypeError ? 'Connexion au serveur impossible. Réessayez.' : error.message
+    if (!data) lock(message)
+    else {
+      $('notice').textContent = message
+      $('notice').scrollIntoView({ block: 'center' })
+    }
   } finally {
+    if (signingIn) {
+      $('signIn').disabled = false
+      $('signIn').textContent = 'Se connecter'
+    }
     busy = false
   }
 }
@@ -565,7 +591,10 @@ function detail(o, list) {
 }
 $('accountForm').onsubmit = (e) => {
   e.preventDefault()
-  api('login', { username: $('username').value, password: $('password').value })
+  if (busy) return
+  const username = $('username').value.trim()
+  if (staffMode && !username) return lock('Saisissez votre identifiant.')
+  api('login', { username, password: $('password').value })
   $('password').value = ''
 }
 $('logout').onclick = () => api('logout', {})
@@ -577,4 +606,5 @@ window.addEventListener('pageshow', (event) => {
     api('dashboard')
   }
 })
-api('dashboard')
+if (document.documentElement.dataset.session === 'false') lock()
+else api('dashboard')

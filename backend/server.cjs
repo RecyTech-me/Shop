@@ -91,7 +91,13 @@ function start(db, port = 4174, provider = null, gateway = null) {
           ? 'text/javascript; charset=utf-8'
           : 'text/html; charset=utf-8',
       })
-      return res.end(pages[url])
+      if (url.endsWith('.js')) return res.end(pages[url])
+      const active = !!session(db, req, 'rt_admin', 'admin')
+      return res.end(
+        pages[url]
+          .toString()
+          .replace('<html ', '<html data-session="' + active + '" data-staff="' + staffMode + '" '),
+      )
     }
     if (['/api/products', '/wp-json/wc/v3/products'].includes(url)) {
       const cors = {

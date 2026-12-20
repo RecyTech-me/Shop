@@ -217,3 +217,61 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   await page.click('#addButton')
   await page.waitForSelector('#cartItems:has-text("Modèle local")')
 })
+test('migrated staff login, rejected password, reload, logout and re-login', async (t) => {
+  const db = database(':memory:')
+  db.run(
+    'CREATE TABLE staff(name TEXT PRIMARY KEY COLLATE NOCASE,role TEXT,salt TEXT,verifier TEXT,legacy INTEGER)',
+  )
+  db.run(
+    'CREATE TABLE staff_sessions(digest TEXT PRIMARY KEY REFERENCES sessions ON DELETE CASCADE,name TEXT REFERENCES staff)',
+  )
+  const salt = crypto.randomUUID().replaceAll('-', '')
+  db.run(
+    "INSERT INTO staff VALUES('Equipe','admin',?,?,1)",
+    salt,
+    require('node:crypto').scryptSync(password, salt, 64).toString('hex'),
+  )
+  const server = start(db, 0)
+  await once(server, 'listening')
+  t.after(() => {
+    server.close()
+    db.close()
+  })
+  const { chromium } = require(
+    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+  )
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    chromiumSandbox: true,
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  page.setDefaultTimeout(8000)
+  await page.goto('http://127.0.0.1:' + server.address().port + '/admin')
+  await page.waitForSelector('#username:focus')
+  assert.equal(await page.innerText('#notice'), '')
+  assert.equal(await page.textContent('#loginError'), '')
+  assert(
+    await page.evaluate(
+      () =>
+        document.querySelector('#signIn').getBoundingClientRect().top -
+          document.querySelector('#password').getBoundingClientRect().bottom >=
+        16,
+    ),
+  )
+  await page.fill('#username', ' equipe ')
+  await page.fill('#password', 'incorrect')
+  await page.press('#password', 'Enter')
+  await page.waitForSelector('#loginError:has-text("Identifiants invalides")')
+  for (let i = 0; i < 2; i++) {
+    await page.fill('#username', ' equipe ')
+    await page.fill('#password', password)
+    await page.click('#signIn')
+    await page.waitForSelector('#orders')
+    await page.reload()
+    await page.waitForSelector('#orders')
+    await page.click('#logout')
+    await page.waitForSelector('#accountForm')
+    assert.equal(await page.textContent('#loginError'), '')
+  }
+})
