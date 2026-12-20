@@ -15,6 +15,7 @@ const money = (n) => (n / 100).toFixed(2) + ' CHF'
 let data,
   busy = false
 function lock() {
+  stockQuery = ''
   data = null
   $('orders').hidden = $('adminNav').hidden = true
   $('results').replaceChildren()
@@ -74,7 +75,7 @@ function productEditor(list, item) {
     return input
   }
   const name = field(fields, 'Nom du produit', item?.name || '', { maxLength: 120 })
-  const label = field(fields, 'Libellé court', item?.label || '', { maxLength: 80 })
+  const label = field(fields, 'Libellé court', item?.label || '', { maxLength: 320 })
   const description = field(
     fields,
     'Description',
@@ -120,7 +121,17 @@ function productEditor(list, item) {
     })
     if (!v && variants.childElementCount)
       row.append(button('Retirer cette configuration', () => row.remove()))
+    const weight =
+      !item?.pack && variants.childElementCount
+        ? field(row, 'Poids spécifique en grammes', v?.grams || '', {
+            type: 'number',
+            min: 1,
+            max: 29000,
+            required: false,
+          })
+        : null
     row.readVariant = () => ({
+      grams: weight?.value ? weight.valueAsNumber : (grams?.valueAsNumber ?? 0),
       code: code.value,
       label: label.value,
       cents: Math.round(price.valueAsNumber * 100),
@@ -175,6 +186,42 @@ function productTable(list) {
     list.append(row)
   }
 }
+let stockQuery = ''
+const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+function inventory(item, row) {
+  const details = el('details', '', 'inventory')
+  const summary = el('summary')
+  details.append(summary)
+  const entries = item.units.map((unit) => {
+    const line = el('div')
+    line.append(el('span', unit.identifier + (unit.kind === 'internal' ? ' · Interne' : '')))
+    if (unit.ref) line.append(el('span', 'Attribué à ' + unit.ref))
+    else {
+      line.append(el('span', unit.blocked ? 'Bloqué' : 'Disponible'))
+      line.append(
+        button(unit.blocked ? 'Débloquer' : 'Bloquer', () => {
+          api('stock', { variant: item.id, unit: unit.id, action: unit.blocked ? 'unblock' : 'block' })
+        }),
+      )
+    }
+    details.append(line)
+    return { line, key: normalize(unit.identifier + ' ' + (unit.ref || '')) }
+  })
+  row.append(details)
+  const model = normalize(item.name + ' ' + item.label)
+  return (query) => {
+    const match = model.includes(query)
+    let count = 0
+    for (const { line, key } of entries) {
+      line.hidden = !match && !key.includes(query)
+      if (!line.hidden) count++
+    }
+    summary.textContent = 'Exemplaires (' + count + ')'
+    details.open = !match && count > 0
+    row.hidden = !match && !count
+    return !row.hidden
+  }
+}
 function draw() {
   if (!data) return
   $('access').hidden = true
@@ -187,32 +234,70 @@ function draw() {
     link.setAttribute('aria-current', link.hash === page ? 'page' : 'false')
   if (page === '#produits') return productTable(list)
   if (page === '#stock') {
+    const search = Object.assign(el('input'), { type: 'search', value: stockQuery })
+    const title = el('label', 'Produit, configuration, identifiant ou commande', 'wide')
+    title.append(search)
+    const filters = el('div', '', 'co-fields')
+    filters.append(title)
+    const empty = el('p', 'Aucun exemplaire ou produit trouvé.')
+    list.append(filters, empty)
+    const rows = []
     for (const item of data.stock) {
       const row = el('section', '', 'co-panel')
-      row.append(el('h2', item.name), el('p', item.label + ' · ' + item.available + ' disponibles'))
       row.append(
-        button('Ajouter un exemplaire', () => {
+        el('h2', item.name),
+        el(
+          'p',
+          item.label + ' · ' + item.available + (item.available === 1 ? ' disponible' : ' disponibles'),
+        ),
+      )
+      rows.push(inventory(item, row))
+      const add = button('Ajouter un exemplaire', () => {
+        const form = el('form', '', 'co-fields')
+        const field = el('label', 'Service Tag ou numéro de série', 'wide'),
+          serial = el('input')
+        field.append(serial)
+        const missing = el('input')
+        missing.type = 'checkbox'
+        missing.onchange = () => {
+          serial.disabled = missing.checked
+          if (missing.checked) serial.value = ''
+        }
+        const label = el('label', 'Sans numéro de série', 'co-check')
+        label.prepend(missing)
+        form.append(field, label, el('button', 'Enregistrer', 'basket-save'), button('Annuler', draw))
+        form.onsubmit = (e) => {
+          e.preventDefault()
+          api('stock', { variant: item.id, serial: serial.value, noSerial: missing.checked })
+        }
+        actions.replaceWith(form)
+        serial.focus()
+      })
+      const actions = el('div', '', 'stock-actions')
+      actions.append(
+        add,
+        button('Ajouter un lot', () => {
           const form = el('form', '', 'co-fields')
-          const field = el('label', 'Service Tag ou numéro de série', 'wide'),
-            serial = el('input')
-          field.append(serial)
-          const missing = el('input')
-          missing.type = 'checkbox'
-          missing.onchange = () => {
-            serial.disabled = missing.checked
-            if (missing.checked) serial.value = ''
-          }
-          const label = el('label', 'Sans numéro de série', 'co-check')
-          label.prepend(missing)
-          form.append(field, label, el('button', 'Enregistrer', 'basket-save'), button('Annuler', draw))
+          const label = el('label', 'Numéros de série (un par ligne, 100 maximum)', 'wide')
+          const serials = Object.assign(el('textarea'), { required: true, rows: 5 })
+          label.append(serials)
+          form.append(label, el('button', 'Enregistrer le lot', 'basket-save'), button('Annuler', draw))
           form.onsubmit = (e) => {
             e.preventDefault()
-            api('stock', { variant: item.id, serial: serial.value, noSerial: missing.checked })
+            api('stock', {
+              variant: item.id,
+              action: 'batch',
+              serials: serials.value
+                .split('\n')
+                .map((s) => s.trim())
+                .filter(Boolean),
+            })
           }
-          row.lastChild.replaceWith(form)
-          serial.focus()
+          actions.replaceWith(form)
+          serials.focus()
         }),
       )
+      row.append(actions)
       const price = el('form', '', 'co-fields')
       const priceField = el('label', 'Prix en CHF'),
         value = el('input')
@@ -236,6 +321,12 @@ function draw() {
       row.insertBefore(price, row.lastChild)
       list.append(row)
     }
+    search.oninput = () => {
+      stockQuery = search.value
+      const query = normalize(stockQuery.trim())
+      empty.hidden = rows.map((filter) => filter(query)).some(Boolean)
+    }
+    search.oninput()
     return
   }
   const selected = data.orders.find((o) => location.hash === '#dossier/' + o.ref)

@@ -92,6 +92,28 @@ function start(db, port = 4174) {
         cors,
       )
     }
+    const photo = /^\/api\/photos\/(\d+)\/(\d+)$/.exec(url)
+    if (photo) {
+      check(req.method === 'GET' || req.method === 'HEAD', 'Méthode invalide.', 405)
+      check(
+        db.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='product_photos'"),
+        'Image introuvable.',
+        404,
+      )
+      const image = db.one(
+        `SELECT m.mime,m.content FROM product_photos f JOIN legacy_media m ON m.url=f.url
+        JOIN products p ON p.id=f.product WHERE p.published AND f.product=? AND f.position=?`,
+        photo[1],
+        photo[2],
+      )
+      check(image?.content, 'Image introuvable.', 404)
+      res.writeHead(200, {
+        ...headers,
+        'Content-Type': image.mime,
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+      })
+      return res.end(image.content)
+    }
     if (url.startsWith('/products/')) {
       const slug = url.slice(10)
       check(catalog(db).has(slug), 'Produit introuvable.', 404)
@@ -149,6 +171,7 @@ function start(db, port = 4174) {
             stock: [...catalog(db).values()].flatMap((p) =>
               p.variants.map((v) => ({
                 product: p.slug,
+                photos: p.photos,
                 name: p.name,
                 label: p.label,
                 category: p.category,

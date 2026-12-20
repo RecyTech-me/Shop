@@ -13,7 +13,12 @@ function quoteDelivery(lines, rules = shippingRules) {
       !line.weights && line.product === 'noel' ? bundleParts.map(([key]) => key) : [line.product]
     for (let i = 0; i < line.quantity; i++) {
       if (line.weights) units.push(...line.weights)
-      else for (const key of components) units.push(productModels[key]?.weightGrams)
+      else
+        for (const key of components) {
+          const model = productModels[key]
+          const variant = key === line.product && model?.variants?.find((v) => v.id === line.variant)
+          units.push(variant?.grams ?? model?.weightGrams)
+        }
     }
     if (line.accessory) units.push(rules.cable)
   }

@@ -208,7 +208,7 @@ function renderGallery(p) {
   const keys = p[8] ? bundleParts.map(([key]) => key) : getModel(p).gallery || []
   photos = [p, ...keys.map((key) => products.find((item) => item[6] === key)).filter(Boolean)]
   for (const [i, url] of (getModel(p).extraPhotos || []).entries()) {
-    if (!Object.values(originalPhotos).includes(url)) continue
+    if (!Object.values(originalPhotos).includes(url) && !/^\/api\/photos\/\d+\/\d+$/.test(url)) continue
     const image = new Image()
     image.alt = p[0] + ' · Vue ' + (i + 2)
     image.referrerPolicy = 'no-referrer'
@@ -221,7 +221,7 @@ function renderGallery(p) {
         img = new Image()
       img.alt = ''
       img.referrerPolicy = 'no-referrer'
-      img.src = item.image?.src || imageAssets[item[6]]
+      img.src = item.image?.src || getModel(p).cover || imageAssets[item[6]]
       b.append(img)
       if (item.image) {
         b.hidden = true

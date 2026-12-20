@@ -37,12 +37,17 @@ async function syncStore() {
       p[0] = item.name
       p[1] = item.label
       p[3] = item.cents / 100
+      if (item.photos?.length) {
+        model.cover = item.photos[0]
+        model.extraPhotos = item.photos.slice(1)
+      }
       model.description = item.description
       model.weightGrams = item.grams
       model.variants = []
     }
     model.variants.push({
       id: item.variant,
+      grams: item.grams,
       name: item.config,
       stock: item.stock,
       price: item.cents / 100,

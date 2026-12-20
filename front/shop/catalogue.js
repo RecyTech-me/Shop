@@ -236,7 +236,9 @@ function updatePurchase() {
     ...getModel(currentProduct).specs,
     [
       'Poids',
-      productWeight(currentProduct) > 0 ? weightLabel(productWeight(currentProduct)) : 'À confirmer',
+      (v.grams || productWeight(currentProduct)) > 0
+        ? weightLabel(v.grams || productWeight(currentProduct))
+        : 'À confirmer',
     ],
   ]
     .map(

@@ -9,13 +9,30 @@ function dashboard(db) {
       row.id,
     ),
   }))
+  const stock = db.all(`
+    SELECT v.id,p.name,v.label,v.cents FROM variants v JOIN products p ON v.product=p.id
+    WHERE NOT p.pack ORDER BY p.id,v.id`)
+  const index = new Map(
+    stock.map((item) => {
+      item.units = []
+      item.available = 0
+      return [item.id, item]
+    }),
+  )
+  for (const unit of db.all(`
+    SELECT u.*,o.ref FROM units u
+    LEFT JOIN allocations a ON a.unit=u.id AND a.released IS NULL
+    LEFT JOIN lines l ON l.id=a.line LEFT JOIN orders o ON o.id=l.sale
+    ORDER BY u.id DESC`)) {
+    const item = index.get(unit.variant)
+    item.units.push(unit)
+    if (!unit.ref && !unit.blocked) item.available++
+  }
   return {
     orders,
     products: productList(db),
     categories: categories.map(([name]) => name),
-    stock: db.all(
-      `SELECT v.id,p.name,v.label,v.cents,count(a.id) available FROM variants v JOIN products p ON v.product=p.id LEFT JOIN available a ON a.variant=v.id WHERE NOT p.pack GROUP BY v.id ORDER BY p.id,v.id`,
-    ),
+    stock,
   }
 }
 function stock(db, actor, input) {
@@ -45,20 +62,43 @@ function stock(db, actor, input) {
     db.event(actor, 'price', variant.id)
     return
   }
-  const serial = text(input.serial ?? '', 100, false)
-  check(serial || input.noSerial === true, 'Indiquez le numéro de série ou confirmez son absence.')
-  const identifier = serial || 'INT-' + crypto.randomUUID()
+  if (input.action === 'block' || input.action === 'unblock') {
+    check(Number.isSafeInteger(input.unit))
+    const blocked = Number(input.action === 'block')
+    check(
+      db.run(
+        `UPDATE units SET blocked=? WHERE id=? AND variant=? AND blocked=?
+         AND NOT EXISTS (SELECT 1 FROM allocations WHERE unit=units.id AND released IS NULL)`,
+        blocked,
+        input.unit,
+        variant.id,
+        1 - blocked,
+      ).changes,
+      'Exemplaire indisponible ou modifié. Actualisez le stock.',
+      409,
+    )
+    db.event(actor, input.action + '-unit', input.unit)
+    return
+  }
+  check(input.action === undefined || input.action === 'batch')
+  const serials = input.action === 'batch' ? input.serials : [input.serial ?? '']
   check(
-    db.run(
+    Array.isArray(serials) && serials.length > 0 && serials.length <= 100,
+    'Lot de 1 à 100 exemplaires requis.',
+  )
+  for (const value of serials) {
+    const serial = text(value, 100, input.action === 'batch')
+    check(serial || input.noSerial === true, 'Indiquez le numéro de série ou confirmez son absence.')
+    const identifier = serial || 'INT-' + crypto.randomUUID()
+    const result = db.run(
       'INSERT INTO units(variant,identifier,kind) VALUES(?,?,?) ON CONFLICT DO NOTHING',
       variant.id,
       identifier,
       serial ? 'serial' : 'internal',
-    ).changes,
-    'Identifiant déjà enregistré.',
-    409,
-  )
-  db.event(actor, 'add-unit', variant.id)
+    )
+    check(result.changes, 'Identifiant déjà enregistré : ' + identifier, 409)
+    db.event(actor, 'add-unit', result.lastInsertRowid)
+  }
 }
 function operate(db, actor, input) {
   const row = db.one('SELECT * FROM orders WHERE ref=?', text(input.ref, 20))

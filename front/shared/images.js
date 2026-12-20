@@ -133,6 +133,8 @@ function refreshPhotos(root, detail = false) {
 }
 
 function photo(p, detail = false) {
+  const cover = typeof getModel === 'function' && getModel(p).cover
+  if (cover) return '<img src="' + escapeHTML(cover) + '" alt="' + escapeHTML(p[0]) + '">'
   if (p[8]) return packPhoto()
   if (!Object.hasOwn(frames, p[6]) || !Object.hasOwn(imageAssets, p[6]))
     return '<img src="/assets/logo-footer.svg" alt="Photo à venir">'

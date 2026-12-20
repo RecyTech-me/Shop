@@ -16,7 +16,7 @@ function saveProduct(db, actor, input) {
   check(current !== undefined, 'Produit introuvable.', 404)
   if (current) check(current.revision === input.revision, 'Fiche modifiée ailleurs. Actualisez.', 409)
   const name = text(input.name, 120)
-  const label = text(input.label, 80)
+  const label = text(input.label, 320)
   const description = text(input.description, 3000)
   const { variants, published, grams } = input
   check(typeof published === 'boolean')
@@ -44,7 +44,12 @@ function saveProduct(db, actor, input) {
     check(!codes.has(code) && !labels.has(label.toLowerCase()), 'Configuration en double.')
     codes.add(code)
     labels.add(label.toLowerCase())
-    return { code, label, cents: v.cents }
+    const weight = v.grams ?? grams
+    check(
+      current?.pack ? weight === 0 : Number.isInteger(weight) && weight > 0 && weight <= 29000,
+      'Poids de configuration invalide.',
+    )
+    return { code, label, cents: v.cents, grams: weight }
   })
   let id = current?.id
   if (current) {
@@ -82,7 +87,7 @@ function saveProduct(db, actor, input) {
         'UPDATE variants SET label=?,cents=?,grams=? WHERE id=?',
         v.label,
         v.cents,
-        grams,
+        v.grams,
         existing[i].id,
       )
     else
@@ -92,7 +97,7 @@ function saveProduct(db, actor, input) {
         v.code,
         v.label,
         v.cents,
-        grams,
+        v.grams,
       )
   }
   db.event(actor, current ? 'edit-product' : 'create-product', id)

@@ -231,3 +231,40 @@ test('drafts, concurrent edits, bundle visibility and purchased snapshots', (t) 
   assert.equal(order.totalCents, 2500)
   assert.equal(db.one("SELECT count(*) n FROM events WHERE action='create-product'").n, 1)
 })
+
+test('stock batches roll back together and active allocations prevent blocking', (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const variant = catalog(db).get('hp240c').variants[0].vid
+  const unit = db.one('SELECT id FROM available WHERE variant=?', variant).id
+  const change = (action, extra = {}) =>
+    db.transaction(() => stock(db, 'admin', { variant, unit, action, ...extra }))
+  change('block')
+  assert.equal(available(db, 'hp240c'), 0)
+  assert.throws(() => change('block'), { status: 409 })
+  assert.throws(() => db.transaction(() => create(db, 'a', cart())), { status: 409 })
+  change('unblock')
+  db.transaction(() => create(db, 'a', cart()))
+  assert.throws(() => change('block'), { status: 409 })
+  assert.throws(() => change('batch', { serials: ['ABC', 'abc'] }), { status: 409 })
+  assert.throws(() => change('batch', { serials: ['ABC', ' '] }), { status: 400 })
+  assert.equal(available(db, 'hp240c'), 0)
+  change('batch', { serials: ['ABC', 'DEF'] })
+  assert.equal(available(db, 'hp240c'), 2)
+  assert.equal(db.one("SELECT count(*) n FROM events WHERE action='add-unit'").n, 2)
+})
+
+test('blocking components changes pack availability without deleting units', (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const before = available(db, 'noel')
+  assert(before > 0)
+  const variant = catalog(db).get('noel').variants[0].parts[0].item.vid
+  const units = db.all('SELECT id FROM available WHERE variant=?', variant)
+  for (const action of ['block', 'unblock']) {
+    db.transaction(() => {
+      for (const { id } of units) stock(db, 'admin', { variant, unit: id, action })
+    })
+    assert.equal(available(db, 'noel'), action === 'block' ? 0 : before)
+  }
+})

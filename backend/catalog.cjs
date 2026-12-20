@@ -31,6 +31,13 @@ function catalog(db) {
           : Math.min(...v.parts.map(({ item, qty }) => Math.floor(item.stock / qty)))
   for (const [slug, p] of products)
     if (p.pack && p.variants.some((v) => v.invalid || !v.parts.length)) products.delete(slug)
+  if (db.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='product_photos'"))
+    for (const row of db.all(`SELECT p.slug, f.product, f.position FROM product_photos f
+      JOIN products p ON p.id=f.product JOIN legacy_media m ON f.url=m.url
+      WHERE p.published AND m.sha256 IS NOT NULL ORDER BY f.position`)) {
+      const item = products.get(row.slug)
+      if (item) (item.photos ??= []).push('/api/photos/' + row.product + '/' + row.position)
+    }
   return products
 }
 function landing(db, origin) {
@@ -65,17 +72,24 @@ function landing(db, origin) {
       stock_status: stock ? 'instock' : 'outofstock',
       status: 'publish',
       permalink: origin + '/products/' + p.slug,
-      images: [
-        {
-          id: p.id + '-0',
-          src:
-            origin +
-            '/assets/' +
-            (samples.some((row) => row[6] === p.slug) ? p.slug + '.webp' : 'logo-footer.svg'),
-          alt: p.name,
-          position: 0,
-        },
-      ],
+      images: p.photos
+        ? p.photos.map((url, position) => ({
+            id: p.id + '-' + position,
+            src: origin + url,
+            alt: p.name,
+            position,
+          }))
+        : [
+            {
+              id: p.id + '-0',
+              src:
+                origin +
+                '/assets/' +
+                (samples.some((row) => row[6] === p.slug) ? p.slug + '.webp' : 'logo-footer.svg'),
+              alt: p.name,
+              position: 0,
+            },
+          ],
     }
   })
 }
@@ -88,7 +102,7 @@ function promotion(db, code, lines) {
   const uses = db.one('SELECT count(*) n FROM orders WHERE promo=? AND cancelled=0', code).n
   check(
     c.enabled &&
-      (!c.limit || uses < c.limit) &&
+      (!c.limit || uses + (c.uses ?? 0) < c.limit) &&
       (!c.start || date >= c.start) &&
       (!c.end || date <= c.end),
     'Code indisponible.',

@@ -269,3 +269,33 @@
 .connected-admin #productEditor .basket-save {
   margin-right: 16px;
 }
+.connected-admin .inventory {
+  margin-block: 16px;
+}
+.connected-admin .inventory summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.connected-admin .inventory div:not([hidden]),
+.connected-admin .stock-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding-block: 10px;
+}
+.connected-admin .inventory div {
+  border-bottom: 1px solid var(--line);
+}
+.connected-admin .inventory span:first-child {
+  flex: 1 1 160px;
+}
+.connected-admin .stock-actions button {
+  min-height: 44px;
+}
+.connected-admin #results textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+}
