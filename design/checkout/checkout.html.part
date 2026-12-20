@@ -46,6 +46,7 @@
 <div class="co-heading"><h2>Ma commande</h2><a href="#panier">Modifier</a></div>
 <div id="checkoutLines"></div>
 <p><span>Sous-total</span><strong id="coSubtotal"></strong></p>
+<p class="promo-recap" id="coPromoRow" hidden><span id="coPromoLabel"></span><strong id="coPromoAmount"></strong></p>
 <p id="coSavingRow" hidden><span>Remise de 10 %</span><strong id="coSaving"></strong></p>
 <p><span id="coMode">Livraison</span><strong id="coFee"></strong></p>
 <p class="basket-total"><span>Total</span><strong id="coTotal" role="status"></strong></p>

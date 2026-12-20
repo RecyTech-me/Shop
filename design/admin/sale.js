@@ -171,16 +171,18 @@ function renderSaleRows(){
  }
  refreshPhotos(rows,true);saleTotals();
 }
+const saleCode=promoControl('sale',()=>saleDraft().lines,saleTotals,x=>[...catalog.keys()].find(p=>p[6]===x.product));
 function saleDraft(){
  const pickup=saleMode!=='ship',method=$('salePay').value;
  const lines=saleItems.map(x=>({product:x.p[6],variant:x.group?.v.id||'pack',name:x.p[0],
   configuration:x.group?.v.name||'',quantity:x.qty,unit:x.price,accessory:x.cable,
   weights:x.parts.flatMap(part=>Array(part.qty).fill(catalog.get(part.group.p)?.grams))}));
  const quote=pickup?{fee:0}:quoteDelivery(lines);
- return {pickup,method,lines,fee:quote?.fee,payment:$('salePaid').value,immediate:saleMode==='now'};
+ return {promo:saleCode.current,pickup,method,lines,fee:quote?.fee,payment:$('salePaid').value,immediate:saleMode==='now'};
 }
 function saleTotals(){
  const valid=saleItems.every(x=>Number.isFinite(x.price)&&x.price>=0&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=999);
+ if(!saleItems.length)saleCode.reset();else if(valid)saleCode.validate();
  const draft=valid?saleDraft():null;
  const sums=draft&&orderAmounts(draft.method,draft);
  $('saleSubtotal').textContent=valid?format(sums.subtotal):'—';
@@ -226,7 +228,7 @@ $('saleForm').addEventListener('invalid',e=>{if($('saleContact').contains(e.targ
 function openSale(){
  if(saleActive&&!salePlan(saleItems))saleProblem('Le stock a changé. Vérifiez les articles avant de continuer.');
  if(!saleActive){
-  $('saleForm').reset();saleItems=[];saleActive=true;
+  saleCode.reset();$('saleForm').reset();saleItems=[];saleActive=true;
   $('saleHits').hidden=true;saleProblem('');setSaleMode('now');
  }
  renderSaleRows();transitionTo($('sale'));window.scrollTo(0,0);
@@ -240,6 +242,7 @@ $('saleCancel').onclick=()=>{
 function commitSale(){
  if(!saleActive||location.hash!=='#nouvelle'||!saleItems.length||!$('saleForm').checkValidity())return 'Vérifiez la commande.';
  const assigned=salePlan(saleItems),draft=saleDraft();
+ if(!saleCode.validate())return 'Le code a expiré. Vérifiez le montant de la commande.';
  if(!assigned||draft.fee===undefined)return 'Le stock ou la livraison a changé. Vérifiez les articles.';
  const [first,last,contactEmail,street,postal,town]=saleKeys.map(k=>$('sale'+k).value.trim());
  const o={...draft,assigned,requests:[],manual:true,ref:'RT-'+(1010+records.filter(x=>x.manual).length),
@@ -250,7 +253,7 @@ function commitSale(){
  for(const {unit,group} of assigned){
   unit.ref=o;noteMovement(group,unit,o.immediate?'Sortie':'Réservation',saleModes[saleMode]);
  }
- records.unshift(o);saleActive=false;selection='all';pageNumber=1;listY=0;lastOrder='';sortField='date';direction=-1;
+ usePromo(o.promo);records.unshift(o);saleActive=false;selection='all';pageNumber=1;listY=0;lastOrder='';sortField='date';direction=-1;
  $('findOrder').value='';location.hash='dossier/'+o.ref;
 }
 $('saleForm').onsubmit=e=>{

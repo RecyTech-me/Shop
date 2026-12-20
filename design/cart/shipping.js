@@ -33,7 +33,8 @@ function quoteDelivery(lines,rules=shippingRules){
 }
 function refreshDelivery(){
  const quote=quoteDelivery(cartItems),pickup=$('pickup').checked;
- const subtotal=cartSubtotal();
+ if(!cartItems.length)basketCode.reset();else basketCode.validate();
+ const subtotal=discountTotals(cartItems,'',basketCode.current).total;
  $('deliveryCost').textContent=quote?format(quote.fee):'À confirmer';
  $('grandTotal').textContent=pickup?format(subtotal):quote?format(subtotal+quote.fee):'À confirmer';
  $('orderButton').disabled=!pickup&&!quote;

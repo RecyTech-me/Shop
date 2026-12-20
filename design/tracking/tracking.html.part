@@ -31,6 +31,7 @@
 <h2>Récapitulatif</h2>
 <div id="orderLines"></div>
 <p><span>Sous-total</span><strong id="trackSubtotal"></strong></p>
+<p class="promo-recap" id="trackPromoRow" hidden><span id="trackPromoLabel"></span><strong id="trackPromoAmount"></strong></p>
 <p id="trackDiscount"><span>Remise de 10 %</span><strong id="trackSaving"></strong></p>
 <p><span id="trackMode"></span><strong id="trackFee"></strong></p>
 <p class="basket-total"><span>Total</span><strong id="trackTotal"></strong></p>

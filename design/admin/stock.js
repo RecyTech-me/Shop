@@ -1,6 +1,7 @@
 const initialAdminPage='commandes';
-const inventory=products.filter(p=>p[6]!=='noel').flatMap(p=>getVariants(p).map(v=>({
- key:p[6]+'-'+v.id,p,v,bulk:p[2]===4,units:[],name:p[0]+(v.id==='base'?'':' · '+v.name)
+const adminProducts=products.map(p=>p.slice());
+const inventory=adminProducts.filter(p=>p[6]!=='noel').flatMap(p=>getVariants(p).map(v=>({
+ key:p[6]+'-'+v.id,p,v:{...v},bulk:p[2]===4,units:[],name:p[0]+(v.id==='base'?'':' · '+v.name)
 })));
 let unitSeq=1000,currentStock,stockFilter='all',stockY=0;
 function addUnit(group,serial='',ref=null){

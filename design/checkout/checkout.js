@@ -18,15 +18,16 @@ function checkoutFields(){
 function checkoutPrice(){
  const pickup=$('pickup').checked;
  const method=Object.keys(checkoutMethods).find(k=>$(k+'Pay').checked&&!$(k+'Pay').disabled)||'card';
- const subtotal=Math.round(cartSubtotal()*100);
- const saving=['bitcoin','cash'].includes(method)?Math.round(subtotal/10):0;
+ if(!basketCode.validate()){location.hash='panier';return}
+ const {subtotal,saving}=discountTotals(cartItems,method,basketCode.current);
+ showPromo('co',basketCode.current);
  const fee=pickup?0:quoteDelivery(cartItems).fee;
  $('coMode').textContent=pickup?'Retrait':'Livraison';
  $('coFee').textContent=pickup?'Gratuit':format(fee);
- $('coSubtotal').textContent=format(subtotal/100);
+ $('coSubtotal').textContent=format(subtotal);
  $('coSavingRow').hidden=!saving;
- $('coSaving').textContent='−'+format(saving/100);
- $('coTotal').textContent=format((subtotal-saving)/100+fee);
+ $('coSaving').textContent='−'+format(saving);
+ $('coTotal').textContent=format(discountTotals(cartItems,method,basketCode.current,fee).total);
  $('verifyPayment').textContent=checkoutMethods[method];
 }
 function checkoutLine(x){
@@ -95,6 +96,8 @@ $('checkoutForm').addEventListener('submit',e=>{
 });
 $('simulateButton').addEventListener('click',()=>{
  if(!cartItems.length||$('reviewPanel').hidden||!$('checkoutForm').checkValidity())return;
+ if(!basketCode.validate()){location.hash='panier';return}
+ usePromo(basketCode.current);
  $('doneSummary').textContent=[$('coMode'),$('verifyPayment'),$('coTotal')].map(el=>el.textContent).join(' · ');
  $('nextStep').textContent=$('transferPay').checked?'Ouvrez le suivi pour retrouver le montant et la référence du virement.':
   $('pickup').checked?$('collectNote').textContent+' '+($('cashPay').checked?'Le règlement se fait en espèces au retrait.':''):

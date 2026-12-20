@@ -34,6 +34,7 @@
 <h2>Paiement</h2>
 <label>Mode de paiement<select id="salePay"></select></label>
 <label>Statut<select id="salePaid"><option value="paid">Encaissé</option><option value="due">En attente</option></select></label>
+<!-- promo -->
 <div class="sale-sums" aria-live="polite">
 <div>Sous-total <b id="saleSubtotal"></b></div>
 <div id="saleDiscountRow">Remise de 10 % <b id="saleDiscount"></b></div>

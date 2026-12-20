@@ -338,6 +338,21 @@ main .rt-select .rt-trigger,dialog .rt-select .rt-trigger{
 .basket-actions [data-action=remove]{color:var(--muted);font-weight:500}
 .basket-actions [data-action=edit]{font-weight:700;color:var(--green)}
 .basket-info h2 a{position:relative;display:inline-block}.basket-info h2 a:after{content:"";position:absolute;inset:-10px 0 -9px}.basket-item .quantity button{min-width:44px}
+.promo-entry{margin:8px 0 14px;min-width:0}
+.promo-entry button{color:var(--green);font:700 14px var(--body);min-height:44px}
+.promo-open{display:inline-flex;gap:8px;align-items:center}
+.promo-open svg{height:17px;width:17px}
+.promo-entry .promo-line{display:flex;align-items:center;gap:8px}
+.promo-entry .promo-line input{border:1px solid #a9b6aa;border-radius:11px;height:46px;width:0;min-width:0;flex:1;background:white;color:var(--ink);padding:0 11px;font-size:16px;text-transform:uppercase}
+.promo-entry .promo-line input::placeholder{text-transform:none}
+.promo-line button{border-radius:11px;border:1px solid var(--green);padding:0 10px}
+.promo-line button:hover{background:var(--tint)}
+.promo-entry .promo-error:not(:empty){font-size:14px;color:#913623;margin:7px 0}
+.promo-entry .promo-recap,.basket-summary .promo-recap,.sale-sums .promo-recap{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--green);overflow-wrap:anywhere;font-size:14px}
+.promo-recap strong{white-space:nowrap}
+.promo-entry .promo-recap{padding:0 10px;background:#f1f8ed;border-radius:11px}
+.promo-entry .promo-recap button{min-width:36px;font-size:20px}
+.promo-entry .promo-recap strong{margin-left:auto}
 
 </style>
 </head>
@@ -396,6 +411,13 @@ main .rt-select .rt-trigger,dialog .rt-select .rt-trigger{
 <aside class="basket-summary">
 <h2>Récapitulatif</h2>
 <p><span>Sous-total (<span id="itemCount"></span>)</span><strong id="cartTotal"></strong></p>
+<div class="promo-entry">
+<button type="button" class="promo-open" id="cartToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v8l9 9 9-9-9-9H3z"/><circle cx="8" cy="8" r="1.4"/></svg>Ajouter un code promo</button>
+<div id="cartPanel" class="promo-line" hidden><input id="cartCode" aria-label="Code promo" placeholder="Code promo" maxlength="32" autocomplete="off" spellcheck="false"><button type="button" id="cartApply">Appliquer</button></div>
+<div id="cartPromoRow" class="promo-recap" hidden><span id="cartPromoLabel"></span><strong id="cartPromoAmount"></strong><button id="cartRemove" type="button" aria-label="Retirer le code promo">×</button></div>
+<div class="promo-error" id="cartMessage" role="status"></div>
+</div>
+
 <fieldset id="shippingOptions">
 <legend><span class="delivery-title">Mode de livraison<span id="helpWrap"><button type="button" id="feeHelp" aria-label="Tarifs de livraison" aria-describedby="feeTip" aria-expanded="false" aria-controls="feeTip"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.3"/></svg></button><span id="feeTip" role="tooltip" hidden>Par colis, emballage compris<br>Jusqu’à 10 kg inclus : 12.00 CHF<br>Au-delà de 10 kg : 21.00 CHF</span></span></span></legend>
 <label><input type="radio" name="delivery" id="ship" checked><span>Livraison</span><strong id="deliveryCost"></strong></label>
@@ -628,7 +650,8 @@ function quoteDelivery(lines,rules=shippingRules){
 }
 function refreshDelivery(){
  const quote=quoteDelivery(cartItems),pickup=$('pickup').checked;
- const subtotal=cartSubtotal();
+ if(!cartItems.length)basketCode.reset();else basketCode.validate();
+ const subtotal=discountTotals(cartItems,'',basketCode.current).total;
  $('deliveryCost').textContent=quote?format(quote.fee):'À confirmer';
  $('grandTotal').textContent=pickup?format(subtotal):quote?format(subtotal+quote.fee):'À confirmer';
  $('orderButton').disabled=!pickup&&!quote;
@@ -651,6 +674,82 @@ help.addEventListener('click',()=>{pinned=!pinned;showFees(pinned)});
 help.addEventListener('blur',()=>showFees(false));
 document.addEventListener('click',e=>{if(!wrap.contains(e.target))showFees(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')showFees(false)});
+
+// Amounts are in centimes and percentages in hundredths of a percent.
+const campaigns=[
+ {code:'RECY10',kind:'percent',amount:1000,enabled:true,scope:'all',include:[],exclude:[],minimum:0,uses:0},
+ {code:'ECRAN5',kind:'fixed',amount:500,enabled:true,scope:'categories',include:['3'],exclude:['p2016'],minimum:0,uses:0,limit:20}
+];
+const promoToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date());
+const cleanCode=value=>value.trim().toUpperCase();
+function campaignState(c,date=promoToday()){
+ if(!c.enabled)return 'Désactivé';
+ if(c.start&&c.start>date)return 'Planifié';
+ if(c.end&&c.end<date)return 'Expiré';
+ if(c.limit&&c.uses>=c.limit)return 'Épuisé';
+ return 'Actif';
+}
+function promoEligible(c,p){
+ return p&&!c.exclude.includes(p[6])&&(c.scope==='all'||c.scope==='except'||c.include.includes(c.scope==='categories'?String(p[2]):p[6]));
+}
+function offer(code,lines,lookup=itemProduct){
+ const c=campaigns.find(x=>x.code===cleanCode(code));
+ if(!c)return {error:'Code inconnu.'};
+ const state=campaignState(c);
+ if(state!=='Actif')return {error:state==='Planifié'?'Ce code n’est pas encore actif.':'Code '+state.toLowerCase()+'.'};
+ const eligible=lines.reduce((sum,x)=>sum+(promoEligible(c,lookup(x))?Math.round(lineTotal(x)*100):0),0);
+ if(!eligible)return {error:'Ce code ne s’applique à aucun de ces articles.'};
+ if(eligible<c.minimum)return {error:'Minimum de '+format(c.minimum/100)+' sur les articles éligibles.'};
+ const cents=c.kind==='fixed'?Math.min(eligible,c.amount):Math.round(eligible*c.amount/10000);
+ return cents?{code:c.code,cents}:{error:'Montant éligible insuffisant.'};
+}
+function discountTotals(lines,method,promo,fee=0){
+ const subtotal=lines.reduce((sum,x)=>sum+Math.round(lineTotal(x)*100),0);
+ const net=subtotal-(promo?.cents||0);
+ const saving=['cash','bitcoin'].includes(method)?Math.round(net/10):0;
+ return {subtotal:subtotal/100,saving:saving/100,total:(net-saving+Math.round(fee*100))/100};
+}
+function usePromo(promo){
+ if(promo)campaigns.find(c=>c.code===promo.code).uses++;
+}
+function showPromo(prefix,promo){
+ $(prefix+'PromoRow').hidden=!promo;
+ $(prefix+'PromoLabel').textContent=promo?'Code '+promo.code:'';
+ $(prefix+'PromoAmount').textContent=promo?'−'+format(promo.cents/100):'';
+}
+function promoControl(prefix,getLines,refresh,lookup){
+ let applied=null;
+ const input=$(prefix+'Code'),toggle=$(prefix+'Toggle'),panel=$(prefix+'Panel'),status=$(prefix+'Message');
+ function display(){
+  showPromo(prefix,applied);
+  toggle.hidden=!!applied||!panel.hidden;
+  $(prefix+'Remove').hidden=!applied;
+ }
+ function reset(message=''){
+  applied=null;input.value='';status.textContent=message;panel.hidden=true;display();
+ }
+ function validate(){
+  if(!applied)return true;
+  const next=offer(applied.code,getLines(),lookup);
+  if(next.error){reset('Code retiré. '+next.error);return false}
+  applied=next;display();return true;
+ }
+ function apply(){
+  const result=offer(input.value,getLines(),lookup);
+  if(result.error){status.textContent=result.error;input.focus();return}
+  applied=result;status.textContent='';panel.hidden=true;display();refresh();
+  $(prefix+'Remove').focus({preventScroll:true});
+ }
+ toggle.onclick=()=>{panel.hidden=false;display();input.focus()};
+ $(prefix+'Apply').onclick=apply;
+ $(prefix+'Remove').onclick=()=>{reset();refresh();toggle.focus({preventScroll:true})};
+ input.onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();apply()}
+  if(e.key==='Escape'){e.preventDefault();reset();toggle.focus()}
+ };
+ return {get current(){return applied},validate,reset};
+}
+const basketCode=promoControl('cart',()=>cartItems,refreshDelivery);
 
 function productPrice(){return getVariants(currentProduct)[selectedVariant].price}
 function updatePurchase(){

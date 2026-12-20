@@ -1,0 +1,15 @@
+.promo-entry{margin:8px 0 14px;min-width:0}
+.promo-entry button{color:var(--green);font:700 14px var(--body);min-height:44px}
+.promo-open{display:inline-flex;gap:8px;align-items:center}
+.promo-open svg{height:17px;width:17px}
+.promo-entry .promo-line{display:flex;align-items:center;gap:8px}
+.promo-entry .promo-line input{border:1px solid #a9b6aa;border-radius:11px;height:46px;width:0;min-width:0;flex:1;background:white;color:var(--ink);padding:0 11px;font-size:16px;text-transform:uppercase}
+.promo-entry .promo-line input::placeholder{text-transform:none}
+.promo-line button{border-radius:11px;border:1px solid var(--green);padding:0 10px}
+.promo-line button:hover{background:var(--tint)}
+.promo-entry .promo-error:not(:empty){font-size:14px;color:#913623;margin:7px 0}
+.promo-entry .promo-recap,.basket-summary .promo-recap,.sale-sums .promo-recap{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--green);overflow-wrap:anywhere;font-size:14px}
+.promo-recap strong{white-space:nowrap}
+.promo-entry .promo-recap{padding:0 10px;background:#f1f8ed;border-radius:11px}
+.promo-entry .promo-recap button{min-width:36px;font-size:20px}
+.promo-entry .promo-recap strong{margin-left:auto}

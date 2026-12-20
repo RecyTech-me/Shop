@@ -1,4 +1,4 @@
-const catalog=new Map(products.map(p=>[p,{
+const catalog=new Map(adminProducts.map(p=>[p,{
  state:'live',description:getModel(p).description,specs:getModel(p).specs.map(pair=>pair.slice()),
  grams:demoWeights[p[6]],images:['original'],price:p[3],
  parts:p[8]?bundleParts.map(([key,id])=>({group:inventory.find(g=>g.key===key+'-'+id),qty:1})):null

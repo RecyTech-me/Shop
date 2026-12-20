@@ -14,14 +14,12 @@ order=demoOrder('paid');
 function captureOrder(){
  const pickup=$('pickup').checked;
  const method=Object.keys(checkoutMethods).find(key=>$(key+'Pay').checked);
- order={ref:'RT-'+(++sequence),stage:0,dates:[new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())],pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
+ order={promo:basketCode.current,ref:'RT-'+(++sequence),stage:0,dates:[new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())],pickup,method,payment:['cash','transfer'].includes(method)?'due':'paid',
   lines:cartItems.map(x=>({...x})),fee:pickup?0:quoteDelivery(cartItems).fee,requests:[]};
  for(const key of contactKeys.concat(addressKeys))if(!$(key).matches(':disabled'))order[key]=$(key).value.trim();
 }
-function orderAmounts(method){
- const cents=Math.round(order.lines.reduce((total,line)=>total+lineTotal(line),0)*100);
- const discount=['cash','bitcoin'].includes(method)?Math.round(cents/10):0;
- return {subtotal:cents/100,saving:discount/100,total:(cents-discount)/100+order.fee};
+function orderAmounts(method,record=order){
+ return discountTotals(record.lines,method,record.promo,record.fee);
 }
 function showOrder(){
  currentProduct=null;editing=-1;
@@ -82,6 +80,7 @@ function renderOrder(message=''){
  $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');
  refreshPhotos($('orderLines'),true);
  const {subtotal,saving,total}=orderAmounts(method);
+ showPromo('track',order.promo);
  $('trackSubtotal').textContent=format(subtotal);
  $('trackDiscount').hidden=!saving;
  $('trackSaving').textContent='−'+format(saving);
