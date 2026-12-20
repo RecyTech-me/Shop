@@ -275,7 +275,6 @@ category.setAttribute('aria-label', 'Filtrer les produits par catégorie')
 category.add(new Option('Toutes les catégories', ''))
 $('manageCategories').replaceWith(category)
 category.onchange = productList
-$('catalogFilters').querySelector('[data-key=archived]').hidden = true
 $('statsMethod').add(new Option('Vente manuelle', 'manual'))
 $('settingForm').querySelector('.setting-actions').hidden = true
 for (const [id, title, path] of prefSections) {
