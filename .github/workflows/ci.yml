@@ -57,7 +57,7 @@ jobs:
     name: Catalogue production
     runs-on: ubuntu-latest
     needs: verify
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CATALOGUE_ENABLED == 'true'
     concurrency:
       group: deploy-main
       cancel-in-progress: false
@@ -95,6 +95,7 @@ jobs:
           npm ci --prefix front --ignore-scripts
           npm ci --prefix "$legacy" --omit=dev --no-audit
           node production/build.cjs "$RUNNER_TEMP/catalogue" "$GITHUB_SHA"
+          node production/send.cjs "$RUNNER_TEMP/catalogue" "$GITHUB_SHA" | python3 -B production/test-receiver.py
           cp "$RUNNER_TEMP/catalogue/home.ejs" "$legacy/views/"
           cp -R "$RUNNER_TEMP/catalogue/catalogue-$GITHUB_SHA" "$legacy/public/"
           node production/test.cjs "$legacy"
@@ -104,8 +105,7 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.CATALOGUE_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           GH_TOKEN: ${{ github.token }}
         run: |
