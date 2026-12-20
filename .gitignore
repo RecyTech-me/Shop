@@ -10,3 +10,9 @@ public/uploads/
 storage/association-documents/
 private/association-documents/
 private-documents/
+
+*.sqlite*
+*.db
+*.db-*
+rehearsal-*/
+poids.json
