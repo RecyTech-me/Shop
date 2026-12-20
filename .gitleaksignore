@@ -1,3 +1,21 @@
 # Deterministic Stripe-format normalization fixtures in test/config.test.js.
 58803740ba29cc3b7c20b443ead6f75f854dcd0f:test/config.test.js:stripe-access-token:60
 58803740ba29cc3b7c20b443ead6f75f854dcd0f:test/config.test.js:stripe-access-token:70
+
+# Verified demo inventory SKU optiplex7060-8 in prototype snapshots and tests.
+3abc1a180c489672e96b36098c2a10f66e3cfd1b:front/admin/stock.js:generic-api-key:44
+3abc1a180c489672e96b36098c2a10f66e3cfd1b:front/tests/admin/test-products.cjs:generic-api-key:49
+3abc1a180c489672e96b36098c2a10f66e3cfd1b:front/tests/admin/test-sale.cjs:generic-api-key:26
+4412560b4e5c19e705ec357eb74fb2be0327de64:design/admin/orders-v1-standalone.html:generic-api-key:1686
+4412560b4e5c19e705ec357eb74fb2be0327de64:design/admin/stock-v1-standalone.html:generic-api-key:1686
+4412560b4e5c19e705ec357eb74fb2be0327de64:design/admin/stock.js:generic-api-key:42
+534ef711bf2a0035140d3151996f477d1d33f406:design/admin/dashboard-v1-standalone.html:generic-api-key:2994
+5890a35a9e100d18a75d84c74c3da91c406fef73:design/admin/settings-v1-standalone.html:generic-api-key:3070
+5cd1fb11e2043e25299806a8e36d26849c5736df:front/admin/stock.js:generic-api-key:60
+5cd1fb11e2043e25299806a8e36d26849c5736df:front/tests/admin/test-products.cjs:generic-api-key:82
+5cd1fb11e2043e25299806a8e36d26849c5736df:front/tests/admin/test-sale.cjs:generic-api-key:46
+6b1acb8a2a7d282a661bf21ef22cac9a8b6216aa:design/admin/products-v1-standalone.html:generic-api-key:1968
+6b1acb8a2a7d282a661bf21ef22cac9a8b6216aa:design/admin/test-products.cjs:generic-api-key:37
+95ee7d9e076fc46f4b36476589b1d14517001998:design/admin/test-sale.cjs:generic-api-key:26
+c00aff3568cea925c8ed8e2da7b4bccc9abe09b9:design/admin/emails-v1-standalone.html:generic-api-key:2861
+ebd7c0430afb967b861cd889e1a6a74815eceda7:design/admin/promotions-v1-standalone.html:generic-api-key:2753
