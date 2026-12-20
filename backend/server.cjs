@@ -36,10 +36,14 @@ async function body(req, raw = false) {
   check(input && typeof input === 'object' && !Array.isArray(input))
   return input
 }
+const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
 function start(db, port = 4174, provider = null) {
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
-  if (provider) providers.prepare(db)
+  if (provider) {
+    providers.prepare(db)
+    bitcoin.prepare(db)
+  }
   const secure = provider?.origin?.startsWith('https://')
 
   let loginPending = false
@@ -71,6 +75,10 @@ function start(db, port = 4174, provider = null) {
           seconds +
           (secure ? '; Secure' : ''),
       )
+    if (provider?.bitcoin && post && url === '/api/bitcoin/webhook') {
+      await bitcoin.webhook(db, provider.bitcoin, req.headers, await body(req, true))
+      return json({ ok: true })
+    }
     if (provider && post && url === '/api/stripe/webhook') {
       providers.webhook(db, provider, await body(req, true), req.headers['stripe-signature'])
       return json({ ok: true })
@@ -190,7 +198,7 @@ function start(db, port = 4174, provider = null) {
             role: user.role,
             reviews: provider
               ? db.all(
-                  "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review'",
+                  "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating')",
                 )
               : [],
           }
@@ -212,6 +220,7 @@ function start(db, port = 4174, provider = null) {
           }
           return {
             external: !!provider,
+            bitcoin: !!provider?.bitcoin,
             stock: [...catalog(db).values()].flatMap((p) =>
               p.variants.map((v) => ({
                 product: p.slug,
@@ -240,10 +249,20 @@ function start(db, port = 4174, provider = null) {
     check(owner && post, 'Session indisponible. Rechargez la boutique.', 401)
     if (provider && url === '/api/checkout') {
       limit('checkout', 60)
-      return json(await providers.checkout(db, provider, owner, text(input.ref, 32)))
+      const ref = text(input.ref, 32)
+      if (
+        provider.bitcoin &&
+        db.one("SELECT 1 FROM orders WHERE owner=? AND ref=? AND method='bitcoin'", owner, ref)
+      )
+        return json(await bitcoin.checkout(db, provider.bitcoin, owner, ref))
+      return json(await providers.checkout(db, provider, owner, ref))
     }
     if (provider && (url === '/api/orders' || input.action === 'resolvePayment'))
-      check(['cash', 'transfer', 'card'].includes(input.method), 'Mode de paiement indisponible.')
+      check(
+        (provider.bitcoin && input.method === 'bitcoin') ||
+          ['cash', 'transfer', 'card'].includes(input.method),
+        'Mode de paiement indisponible.',
+      )
     if (url === '/api/promotion') {
       limit('promotions', 60)
       const code = text(input.code, 100).toUpperCase()

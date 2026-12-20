@@ -23,7 +23,8 @@ async function syncStore() {
     link.textContent = 'Administration'
     document.querySelector('.site-footer nav').append(link)
   }
-  if (externalServices) $('bitcoinPay').disabled = $('bitcoinPay').parentElement.hidden = true
+  if (externalServices && !data.bitcoin)
+    $('bitcoinPay').disabled = $('bitcoinPay').parentElement.hidden = true
   sessionOrders.clear()
   for (const record of data.orders) sessionOrders.set(record.ref, record)
   publishedSlugs.clear()

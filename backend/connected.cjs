@@ -26,6 +26,30 @@ function openStore(file) {
   }
   return database(file)
 }
+function mailTransport(env) {
+  const port = Number(env.SMTP_PORT)
+  check(
+    env.SMTP_HOST &&
+      Number.isInteger(port) &&
+      port > 0 &&
+      port <= 65535 &&
+      env.SMTP_FROM_EMAIL &&
+      env.SMTP_USERNAME &&
+      env.SMTP_PASSWORD,
+    'Configuration SMTP incomplète.',
+  )
+  return require('nodemailer').createTransport({
+    host: env.SMTP_HOST,
+    port,
+    secure: ['1', 'true'].includes(env.SMTP_SECURE),
+    requireTLS: true,
+    auth: { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD },
+    connectionTimeout: 15000,
+    socketTimeout: 30000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  })
+}
 function services(env) {
   const origin = env.SHOP_ORIGIN
   check(
@@ -39,30 +63,10 @@ function services(env) {
       env.STRIPE_V2_WEBHOOK_SECRET?.startsWith('whsec_'),
     'Configuration Stripe V2 incomplète.',
   )
-  const port = Number(env.SMTP_PORT)
-  check(
-    env.SMTP_HOST &&
-      Number.isInteger(port) &&
-      port > 0 &&
-      port <= 65535 &&
-      env.SMTP_FROM_EMAIL &&
-      env.SMTP_USERNAME &&
-      env.SMTP_PASSWORD,
-    'Configuration SMTP incomplète.',
-  )
-  const transport = require('nodemailer').createTransport({
-    host: env.SMTP_HOST,
-    port,
-    secure: ['1', 'true'].includes(env.SMTP_SECURE),
-    requireTLS: true,
-    auth: { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD },
-    connectionTimeout: 15000,
-    socketTimeout: 30000,
-    disableFileAccess: true,
-    disableUrlAccess: true,
-  })
+  const transport = mailTransport(env)
   return {
     origin,
+    bitcoin: require('./bitcoin.cjs').configure(env, origin),
     live,
     transport,
     from: env.SMTP_FROM_EMAIL,
@@ -99,7 +103,7 @@ async function main(env) {
     throw error
   }
 }
-module.exports = { openStore, services }
+module.exports = { openStore, services, mailTransport }
 if (require.main === module)
   main(process.env).catch((error) => {
     console.error('Démarrage refusé', error.status ? error.message : error.code || error.name)
