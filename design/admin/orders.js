@@ -145,6 +145,7 @@ function nextOperation(o){
  return ['finish',o.pickup?'Confirmer le retrait':'Confirmer la livraison',o.pickup?'Le client a-t-il retiré les articles ?':'La livraison a-t-elle été confirmée ?'];
 }
 function drawOperations(){
+ refreshDocuments();
  drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
@@ -172,6 +173,7 @@ $('processOrder').onclick=()=>{
  pending=null;renderOrder();drawOperations();$('trackTitle').focus();
 };
 function route(){
+ if($('docDialog').open)$('docDialog').close();
  stopScanner();
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;

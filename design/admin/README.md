@@ -76,3 +76,9 @@ Ouvrir `promotions-v1-standalone.html` pour gérer les codes. Les données et co
 Un seul code par commande, sur toutes les configurations des produits retenus. Le minimum et le plafond de remise portent sur les articles éligibles. La remise de 10 % en espèces ou en bitcoin s’applique ensuite sur le solde de tous les articles. La livraison reste au tarif normal. Les dates sont inclusives et suivent l’heure suisse. Une commande simulée ou une vente manuelle validée consomme une utilisation.
 
 Lancer `node test-promotions.cjs` avec Playwright et Chromium après génération.
+
+## Documents de commande
+
+Dans Commandes, ouvrir RT-1009 et choisir « Facture » ou « Bon de livraison » sous le total. Le bouton « Imprimer / PDF » ouvre le dialogue d’impression du navigateur. La facture utilise l’adresse de facturation si elle est renseignée. Le bon utilise l’adresse de livraison et ne contient aucun prix. Les commandes annulées, expirées ou en échec de paiement ne proposent pas ces documents.
+
+Les aperçus sont calculés à l’ouverture, sans émission comptable, numérotation définitive, archivage ni envoi. Lancer `node test-documents.cjs` après génération.

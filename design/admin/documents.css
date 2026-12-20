@@ -1,0 +1,43 @@
+#orderDocs,.doc-tools,.doc-brand,.doc-top,.doc-addresses,.order-paper :is(#docTotals,.docTotals)>div{display:flex;align-items:center;gap:10px}
+#orderDocs{flex-wrap:wrap;margin-top:20px}
+#orderDocs button,#closeDoc{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--green);font-size:14px;font-weight:700;min-height:44px}
+#orderDocs button{flex:auto;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+#orderDocs button:hover{background:#f3faf2;border-color:var(--green)}
+#orderDocs svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#docDialog{width:min(740px,95vw);max-height:92dvh;margin:auto;padding:0;border:0;border-radius:18px;color:var(--ink);background:white;overscroll-behavior:contain}
+#docDialog::backdrop{background:#102f2466}
+.doc-tools{position:sticky;top:0;justify-content:space-between;padding:12px 24px;background:white;border-bottom:1px solid var(--line)}
+.order-paper{padding:40px;font:400 15px/1.5 var(--body);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--ink)}
+.doc-top,.doc-addresses{justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.doc-top{padding-bottom:24px;border-bottom:2px solid var(--green);color:var(--muted);font-size:14px}
+.doc-top>div:last-child,.doc-addresses>div:last-child{text-align:right}
+.doc-brand,.order-paper .doc-top h2{font:800 28px/1.2 var(--heading);letter-spacing:-.7px;margin:0 0 6px;color:var(--ink)}
+.doc-brand img{width:32px;height:32px}
+.doc-addresses{margin:24px 0 30px;white-space:pre-line}
+.doc-addresses b{display:block;color:var(--green);margin-bottom:4px}
+.order-paper table{width:100%;border-collapse:collapse}
+.order-paper th,.order-paper td{text-align:right;padding:13px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.order-paper th{background:#f2f6ef;font-size:13px}
+.order-paper :is(th,td):first-child{text-align:left;white-space:normal;width:100%}
+.order-paper small{display:block;color:var(--muted);font-size:13px}
+.order-paper :is(#docTotals,.docTotals){width:min(100%,320px);margin:22px 0 0 auto;break-inside:avoid}
+.order-paper :is(#docTotals,.docTotals)>div{justify-content:space-between;padding:4px 0}
+.order-paper :is(#docTotals,.docTotals)>div:last-child{border-top:1px solid var(--line);margin-top:10px;padding-top:12px;font:800 21px var(--heading);color:var(--green)}
+.order-paper tr{break-inside:avoid}
+#printPaper{display:none}
+@media screen and (max-width:620px){
+ .order-paper{padding:20px 14px;font-size:14px}
+ .doc-top,.doc-addresses{flex-direction:column;gap:16px}
+ .doc-top>div:last-child,.doc-addresses>div:last-child{text-align:left}
+ .doc-brand,.order-paper .doc-top h2{font-size:24px}
+ .order-paper th,.order-paper td{padding:10px 4px}
+ .doc-tools{padding:10px 15px}
+}
+@media print{
+ body:has(#printPaper)>:not(#printPaper),body:has(#printPaper) dialog{display:none!important}
+ body:has(#printPaper),html:has(#printPaper){display:block!important;overflow:visible!important;height:auto!important;min-height:0!important;background:white}
+ body:has(#printPaper) dialog::backdrop{background:none}
+ #printPaper{display:block;padding:0;font-size:11pt}
+}
+.order-paper :is(th,td):nth-child(2){text-align:center;padding-inline:10px}
+@page{size:A4;margin:16mm}

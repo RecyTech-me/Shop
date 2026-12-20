@@ -1076,6 +1076,49 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 #promoForm .track-actions{position:sticky;bottom:0;padding:12px 0;background:white;box-shadow:0 -1px var(--line)}
 #promoForm{padding-bottom:18px}
 #promoForm input:not([type=checkbox]),#promoForm button{scroll-margin-block:10px 82px}
+#orderDocs,.doc-tools,.doc-brand,.doc-top,.doc-addresses,.order-paper :is(#docTotals,.docTotals)>div{display:flex;align-items:center;gap:10px}
+#orderDocs{flex-wrap:wrap;margin-top:20px}
+#orderDocs button,#closeDoc{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--green);font-size:14px;font-weight:700;min-height:44px}
+#orderDocs button{flex:auto;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+#orderDocs button:hover{background:#f3faf2;border-color:var(--green)}
+#orderDocs svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#docDialog{width:min(740px,95vw);max-height:92dvh;margin:auto;padding:0;border:0;border-radius:18px;color:var(--ink);background:white;overscroll-behavior:contain}
+#docDialog::backdrop{background:#102f2466}
+.doc-tools{position:sticky;top:0;justify-content:space-between;padding:12px 24px;background:white;border-bottom:1px solid var(--line)}
+.order-paper{padding:40px;font:400 15px/1.5 var(--body);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--ink)}
+.doc-top,.doc-addresses{justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.doc-top{padding-bottom:24px;border-bottom:2px solid var(--green);color:var(--muted);font-size:14px}
+.doc-top>div:last-child,.doc-addresses>div:last-child{text-align:right}
+.doc-brand,.order-paper .doc-top h2{font:800 28px/1.2 var(--heading);letter-spacing:-.7px;margin:0 0 6px;color:var(--ink)}
+.doc-brand img{width:32px;height:32px}
+.doc-addresses{margin:24px 0 30px;white-space:pre-line}
+.doc-addresses b{display:block;color:var(--green);margin-bottom:4px}
+.order-paper table{width:100%;border-collapse:collapse}
+.order-paper th,.order-paper td{text-align:right;padding:13px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.order-paper th{background:#f2f6ef;font-size:13px}
+.order-paper :is(th,td):first-child{text-align:left;white-space:normal;width:100%}
+.order-paper small{display:block;color:var(--muted);font-size:13px}
+.order-paper :is(#docTotals,.docTotals){width:min(100%,320px);margin:22px 0 0 auto;break-inside:avoid}
+.order-paper :is(#docTotals,.docTotals)>div{justify-content:space-between;padding:4px 0}
+.order-paper :is(#docTotals,.docTotals)>div:last-child{border-top:1px solid var(--line);margin-top:10px;padding-top:12px;font:800 21px var(--heading);color:var(--green)}
+.order-paper tr{break-inside:avoid}
+#printPaper{display:none}
+@media screen and (max-width:620px){
+ .order-paper{padding:20px 14px;font-size:14px}
+ .doc-top,.doc-addresses{flex-direction:column;gap:16px}
+ .doc-top>div:last-child,.doc-addresses>div:last-child{text-align:left}
+ .doc-brand,.order-paper .doc-top h2{font-size:24px}
+ .order-paper th,.order-paper td{padding:10px 4px}
+ .doc-tools{padding:10px 15px}
+}
+@media print{
+ body:has(#printPaper)>:not(#printPaper),body:has(#printPaper) dialog{display:none!important}
+ body:has(#printPaper),html:has(#printPaper){display:block!important;overflow:visible!important;height:auto!important;min-height:0!important;background:white}
+ body:has(#printPaper) dialog::backdrop{background:none}
+ #printPaper{display:block;padding:0;font-size:11pt}
+}
+.order-paper :is(th,td):nth-child(2){text-align:center;padding-inline:10px}
+@page{size:A4;margin:16mm}
 </style>
 </head>
 <body>
@@ -1501,7 +1544,19 @@ a.stock-row:hover,a.stock-row:focus-visible{background:#f3faf2;outline-offset:-3
 <p class="promo-recap" id="trackPromoRow" hidden><span id="trackPromoLabel"></span><strong id="trackPromoAmount"></strong></p>
 <p id="trackDiscount"><span>Remise de 10 %</span><strong id="trackSaving"></strong></p>
 <p><span id="trackMode"></span><strong id="trackFee"></strong></p>
-<p class="basket-total"><span>Total</span><strong id="trackTotal"></strong></p>
+<p class="basket-total"><span>Total</span><strong id="trackTotal"></strong></p><div id="orderDocs">
+<button id="invoiceDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2zM9 9h6m-6 5h4"/></svg>Facture</button>
+<button id="deliveryDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M8 4.3l9 5"/></svg>Bon de livraison</button>
+</div>
+<dialog id="docDialog" aria-labelledby="docHeading">
+<div class="doc-tools"><button id="closeDoc">Fermer</button><button id="printDoc" class="basket-save">Imprimer / PDF</button></div>
+<article class="order-paper" id="paper">
+<div class="doc-top"><div><div class="doc-brand"><img alt="">RecyTech</div>contact@recytech.me</div><div><h2 id="docHeading"></h2><span id="docRef"></span></div></div>
+<div class="doc-addresses"><div><b id="docRecipient"></b><div id="docAddress"></div></div><div><b id="docMode"></b><div id="docDate"></div></div></div>
+<table><thead><tr><th>Article</th><th>Qté</th><th id="docPrice">Montant</th></tr></thead><tbody id="docLines"></tbody></table>
+<div id="docTotals"></div>
+</article></dialog>
+
 </aside>
 </div>
 <label id="demoTools">Scénario de test <select id="scenario">
@@ -2592,6 +2647,7 @@ function nextOperation(o){
  return ['finish',o.pickup?'Confirmer le retrait':'Confirmer la livraison',o.pickup?'Le client a-t-il retiré les articles ?':'La livraison a-t-elle été confirmée ?'];
 }
 function drawOperations(){
+ refreshDocuments();
  drawAssigned(order);
  const op=nextOperation(order);
  $('operations').hidden=false;
@@ -2619,6 +2675,7 @@ $('processOrder').onclick=()=>{
  pending=null;renderOrder();drawOperations();$('trackTitle').focus();
 };
 function route(){
+ if($('docDialog').open)$('docDialog').close();
  stopScanner();
  pending=null;
  const path=location.hash.slice(1)||initialAdminPage;
@@ -4389,6 +4446,66 @@ $('promoForm').onsubmit=e=>{
  if(old)Object.assign(old,c);else campaigns.unshift(c);
  $('promoDialog').close();showCampaigns();notifySaved('Code '+code+' enregistré.');
 };
+
+function refreshDocuments(){
+ const blocked=order.cancelled||order.expired||order.payment==='failed';
+ $('orderDocs').hidden=!!blocked;
+ if(blocked&&$('docDialog').open)$('docDialog').close();
+}
+function openDocument(invoice){
+ const o=order;
+ if($('orderDocs').hidden)return;
+ $('paper').querySelector('img').src=brand.querySelector('img').src;
+ $('docHeading').textContent=invoice?'Facture':'Bon de livraison';
+ $('docRef').textContent='Commande '+o.ref;
+ $('docRecipient').textContent=invoice?'Facturation':o.pickup?'Retrait':'Livraison';
+ const locationLines=invoice&&o.billStreet?[o.billStreet,o.billPostal+' '+o.billTown]:o.pickup?[]:[o.street,o.postal+' '+o.town];
+ $('docAddress').textContent=[[o.firstName,o.lastName].filter(Boolean).join(' '),...locationLines].join('\n');
+ const method=o.method==='cash'&&o.immediate?'Espèces':checkoutMethods[o.method];
+ $('docMode').textContent=invoice?method+' · '+(o.payment==='paid'?'Payé':'En attente'):o.immediate?'Remise sur place':o.pickup?'Retrait sur rendez-vous':'Expédition';
+ $('docDate').textContent='Commande du '+o.dates[0].split('-').reverse().join('.');
+ $('docPrice').hidden=!invoice;
+ const lines=$('docLines'),totals=$('docTotals');
+ lines.replaceChildren();totals.replaceChildren();totals.hidden=!invoice;
+ function addLine(name,detail,qty,amount){
+  const row=lines.insertRow(),item=row.insertCell();
+  item.append(makeText('b',name));
+  if(detail)item.append(makeText('small',detail));
+  row.insertCell().textContent=qty;
+  if(invoice)row.insertCell().textContent=format(amount);
+ }
+ for(const x of o.lines){
+  const config=x.configuration==='Configuration standard'?'':x.configuration;
+  addLine(x.name,config,x.quantity,x.unit*x.quantity);
+  if(x.accessory)addLine('Câble vidéo',x.name,1,cablePrice);
+ }
+ if(invoice){
+  function sum(label,value){
+   const row=document.createElement('div');
+   row.append(makeText('span',label),makeText('b',value));totals.append(row);
+  }
+  const {subtotal,saving,total}=orderAmounts(o.method,o);
+  sum('Sous-total',format(subtotal));
+  if(o.promo)sum('Code '+o.promo.code,'−'+format(o.promo.cents/100));
+  if(saving)sum('Remise de 10 %','−'+format(saving));
+  if(!o.pickup)sum('Livraison',format(o.fee));
+  sum('Total',format(total));
+ }
+ $('docDialog').showModal();$('docDialog').scrollTop=0;
+}
+$('invoiceDoc').onclick=()=>openDocument(true);
+$('deliveryDoc').onclick=()=>openDocument(false);
+$('closeDoc').onclick=()=>$('docDialog').close();
+$('printDoc').onclick=()=>window.print();
+// Print in normal flow so long orders can span multiple sheets.
+window.addEventListener('beforeprint',()=>{
+ if(!$('docDialog').open||$('printPaper'))return;
+ const sheet=$('paper').cloneNode(true);
+ sheet.id='printPaper';
+ for(const el of sheet.querySelectorAll('[id]')){el.classList.add(el.id);el.removeAttribute('id')}
+ document.body.append(sheet);
+});
+window.addEventListener('afterprint',()=>$('printPaper')?.remove());
 
 route();
 
