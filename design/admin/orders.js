@@ -177,13 +177,7 @@ function route(){
  const path=location.hash.slice(1)||initialAdminPage;
  if($('promoDialog').open)$('promoDialog').close();
  const promos=path==='promos';
- const preview=/^(catalogue|panier|commande|verification|simulation|suivi)$/.test(path)||path.startsWith('produit/');
  $('promotions').hidden=!promos;
- $('adminNav').hidden=preview;$('returnPromos').hidden=!preview;
- document.querySelector('header .header-right').hidden=!preview;
- document.querySelector('.site-footer').hidden=!preview;
- brand.href=preview?'#catalogue':'#commandes';
- brand.setAttribute('aria-label',preview?'RecyTech, boutique':'RecyTech, commandes');
  if($('variantDialog').open)$('variantDialog').close();
  const creating=path==='nouvelle';
  $('sale').hidden=!creating;
@@ -197,18 +191,8 @@ function route(){
  $('stockPage').hidden=!stockView;
  if(!productView)releasePhotoDraft();
  $('productAdmin').hidden=!productView;
- $('orders').hidden=preview||promos||creating||productView||stockView||!!selected;
+ $('orders').hidden=promos||creating||productView||stockView||!!selected;
  $('tracking').hidden=!selected;
- if(preview){
-  if(!previewing){order=previewOrder;updateCart()}
-  previewing=true;
-  $('tracking').classList.remove('admin-view');
-  $('assigned').hidden=$('operations').hidden=$('cases').hidden=true;
-  $('trackTitle').firstChild.nodeValue='Ma commande ';
-  back.href='#catalogue';back.lastChild.nodeValue='Retour à la boutique';
-  shopPreviewRoute();return;
- }
- if(previewing){previewOrder=order;previewing=false}
  for(const id of ['cartPage','productPage','checkout','listing'])$(id).hidden=true;
  if(promos){showCampaigns();transitionTo($('promotions'));$('promoTitle').focus({preventScroll:true});window.scrollTo(0,0);return}
  if(creating){openSale();return}

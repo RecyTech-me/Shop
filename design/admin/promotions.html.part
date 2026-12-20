@@ -2,7 +2,6 @@
 <div class="orders-top"><h1 id="promoTitle" tabindex="-1">Codes promo</h1>
 <button class="basket-save" id="createPromo">+ Créer un code</button></div>
 <div id="promoList" class="orders-table"></div>
-<a class="promo-shop" href="#catalogue">Tester dans la boutique <span aria-hidden="true">→</span></a>
 <dialog id="promoDialog" aria-labelledby="promoHeading">
 <form id="promoForm" class="co-panel" autocomplete="off">
 <h2 id="promoHeading"></h2>

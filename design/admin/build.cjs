@@ -7,7 +7,7 @@ function patch(key,value){
 }
 patch('RecyTech — Suivi V2','RecyTech — Commandes · Administration')
 patch('</style>',read('orders.css')+read('stock.css')+read('products.css')+read('inventory.css')+read('sale.css')+read('support.css')+read('promotions.css')+'</style>')
-patch('<div class="header-right">','<nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a><a href="#promos">Promos</a></nav><a class="promo-shop" id="returnPromos" href="#promos" hidden>← Promos</a><div class="header-right" hidden>')
+patch('<div class="header-right">','<nav id="adminNav" aria-label="Administration"><a href="#commandes">Commandes</a><a href="#produits">Produits</a><a href="#stock">Stock</a><a href="#promos">Promos</a></nav><div class="header-right" hidden>')
 patch('<main class="shell" id="listing">',read('promotions.html.part')+read('sale.html.part').replace('<!-- promo -->',read('../cart/promo.html.part').replaceAll('PREFIX','sale'))+read('orders.html.part')+read('stock.html.part')+read('products.html.part')+'<main class="shell" id="listing" hidden>')
 patch('<footer class="site-footer">','<footer class="site-footer" hidden>')
 patch('<p id="orderNote"></p>',`<p id="orderNote"></p>
@@ -20,7 +20,7 @@ patch("for(const key of components)units.push(productModels[key]?.weightGrams);"
 patch("$('orderLines').innerHTML=order.lines.map(checkoutLine).join('');","if(order.manual)manualOrderLines(order);else $('orderLines').innerHTML=order.lines.map(checkoutLine).join('');")
 const shopRoute=html.match(/function route\(\)\{[\s\S]*?\n\}/)
 if(!shopRoute)throw Error('Missing shop route')
-patch(shopRoute[0],shopRoute[0].replace('function route()', 'function shopPreviewRoute()'))
+patch(shopRoute[0],"")
 patch('updateCart();route();',read('orders.js')+'\n'+read('stock.js')+'\n'+read('products.js')+'\n'+read('photos.js')+'\n'+read('inventory.js')+'\n'+read('sale.js')+'\n'+read('support.js')+'\n'+read('promotions.js')+'\nroute();')
 new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1])
 fs.writeFileSync(__dirname+'/orders-v1-standalone.html',html)

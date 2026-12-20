@@ -7,9 +7,8 @@
 .promo-link b{color:var(--green);font-size:16px}
 .promo-record small{display:block;margin-top:4px;color:var(--muted);font-size:13px}
 .promo-actions{display:flex;align-items:center;gap:14px;justify-content:flex-end}
-.promo-actions button,#cancelPromo,.promo-shop{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-weight:700;min-height:44px}
+.promo-actions button,#cancelPromo{display:inline-flex;align-items:center;gap:8px;color:var(--green);font-weight:700;min-height:44px}
 .promo-actions button:last-child{color:var(--muted)}
-.promo-shop{margin-top:10px;font-size:14px}
 #promoDialog{margin:auto;background:white;color:var(--ink);border:0;border-radius:20px;padding:0;width:min(650px,95vw);max-height:92dvh;overscroll-behavior:contain}
 #promoDialog::backdrop{background:#102f2466}
 #promoForm{border:none}
@@ -45,7 +44,6 @@
  .promo-record .stage{font-size:12px;padding:5px 8px}
 }
 @media(max-width:365px){#adminNav a{font-size:12px;padding:0 4px}}
-#returnPromos{margin:0;font-size:13px;white-space:nowrap} @media(max-width:560px){.nav:has(#returnPromos:not([hidden])) .brand{font-size:20px}.nav:has(#returnPromos:not([hidden])) .brand img{width:25px;height:25px}}
 .promo-record .stage{justify-self:start;font-weight:700;font-size:13px;line-height:1.25;padding:6px 11px;border-radius:30px}
 .promo-record .stage[data-tone=closed]{background:#eef1ef;color:#44594e}
 #promoForm .track-actions{position:sticky;bottom:0;padding:12px 0;background:white;box-shadow:0 -1px var(--line)}

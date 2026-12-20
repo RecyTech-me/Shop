@@ -71,7 +71,7 @@ Lancer `node test-support.cjs` avec Playwright et Chromium après génération.
 
 ## Codes promo
 
-Ouvrir `promotions-v1-standalone.html` puis « Tester dans la boutique » pour partager les codes avec le panier dans le même onglet. Les données et compteurs sont simulés et réinitialisés au rechargement. Les codes de démonstration sont RECY10 et ECRAN5.
+Ouvrir `promotions-v1-standalone.html` pour gérer les codes. Les données et compteurs sont simulés et réinitialisés au rechargement. Les codes de démonstration sont RECY10 et ECRAN5.
 
 Un seul code par commande, sur toutes les configurations des produits retenus. Le minimum et le plafond de remise portent sur les articles éligibles. La remise de 10 % en espèces ou en bitcoin s’applique ensuite sur le solde de tous les articles. La livraison reste au tarif normal. Les dates sont inclusives et suivent l’heure suisse. Une commande simulée ou une vente manuelle validée consomme une utilisation.
 

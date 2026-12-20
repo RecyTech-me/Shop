@@ -1,4 +1,4 @@
-let previewOrder=order,previewing=false,editingCampaign=null;
+let editingCampaign=null;
 const campaignProducts=()=>[...catalog.keys()];
 const campaignProduct=id=>campaignProducts().find(p=>p[6]===id);
 const promoNames={all:'Tous les produits',only:'Uniquement',except:'Tous sauf',categories:'Catégories'};

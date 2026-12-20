@@ -182,7 +182,7 @@ function expireReservations(){
   if(!$('inventory').hidden)drawStock();
   if(!$('stockDetail').hidden&&$('unitForm').hidden)drawUnits();
   if(!$('orders').hidden)drawOrders();
-  if(!previewing&&!$('tracking').hidden&&order.expired){pending=null;renderOrder();drawOperations()}
+  if(!$('tracking').hidden&&order.expired){pending=null;renderOrder();drawOperations()}
  }
 }
 setInterval(expireReservations,15000);
