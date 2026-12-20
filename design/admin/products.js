@@ -90,7 +90,7 @@ function addPackRow(part){
  $('partRows').append(row);
 }
 function packDraft(){
- return [...$('partRows').children].map(row=>({group:inventory.find(g=>g.key===row.firstChild.value),qty:row.children[1].valueAsNumber}));
+ return [...$('partRows').children].map(row=>({group:inventory.find(g=>g.key===row.querySelector("select").value),qty:row.children[1].valueAsNumber}));
 }
 function updatePack(){
  const parts=packDraft();
@@ -265,6 +265,7 @@ function removeVariant(g){
  const archive=linked(g),move=g.units.filter(u=>!u.ref&&!u.exit);
  const select=document.createElement('select');
  select.required=true;
+ select.setAttribute('aria-label','Configuration de destination');
  select.add(new Option('Choisissez la configuration de destination',''));
  targets.forEach(t=>select.add(new Option(t.v.name,t.key)));
  const note=(archive?'L’historique et les exemplaires attribués sont conservés. ':'')+(move.length?'Transférez les exemplaires libres et à vérifier ('+move.length+') après avoir vérifié leur configuration physique.':'Cette action concerne uniquement '+g.v.name+'.');

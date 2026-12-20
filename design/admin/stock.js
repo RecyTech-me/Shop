@@ -65,7 +65,7 @@ function matchingGroup(groups,term){
 }
 function drawStock(){
  const term=normalizeSearch($('stockQuery').value);
- const data=stockProducts().filter(p=>!$('warehouseCategory').value||p[2]===Number($('warehouseCategory').value)).map(p=>{
+ const data=stockProducts().filter(p=>!$('stockCategory').value||p[2]===Number($('stockCategory').value)).map(p=>{
   const groups=groupsFor(p);
   const n=countsFor({units:groups.flatMap(g=>g.units)});
   return {p,groups,n};
@@ -104,7 +104,7 @@ for(const [k,label] of Object.entries(filters)){
  $('stockFilters').append(button);
 }
 $('stockQuery').oninput=drawStock;
-$('resetStock').onclick=()=>{stockFilter='all';selectStockCategory('');$('stockQuery').value='';drawStock()};
+$('resetStock').onclick=()=>{stockFilter='all';$('stockCategory').value='';$('stockQuery').value='';drawStock()};
 $('stockList').onclick=()=>{stockY=window.scrollY};
 function drawAssigned(o){
  const box=$('assigned');box.replaceChildren();

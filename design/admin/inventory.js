@@ -9,21 +9,8 @@ for(const g of inventory)for(const u of g.units){
 }
 const categoryNames=['Toutes les catégories','Ordinateurs portables','Ordinateurs fixes','Écrans','Périphériques','Vidéoprojecteurs'];
 let filteredGroups=[];
-function selectStockCategory(value){
- const trigger=$('warehouseCategory');
- trigger.value=value;
- $('categoryLabel').textContent=categoryNames[Number(value)];
- trigger.classList.toggle('filtered',!!value);
- for(const button of $('categoryChoices').children)button.setAttribute('aria-checked',String(button.value===value));
-}
-for(const [i,name] of categoryNames.entries()){
- const button=makeText('button',name);
- button.value=i?String(i):'';
- button.setAttribute('role','menuitemradio');
- button.onclick=()=>{selectStockCategory(button.value);drawStock()};
- $('categoryChoices').append(button);
-}
-selectStockCategory('');
+for(const [i,name] of categoryNames.entries())$('stockCategory').add(new Option(name,i||''));
+$('stockCategory').onchange=drawStock;
 for(const menu of document.querySelectorAll('#inventory .stock-menu')){
  const trigger=menu.firstElementChild,panel=menu.lastElementChild;
  const items=()=>[...panel.children].filter(b=>!b.hidden);
@@ -54,7 +41,7 @@ for(const menu of document.querySelectorAll('#inventory .stock-menu')){
 }
 function drawWarehouseStats(data){
  filteredGroups=data.flatMap(d=>d.groups);
- $('exportFiltered').hidden=!data.length||(!normalizeSearch($('stockQuery').value)&&!$('warehouseCategory').value&&stockFilter==='all');
+ $('exportFiltered').hidden=!data.length||(!normalizeSearch($('stockQuery').value)&&!$('stockCategory').value&&stockFilter==='all');
  const box=$('warehouseStats');box.replaceChildren();
  const physical=data.reduce((s,{n})=>s+n.free+n.hold+n.reserved,0);
  const available=data.reduce((s,{n})=>s+n.free,0);

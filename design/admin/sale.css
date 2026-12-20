@@ -6,7 +6,7 @@
 #saleForm{grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr)}
 .sale-left{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
 #saleModes{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;background:#f1f5ef;border-radius:15px;margin-bottom:20px}
-#saleModes button,#sale button[type=button]{min-height:44px;font-size:14px;font-weight:700;color:var(--green)}
+#saleModes button,#sale button[type=button]:not(.rt-trigger){min-height:44px;font-size:14px;font-weight:700;color:var(--green)}
 #saleModes button[aria-pressed=true]{background:var(--green);color:white;border-radius:12px}
 .sale-tools,#saleCamera,.sale-hit,.sale-line-top,.sale-sums>div,.sale-fields{display:flex;align-items:center;gap:12px}
 .sale-tools .find-order{flex:1;min-width:0}
@@ -67,7 +67,7 @@
  .sale-hit,.sale-line-top{gap:8px;font-size:14px}
  .sale-hit{padding:10px 6px;flex-wrap:wrap}
  .sale-fields label{flex-basis:100%}
- #saleModes button,#sale button[type=button]{font-size:13px}
+ #saleModes button,#sale button[type=button]:not(.rt-trigger){font-size:13px}
  #saleModes{margin-bottom:12px}
  .sale-line-top{flex-wrap:wrap}
  .sale-line-top>span{min-width:100px}

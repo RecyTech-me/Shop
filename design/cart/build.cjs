@@ -1,3 +1,4 @@
+require('../shared/build.cjs')
 const fs=require('node:fs')
 const read=path=>fs.readFileSync(path,'utf8')
 let page=read('../catalogue/catalogue-v1-standalone.html')

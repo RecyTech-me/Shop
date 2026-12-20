@@ -25,9 +25,9 @@
 #productAdmin textarea,#productAdmin select,.edit-row input{background:white;border:1px solid #a9b6aa;border-radius:11px;padding:11px 12px;width:100%;min-width:0;font:500 16px var(--body);color:var(--ink)}
 #productAdmin textarea{display:block;resize:vertical;margin-top:7px}
 #dialogFields select{grid-column:1/-1}
-#productAdmin .co-heading button,.life-actions button,.edit-row button,.photo-row button,.row-buttons button,.editCatalog,#abortAction,.upload,.variant-row a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--green);font-size:14px}
-#productAdmin button:not(.basket-save,.basket-next):hover,.editCatalog:hover,.variant-row a:hover{text-decoration:underline}
-#productAdmin #deleteProduct,.row-buttons button:nth-child(2),.photo-row button:last-child,.edit-row button{color:#963724}
+#productAdmin .co-heading button,.life-actions button,.edit-row>button,.photo-row button,.row-buttons button,.editCatalog,#abortAction,.upload,.variant-row a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--green);font-size:14px}
+#productAdmin button:not(.basket-save,.basket-next,.rt-trigger):hover,.editCatalog:hover,.variant-row a:hover{text-decoration:underline}
+#productAdmin #deleteProduct,.row-buttons button:nth-child(2),.photo-row button:last-child,.edit-row>button{color:#963724}
 .edit-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;margin-bottom:10px}
 .edit-row.component{grid-template-columns:minmax(0,1fr) 90px auto}
 #publishPanel .co-heading{min-height:44px}

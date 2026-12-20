@@ -150,6 +150,7 @@ function renderSaleRows(){
   const fields=makeText('div','','sale-fields');
   if(item.group&&!item.group.bulk){
    const select=document.createElement('select');
+   select.setAttribute('aria-label','Exemplaire de '+item.p[0]);
    select.add(new Option('Attribution automatique',''));
    for(const u of item.group.units){
     if(unitState(u)!=='free'||saleItems.some(x=>x!==item&&x.unit===u))continue;

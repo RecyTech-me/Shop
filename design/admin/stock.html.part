@@ -13,10 +13,7 @@
 </div></div></div>
 <div class="stock-filters">
 <div id="stockFilters" role="group" aria-label="Filtrer les produits"></div>
-<div class="stock-menu stock-category">
-<button id="warehouseCategory" class="stock-toggle" aria-haspopup="menu" aria-expanded="false" aria-controls="categoryChoices"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span id="categoryLabel">Toutes les catégories</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
-<div class="stock-popup" role="menu" aria-label="Catégorie" id="categoryChoices" hidden></div>
-</div>
+<div class="stock-category"><select id="stockCategory" aria-label="Catégorie" data-icon="grid" data-filter data-trigger="warehouseCategory" data-panel="categoryChoices" data-caption="categoryLabel"></select></div>
 </div>
 <section class="orders-table" aria-label="Stock par produit">
 <div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>Indisponibles</span><span></span></div>
