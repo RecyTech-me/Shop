@@ -4,6 +4,7 @@ const { login, token } = require('./account.cjs')
 const { create, read, customer, expire, text } = require('./orders.cjs')
 const { landing, catalog } = require('./catalog.cjs')
 const { reconcile, dashboard, operate, stock } = require('./admin.cjs')
+const photos = require('./photos.cjs')
 const { saveProduct } = require('./products.cjs')
 function session(db, req, name, actor) {
   const raw = (req.headers.cookie || '')
@@ -37,6 +38,7 @@ async function body(req, raw = false) {
 const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
 function start(db, port = 4174, provider = null, gateway = null) {
+  photos.prepare(db)
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
   if (provider) {
     providers.prepare(db)
@@ -146,7 +148,11 @@ function start(db, port = 4174, provider = null, gateway = null) {
     }
     check(post || req.method === 'GET', 'Méthode invalide.', 405)
     if (post) check(req.headers.origin === origin, 'Origine refusée.', 403)
-    const input = post ? await body(req) : {}
+    const uploading =
+      post &&
+      url === '/api/admin/product' &&
+      req.headers['content-type']?.startsWith('multipart/form-data;')
+    let input = post && !uploading ? await body(req) : {}
     if (url === '/api/admin/login' && post) {
       limit('login', 5)
       check(!loginPending, 'Connexion en cours.', 429)
@@ -171,6 +177,14 @@ function start(db, port = 4174, provider = null, gateway = null) {
           )
         : { name: 'admin', role: 'superadmin' }
       check(user, 'Session invalide.', 401)
+      let additions = []
+      if (uploading) {
+        limit('photos:' + admin, 20)
+        const payload = await photos.upload(req)
+        check(session(db, req, 'rt_admin', 'admin') === admin, 'Session expirée.', 401)
+        input = payload.input
+        additions = payload.photos
+      }
       if (post && url === '/api/admin/logout') {
         db.run('DELETE FROM sessions WHERE digest=?', admin)
         cookie('rt_admin', '', 0)
@@ -195,8 +209,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
           else if (post && url === '/api/admin/sale')
             saleRef = require('./staff-sale.cjs').sale(db, user, input)
           else if (post && url === '/api/admin/reconcile') reconcile(db, user, input)
-          else if (post && url === '/api/admin/product') saveProduct(db, user.name, input)
-          else if (post && url === '/api/admin/stock') stock(db, user.name, input)
+          else if (post && url === '/api/admin/product') {
+            const id = saveProduct(db, user.name, input)
+            photos.append(db, id, additions)
+          } else if (post && url === '/api/admin/stock') stock(db, user.name, input)
           else check(!post && url === '/api/admin/dashboard', 'Route introuvable.', 404)
           return {
             ...dashboard(db),
@@ -381,6 +397,13 @@ function start(db, port = 4174, provider = null, gateway = null) {
     worker.unref()
     server.on('close', () => clearInterval(worker))
   }
+  let stopped = false
+  server.once('close', () => {
+    stopped = true
+  })
+  server.once('listening', () => {
+    photos.migrate(db, () => stopped).catch(() => console.error('Conversion WebP différée.'))
+  })
   const timer = setInterval(() => {
     try {
       db.transaction(() => expire(db))

@@ -29,7 +29,7 @@ function lock(message = '') {
   if (staffMode && !$('username').value.trim()) $('username').focus()
   else $('password').focus()
 }
-async function api(path, input, afterLogin = false) {
+async function api(path, input, afterLogin = false, files = []) {
   if (busy) return
   busy = true
   $('notice').textContent = ''
@@ -40,13 +40,20 @@ async function api(path, input, afterLogin = false) {
     $('signIn').textContent = 'Connexion en cours…'
   }
   try {
+    let form
+    if (files.length) {
+      form = new FormData()
+      form.append('product', JSON.stringify(input))
+      for (const file of files) form.append('photo', file)
+      $('notice').textContent = 'Conversion des photos en WebP…'
+    }
     const response = await fetch(
       '/api/admin/' + path,
       input
         ? {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(input),
+            headers: form ? {} : { 'Content-Type': 'application/json' },
+            body: form || JSON.stringify(input),
           }
         : { cache: 'no-store' },
     )
@@ -57,6 +64,7 @@ async function api(path, input, afterLogin = false) {
       else lock(data ? 'Session expirée. Reconnectez-vous.' : '')
       return
     }
+    if (response.status === 413) throw Error('Envoi trop volumineux. Essayez avec moins de photos.')
     if (!response.ok || !body) throw Error(body?.error || 'Service indisponible. Réessayez.')
     if (signingIn) {
       busy = false
@@ -178,6 +186,29 @@ function productEditor(list, item) {
   else addVariant()
   form.append(el('h2', item ? item.name : 'Nouveau produit'), fields, variants)
   if (!item?.pack) form.append(button('Ajouter une configuration', () => addVariant()))
+  const images = field(fields, 'Ajouter des photos', '', {
+    type: 'file',
+    multiple: true,
+    accept: 'image/jpeg,image/png,image/webp',
+    required: false,
+  })
+  images.id = 'productPhotos'
+  fields.append(
+    el(
+      'small',
+      'JPEG, PNG ou WebP · 10 photos et 16 Mo au total par envoi. Conversion automatique en WebP. Les nouvelles photos sont ajoutées à la suite de la galerie.',
+      'wide',
+    ),
+  )
+  images.onchange = () => {
+    const files = [...images.files]
+    images.setCustomValidity(
+      files.length > 10 || files.reduce((sum, f) => sum + f.size, 0) > 16 * 1024 * 1024
+        ? '10 photos et 16 Mo maximum par envoi.'
+        : '',
+    )
+    images.reportValidity()
+  }
   const publish = el('label', 'Publier dans la boutique', 'co-check')
   const published = Object.assign(el('input'), { type: 'checkbox', checked: !!item?.published })
   publish.prepend(published)
@@ -192,18 +223,23 @@ function productEditor(list, item) {
   )
   form.onsubmit = (e) => {
     e.preventDefault()
-    api('product', {
-      id: item?.id,
-      revision: item?.revision,
-      name: name.value,
-      label: label.value,
-      description: description.value,
-      slug: slug.value,
-      category: Number(category.value),
-      grams: grams?.valueAsNumber ?? 0,
-      published: published.checked,
-      variants: Array.from(variants.children, (row) => row.readVariant()),
-    })
+    api(
+      'product',
+      {
+        id: item?.id,
+        revision: item?.revision,
+        name: name.value,
+        label: label.value,
+        description: description.value,
+        slug: slug.value,
+        category: Number(category.value),
+        grams: grams?.valueAsNumber ?? 0,
+        published: published.checked,
+        variants: Array.from(variants.children, (row) => row.readVariant()),
+      },
+      false,
+      images.files,
+    )
   }
   list.replaceChildren(form)
   form.scrollIntoView({ block: 'start' })

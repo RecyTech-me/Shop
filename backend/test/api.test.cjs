@@ -197,6 +197,21 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
     ['Prix en CHF', '45.50'],
   ])
     await page.getByLabel(label).fill(value)
+  const files = page.locator('#productPhotos')
+  await files.setInputFiles({
+    name: 'invalid.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('invalid'),
+  })
+  await click('Enregistrer')
+  await page.waitForSelector('#notice:has-text("Photo invalide")')
+  const image = require('sharp')({
+    create: { width: 24, height: 18, channels: 4, background: '#19875480' },
+  })
+  await files.setInputFiles([
+    { name: 'a.png', mimeType: 'image/png', buffer: await image.png().toBuffer() },
+    { name: 'b.jpg', mimeType: 'image/jpeg', buffer: await image.jpeg().toBuffer() },
+  ])
   await click('Enregistrer')
   const row = page.locator('#results section').filter({ hasText: 'Modèle local' })
   const productRow = page.locator('#catalogRows .catalog-row').filter({ hasText: 'Modèle local' })
@@ -231,7 +246,15 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   assert.equal(listing.stock_quantity, 3)
   assert(!JSON.stringify(listing).includes('SERIAL-01'))
   assert.equal(listing.price, '45.50')
-  assert.equal((await fetch(listing.images[0].src)).status, 200)
+  assert.equal(listing.images.length, 2)
+  for (const image of listing.images) {
+    const res = await fetch(image.src)
+    assert.equal(res.headers.get('content-type'), 'image/webp')
+    const meta = await require('sharp')(Buffer.from(await res.arrayBuffer())).metadata()
+    assert.equal(meta.format, 'webp')
+    assert.equal(meta.width, 24)
+    assert.equal(meta.hasAlpha, image.position === 0)
+  }
   await page.click('#adminNav a[href="#promos"]')
   await page.click('#createPromo')
   await page.fill('#promoName', 'LOCAL10')

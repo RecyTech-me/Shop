@@ -51,7 +51,7 @@ function dashboard(db) {
     movements: db.all(
       "SELECT created,actor,action,target FROM events WHERE action IN ('block','unblock','add-unit','price','reconcile','resume-stock') ORDER BY id DESC LIMIT 200",
     ),
-    photos: migrated
+    photos: db.one("SELECT 1 FROM sqlite_master WHERE name='product_photos'")
       ? db.all('SELECT product,min(position) position FROM product_photos GROUP BY product')
       : [],
     campaigns: require('./campaigns.cjs').list(db),
