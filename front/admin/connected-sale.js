@@ -95,8 +95,9 @@ function saleHitsList() {
             ?.identifier
         const name = item.name + ' · ' + v.label
         if (!limit || (!serial && !normalizeSearch(name).includes(term))) continue
-        box.append(
-          button(name + (serial ? ' · ' + serial : '') + ' · ' + money(v.cents), () => {
+        const hit = button(
+          '',
+          () => {
             let line = saleItems.find((l) => l.id === v.id)
             if (!line)
               saleItems.push({
@@ -125,9 +126,17 @@ function saleHitsList() {
             if (serial) $('saleSearch').value = ''
             box.hidden = true
             renderSale()
-          }),
+          },
+          'sale-hit',
         )
-        if (serial) box.lastChild.dataset.serial = serial
+        const info = el('span', item.name)
+        const detail = [v.label === 'Configuration standard' ? '' : v.label, serial]
+          .filter(Boolean)
+          .join(' · ')
+        if (detail) info.append(el('small', detail))
+        hit.append(info, el('b', money(v.cents)))
+        if (serial) hit.dataset.serial = serial
+        box.append(hit)
       }
   if (!box.children.length) box.textContent = 'Aucun article disponible.'
 }

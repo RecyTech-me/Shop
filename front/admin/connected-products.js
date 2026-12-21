@@ -60,8 +60,8 @@ function galleryEditor(thumbs, item) {
       }
       const controls = el('div', '', 'photo-move')
       for (const [delta, arrow, label] of [
-        [-1, '←', 'Avancer'],
-        [1, '→', 'Reculer'],
+        [-1, '↑', 'Monter'],
+        [1, '↓', 'Descendre'],
       ]) {
         const b = button(arrow, () => move(i + delta))
         b.disabled = i + delta < 0 || i + delta >= positions.length

@@ -26,6 +26,7 @@ function pages() {
   const js = [
     read('admin.js'),
     shared('pricing.js'),
+    shared('select.js'),
     shared('progress.js'),
     shared('promo.js'),
     shared('shipping.js'),

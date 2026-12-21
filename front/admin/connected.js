@@ -58,7 +58,6 @@ function clearPrivateViews() {
     'promoList',
     'saleRows',
     'saleHits',
-    'migrationIssues',
     'tagsRows',
     'alerts',
     'historyRows',
@@ -236,7 +235,6 @@ function draw() {
   if (page === 'stock' && key === 'historique') {
     $('stockPage').hidden = false
     $('workspace').hidden = true
-    drawIssues()
     drawStock()
     $('historyQuery').value = ''
     $('historyQuery').oninput()
@@ -248,7 +246,6 @@ function draw() {
   if (section === 'analytics') return drawStats()
   if (section === 'productAdmin') return productList()
   if (section === 'stockPage') {
-    drawIssues()
     return drawStock()
   }
   if (section === 'promotions') return showCampaigns()
@@ -278,28 +275,6 @@ function draw() {
 const alerts = el('div')
 alerts.id = 'alerts'
 $('notice').after(alerts)
-const issues = el('details')
-issues.id = 'migrationIssues'
-$('stockList').parentElement.before(issues)
-function drawIssues() {
-  issues.hidden = !data.issues.length
-  issues.replaceChildren(el('summary', 'Migration · ' + data.issues.length + ' points à vérifier'))
-  for (const i of data.issues) {
-    issues.append(el('p', i.name + ' · ' + i.detail))
-    if (data.role === 'superadmin') {
-      const form = el('form', '', 'co-fields'),
-        label = el('label', 'Correction déjà effectuée')
-      const note = Object.assign(el('input'), { required: true, maxLength: 500 })
-      label.append(note)
-      form.append(label, el('button', 'Marquer comme vérifié', 'pref-link'))
-      form.onsubmit = (e) => {
-        e.preventDefault()
-        api('reconcile', { issue: i.id, note: note.value })
-      }
-      issues.append(form)
-    }
-  }
-}
 $('stockDialog').onclose = () => {
   if (location.hash === '#stock/historique') location.hash = 'stock'
 }

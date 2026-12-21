@@ -284,6 +284,11 @@ function productEditor(list, item, pack) {
     required: false,
   })
   images.id = 'productPhotos'
+  const picker = images.parentElement
+  picker.classList.add('photo-upload')
+  const selection = el('span', 'Choisir des photos')
+  picker.append(selection)
+  images.setAttribute('aria-label', 'Ajouter des photos')
   photoFields.append(
     el(
       'small',
@@ -293,6 +298,12 @@ function productEditor(list, item, pack) {
   )
   images.onchange = () => {
     const files = [...images.files]
+    selection.textContent =
+      files.length === 0
+        ? 'Choisir des photos'
+        : files.length === 1
+          ? files[0].name
+          : files.length + ' photos sélectionnées'
     images.setCustomValidity(
       files.length > 10 || files.reduce((sum, f) => sum + f.size, 0) > 16 * 1024 * 1024
         ? '10 photos et 16 Mo maximum par envoi.'
@@ -303,12 +314,14 @@ function productEditor(list, item, pack) {
   const publish = el('label', 'Publier dans la boutique', 'co-check')
   const published = Object.assign(el('input'), { type: 'checkbox', checked: !!item?.published })
   publish.prepend(published)
+  const publicationHeading = el('div', '', 'publication-heading')
+  publicationHeading.append(el('h2', 'Publication'))
   if (item && !item.pack)
-    publishPanel.append(
+    publicationHeading.append(
       Object.assign(el('a', 'Gérer le stock →', 'pref-link'), { href: '#stock/' + item.slug }),
     )
   publishPanel.append(
-    el('h2', 'Publication'),
+    publicationHeading,
     publish,
     el(
       'p',
@@ -373,8 +386,8 @@ let chosenGroup,
   stockQuery = ''
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 function inventoryUnits(item, row) {
-  const details = el('details', '', 'inventory')
-  const summary = el('summary')
+  const details = el('div', '', 'inventory')
+  const summary = el('h3')
   const toolbar = el('div', '', 'stock-actions')
   const states = el('select')
   states.setAttribute('aria-label', 'Filtrer les exemplaires')
@@ -409,11 +422,13 @@ function inventoryUnits(item, row) {
       ? 'Sélectionnez 1 à 100 exemplaires du même état'
       : 'Gérer la sélection (' + chosen.length + ')'
   }
-  toolbar.append(states, bulk)
-  details.append(summary, toolbar)
+  toolbar.append(summary, bulk, states)
+  details.append(toolbar)
   const entries = item.units.map((unit) => {
-    const line = el('div')
-    line.append(el('span', unit.identifier + (unit.kind === 'internal' ? ' · Interne' : '')))
+    const line = el('div', '', 'unit-entry')
+    const identifier = el('span', unit.identifier, 'unit-code')
+    if (unit.kind === 'internal') identifier.append(el('small', 'Interne'))
+    line.append(identifier)
     const box = Object.assign(el('input'), { type: 'checkbox', onchange: update })
     box.setAttribute('aria-label', 'Sélectionner ' + unit.identifier)
     const status = unitState({
@@ -422,7 +437,7 @@ function inventoryUnits(item, row) {
       inService: unit.inService,
       ref: unit.ref ? data.orders.find((o) => o.ref === unit.ref) || { ref: unit.ref } : null,
     })
-    if (unit.exit) line.append(el('span', 'Sorti · ' + unit.exit))
+    if (unit.exit) line.append(el('span', 'Sorti · ' + unit.exit, 'unit-state held'))
     else if (unit.ref)
       line.append(
         Object.assign(el('a', statusText[status] + ' · ' + unit.ref, 'pref-link'), {
@@ -431,8 +446,14 @@ function inventoryUnits(item, row) {
       )
     else {
       line.prepend(box)
+      line.append(
+        el(
+          'span',
+          unit.blocked ? 'Bloqué' : 'Disponible',
+          unit.blocked ? 'unit-state held' : 'unit-state',
+        ),
+      )
       if (!item.pool) line.append(button('Gérer', () => moveUnits(item, [unit])))
-      line.append(el('span', unit.blocked ? 'Bloqué' : 'Disponible'))
       line.append(
         button(unit.blocked ? 'Débloquer' : 'Bloquer', () => {
           api('stock', { variant: item.id, unit: unit.id, action: unit.blocked ? 'unblock' : 'block' })
@@ -460,7 +481,6 @@ function inventoryUnits(item, row) {
     }
     summary.textContent = 'Exemplaires (' + count + ')'
     update()
-    details.open = true
     return match || hits > 0
   }
   return apply
@@ -570,7 +590,7 @@ function renderUnits(list, product) {
     )
     if ((!item.pool || item.pool === item.id) && !(tags && item.pool) && item.id !== tags?.sold)
       row.append(actions)
-    const price = el('form', '', 'co-fields')
+    const price = el('form', '', 'co-fields unit-price')
     const priceField = el('label', 'Prix en CHF'),
       value = el('input')
     value.type = 'number'
@@ -590,7 +610,7 @@ function renderUnits(list, product) {
         cents: Math.round(value.valueAsNumber * 100),
       })
     }
-    row.insertBefore(price, row.lastChild)
+    row.insertBefore(price, actions.parentElement ? actions : null)
     units.append(row)
   }
   search.oninput = () => {

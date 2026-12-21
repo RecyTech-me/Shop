@@ -247,13 +247,13 @@
 }
 .connected-admin .admin-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-block: 16px;
 }
 .connected-admin .admin-gallery img {
   width: 100%;
-  height: 100px;
+  height: 78px;
   object-fit: contain;
 }
 .connected-admin #results .inventory-layout {
@@ -308,27 +308,6 @@
 .connected-admin .inventory {
   margin-block: 16px;
 }
-.connected-admin .inventory summary {
-  cursor: pointer;
-  font-weight: 650;
-}
-.connected-admin .inventory div:not([hidden]),
-.connected-admin .stock-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  padding-block: 10px;
-}
-.connected-admin .inventory div {
-  border-bottom: 1px solid var(--line);
-}
-.connected-admin .inventory span:first-of-type {
-  flex: 1 1 160px;
-}
-.connected-admin .stock-actions button {
-  min-height: 44px;
-}
 .connected-admin #results textarea {
   display: block;
   width: 100%;
@@ -373,7 +352,6 @@
 .connected-admin #notice:empty {
   display: none;
 }
-.connected-admin #migrationIssues,
 .connected-admin #connectedCategory,
 .connected-admin #stockCategory {
   border: 1px solid var(--line);
@@ -383,14 +361,6 @@
   color: inherit;
   background: white;
   max-width: 100%;
-}
-.connected-admin #migrationIssues {
-  margin-block: 16px;
-  overflow-wrap: anywhere;
-}
-.connected-admin #migrationIssues summary {
-  cursor: pointer;
-  font-weight: 650;
 }
 .connected-admin #saleRows .co-heading {
   flex-wrap: wrap;
@@ -532,14 +502,16 @@
 }
 .connected-admin .admin-gallery > div {
   display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 8px 4px;
+  grid-template-columns: minmax(64px, 1fr) minmax(0, 1.6fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px;
   border: 1px solid #cbd9c7;
   border-radius: 14px;
   min-width: 0;
 }
 .connected-admin .admin-gallery > div a:first-child {
+  grid-row: 1 / 3;
   width: 100%;
 }
 .connected-admin #saleRows .co-heading {
@@ -642,4 +614,207 @@
 .connected-admin #notice.saved-notice::before {
   content: '✓';
   color: #a6e5ad;
+}
+.connected-admin #saleHits .sale-hit b {
+  white-space: nowrap;
+}
+.connected-admin #saleHits .sale-hit {
+  gap: 16px;
+  padding: 12px 16px;
+}
+.connected-admin #stockActions:not(:hover):not([aria-expanded='true']) {
+  background: white;
+  color: var(--green);
+  border-color: var(--line);
+}
+.connected-admin #stockPage .stock-menu {
+  padding: 0;
+}
+.connected-admin .catalog-options .rt-select {
+  width: min(100%, 240px);
+}
+.connected-admin #workspace .inventory {
+  margin-block: 20px;
+  container-type: inline-size;
+}
+.connected-admin #workspace .stock-actions,
+.connected-admin .unit-entry,
+.connected-admin .publication-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.connected-admin .unit-entry,
+.connected-admin .inventory .stock-actions {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.connected-admin .inventory h3 {
+  font-size: 18px;
+  margin: 0 auto 0 0;
+}
+.connected-admin .inventory .rt-select {
+  width: min(100%, 210px);
+}
+.connected-admin .unit-entry input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--green);
+  cursor: pointer;
+  margin: 0;
+}
+.connected-admin .unit-code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.connected-admin .unit-code small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.connected-admin .unit-state {
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--tint);
+  color: var(--green);
+}
+.connected-admin .unit-state.held {
+  background: #fff0df;
+  color: #824722;
+}
+.connected-admin #workspace .stock-actions button,
+.connected-admin .unit-entry button,
+.connected-admin .unit-price button,
+.connected-admin .publish-actions .pref-link {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: white;
+  color: var(--green);
+}
+.connected-admin
+  #workspace
+  :is(.stock-actions, .unit-entry, .unit-price, .publish-actions)
+  .pref-link:hover {
+  background: #f1f8ee;
+  border-color: var(--green);
+}
+.connected-admin #workspace .unit-price {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.connected-admin .unit-price label {
+  flex: 1 1 144px;
+  max-width: 225px;
+  min-width: 0;
+}
+.connected-admin .unit-price button {
+  min-height: 48px;
+}
+.connected-admin .unit-price input {
+  appearance: textfield;
+}
+.connected-admin .unit-price input::-webkit-inner-spin-button {
+  appearance: none;
+}
+@container (max-width:520px) {
+  .connected-admin .unit-entry .unit-code {
+    flex-basis: calc(100% - 44px);
+  }
+  .connected-admin .unit-entry .unit-state {
+    margin-right: auto;
+  }
+  .connected-admin .unit-entry button {
+    padding: 7px 10px;
+  }
+  .connected-admin .inventory .rt-select {
+    width: 100%;
+  }
+}
+.connected-admin #productEditor .publication-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.connected-admin .publication-heading .pref-link {
+  display: flex;
+  align-items: center;
+}
+.connected-admin #productEditor .publication-heading h2 {
+  margin: 0;
+}
+.connected-admin #productEditor .publish-actions {
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.connected-admin #productEditor .publish-actions button {
+  flex: 1 1 auto;
+  margin: 0;
+  min-height: 46px;
+}
+.connected-admin #productEditor .publish-actions button:nth-child(n + 3) {
+  color: #963d33;
+}
+.connected-admin #productEditor .photo-move {
+  grid-column: 3;
+  grid-row: 1/3;
+  flex-direction: column;
+  gap: 4px;
+}
+.connected-admin #productEditor .photo-move button {
+  width: 36px;
+  height: 36px;
+}
+.connected-admin #productEditor .admin-gallery > div > :nth-child(2),
+.connected-admin #productEditor .admin-gallery > div > button {
+  grid-column: 2;
+  justify-self: start;
+}
+.connected-admin .photo-upload {
+  position: relative;
+  cursor: pointer;
+}
+.connected-admin #productEditor .photo-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  margin: 0;
+}
+.connected-admin .photo-upload span {
+  display: block;
+  text-align: center;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--green);
+  color: var(--green);
+  background: #f4faf1;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.connected-admin .photo-upload:focus-within span {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .connected-admin #workspace .unit-price label {
+    max-width: none;
+  }
+  .connected-admin #workspace .unit-price button,
+  .connected-admin #workspace .unit-panel .co-panel > .stock-actions button {
+    flex: 1 1 auto;
+  }
 }
