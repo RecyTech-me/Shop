@@ -62,3 +62,47 @@ function renderOrder() {
   $('trackFee').textContent = pickup ? 'Gratuit' : format(order.fee)
   $('trackTotal').textContent = format(total)
 }
+
+function salePicture(p) {
+  const frame = makeText('div', '', 'basket-image')
+  frame.innerHTML = productPicture(p)
+  frame.setAttribute('aria-hidden', 'true')
+  return frame
+}
+
+function manualOrderLines(o) {
+  const list = $('orderLines')
+  list.replaceChildren()
+  for (const line of o.lines) {
+    const row = makeText('div', '', 'co-item')
+    const p = [...catalog.keys()].find((p) => p[6] === line.product)
+    const info = makeText('div', '')
+    info.append(
+      makeText('b', line.name),
+      makeText(
+        'small',
+        [
+          'Qté ' + line.quantity,
+          line.configuration === 'Configuration standard' ? '' : line.configuration,
+          line.accessory ? 'Câble vidéo' : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ),
+    )
+    row.append(
+      p ? salePicture(p) : makeText('div', ''),
+      info,
+      makeText('strong', format(line.amount == null ? lineTotal(line) : line.amount / 100)),
+    )
+    list.append(row)
+  }
+  if (o.immediate) {
+    if (o.method === 'cash') $('orderMethod').textContent = 'Espèces'
+    $('orderDelivery').textContent = 'Remise sur place'
+    $('orderSteps').hidden = true
+    $('orderState').textContent = 'Vente sur place'
+    $('orderAddress').textContent = 'Remis au client'
+    $('orderNote').textContent = 'Articles remis et paiement enregistré.'
+  }
+}

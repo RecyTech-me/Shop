@@ -265,14 +265,31 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   await page.waitForSelector('#promoList:has-text("LOCAL10")')
   await page.click('#adminNav a[href="#accueil"]')
   await page.click('#dashboard a[href="#nouvelle"]')
-  await page.fill('#saleSearch', 'Modèle local')
+  await page.fill('#saleSearch', 'TEST-B')
   await page.locator('#saleHits button').first().click()
   await page.fill('#saleFirst', 'Test')
   await page.fill('#saleLast', 'Local')
   await page.fill('#saleEmail', 'local@example.org')
   await page.selectOption('#salePaid', 'paid')
+  await page.fill('#saleMemo', 'Interne uniquement')
   await page.click('#saleSave')
-  await page.waitForSelector('#workspace:has-text("Modèle local")')
+  await page.waitForSelector('#tracking:has-text("Modèle local")')
+  await page.waitForSelector('#assigned:has-text("TEST-B")')
+  await page.waitForSelector('#dispatchInfo:has-text("Interne uniquement")')
+  await page.click('#editDispatch')
+  await page.fill('#handoff', 'Mardi matin')
+  await page.click('#dispatchForm .basket-save')
+  await page.waitForSelector('#orderAddress:has-text("Mardi matin")')
+  await page.click('#invoiceDoc')
+  await page.waitForSelector('#docTotals:has-text("40.95 CHF")')
+  await page.click('#closeDoc')
+  await page.click('#contactClient')
+  await page.fill('#composeSubject', 'Suivi local')
+  await page.click('#composeSend')
+  await page.waitForSelector('#mailHistory:has-text("Suivi local")')
+  await page.reload()
+  await page.waitForSelector('#orderAddress:has-text("Mardi matin")')
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.click('#adminNav a[href="#accueil"]')
   await page.click('#dashboard a[href="#statistiques"]')
   await page.waitForSelector('#statsPanels:has-text("40.95 CHF")')
@@ -419,4 +436,56 @@ test('multi-criteria picker, shared limits, different lines and cart editing', a
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   db.run('DELETE FROM shared_stock')
   assert.equal(sum(line(0, 2)), 10000)
+})
+
+test('staff-only discounts, fulfilment notes, immediate handover and document settings', async (t) => {
+  const { db } = await setup(t)
+  const { sale } = require('../staff-sale.cjs')
+  const { dashboard, operate } = require('../admin.cjs')
+  const { read, create } = require('../orders.cjs')
+  const { issuer, saveIssuer } = require('../admin-settings.cjs')
+  const user = { name: 'Local', role: 'admin' }
+  const input = {
+    key: crypto.randomUUID(),
+    contact: { firstName: 'Test', lastName: 'Local', contactEmail: 'test@example.org' },
+    lines: [{ product: 'noel', variant: 'base', accessory: false, quantity: 1 }],
+    method: 'cash',
+    pickup: true,
+    paid: true,
+    immediate: true,
+    manualCents: 1000,
+    expected: 6300,
+    memo: 'interne',
+  }
+  assert.throws(() => db.transaction(() => create(db, 'client', input)), /prix/)
+  const ref = db.transaction(() => sale(db, user, input))
+  assert.equal(
+    db.transaction(() => sale(db, user, input)),
+    ref,
+  )
+  const [order] = dashboard(db).orders
+  assert.equal(order.staffNote, 'interne')
+  assert.equal(order.stage, 3)
+  assert.equal(order.totalCents, 6300)
+  assert.equal(order.immediate, true)
+  const publicOrder = read(db, db.one('SELECT * FROM orders WHERE ref=?', ref))
+  assert.equal(publicOrder.staffNote, undefined)
+  assert.equal(publicOrder.lines[0].units, undefined)
+  db.transaction(() =>
+    operate(db, user.name, {
+      ref,
+      version: order.version,
+      action: 'open-case',
+      index: 0,
+      kind: 'Garantie',
+      reason: 'Test',
+    }),
+  )
+  assert.equal(dashboard(db).orders[0].requests.length, 1)
+  const update = { revision: issuer(db).revision, name: 'Test' }
+  assert.throws(() => saveIssuer(db, user, update), /réservé/)
+  user.role = 'superadmin'
+  db.transaction(() => saveIssuer(db, user, update))
+  assert.equal(issuer(db).name, 'Test')
+  assert.throws(() => saveIssuer(db, user, update), /modifiés/)
 })

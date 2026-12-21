@@ -75,7 +75,7 @@ function renderPaper(invoice) {
         ? []
         : [o.street, o.postal + ' ' + o.town]
   $('docAddress').textContent = [
-    [o.firstName, o.lastName].filter(Boolean).join(' '),
+    invoice && o.billName ? o.billName : [o.firstName, o.lastName].filter(Boolean).join(' '),
     ...locationLines,
   ].join('\n')
   const method = o.method === 'cash' && o.immediate ? 'Espèces' : checkoutMethods[o.method]

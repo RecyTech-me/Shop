@@ -5,10 +5,20 @@ const { categories, products: samples } = require('../front/shared/fixtures.js')
 const day = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(ms)
 // Only expose the legacy public specification rows. Other fields include private staff notes.
 function attachSpecs(db, products) {
+  legacySpecs(db, products)
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='product_specs'"))
+    for (const row of db.all(
+      'SELECT p.slug,s.specs FROM product_specs s JOIN products p ON p.id=s.product',
+    )) {
+      const product = products.get(row.slug)
+      if (product) product.specs = JSON.parse(row.specs)
+    }
+}
+function legacySpecs(db, products) {
   if (!db.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_records'")) return
   const rows = db.all(`SELECT p.slug, json_extract(r.data,'$.info_rows_json') AS specs
     FROM products p JOIN legacy_records r ON r.kind='products' AND r.id=CAST(p.id AS TEXT)
-    WHERE p.published`)
+`)
   for (const row of rows) {
     const product = products.get(row.slug)
     if (!product || !row.specs) continue
@@ -240,4 +250,4 @@ function quote(db, input) {
     ...totals(subtotal, discount, shipping.fee * 100, input.method, input.pickup),
   }
 }
-module.exports = { catalog, landing, quote, totals, day }
+module.exports = { attachSpecs, catalog, landing, quote, totals, day }

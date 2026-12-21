@@ -12,10 +12,15 @@ function pages() {
     admin('orders.html'),
     admin('promotions.html'),
     admin('settings.html'),
-    admin('tools.html').split('</main>')[0] + '</main>',
+    admin('tools.html'),
+    admin('tracking.html'),
+    admin('emails.html'),
     admin('products.html').split('<div id="productEditor"')[0] + '</main>',
-    admin('stock.html').split('<div id="stockDetail"')[0] + '</main>',
-    admin('sale.html'),
+    admin('stock.html').replace(
+      /<div id="stockDetail"[\s\S]*?(?=<dialog aria-labelledby="warehouseTitle")/,
+      '',
+    ),
+    admin('sale.html').replace('<!-- promo -->', shared('promo.html').replaceAll('PREFIX', 'sale')),
   ]
   const html = read('admin.html')
     .replace('<!-- shared header -->', shared('symbols.html') + header)
@@ -24,6 +29,8 @@ function pages() {
   const js = [
     read('admin.js'),
     shared('pricing.js'),
+    shared('progress.js'),
+    shared('promo.js'),
     shared('shipping.js'),
     admin('sections.js'),
     admin('connected.js'),
@@ -37,7 +44,13 @@ function pages() {
       'stats',
       'dashboard',
       'promotions',
+      'scanner',
       'connected-sale',
+      'connected-options',
+      'detail',
+      'documents',
+      'connected-order',
+      'connected-templates',
     ].map((name) => admin(name + '.js')),
     "if(document.documentElement.dataset.session==='false')lock();else api('dashboard')",
   ].join('\n;\n')

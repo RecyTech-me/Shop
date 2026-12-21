@@ -177,6 +177,21 @@ function start(db, port = 4174, provider = null, gateway = null) {
           )
         : { name: 'admin', role: 'superadmin' }
       check(user, 'Session invalide.', 401)
+      const preview = /^\/api\/admin\/photos\/(\d+)\/(\d+)$/.exec(url)
+      if (preview && !post) {
+        const image = db.one(
+          'SELECT m.mime,m.content FROM product_photos f JOIN legacy_media m ON m.url=f.url WHERE f.product=? AND f.position=?',
+          preview[1],
+          preview[2],
+        )
+        check(image?.content, 'Image introuvable.', 404)
+        res.writeHead(200, {
+          ...headers,
+          'Content-Type': image.mime,
+          'Cache-Control': 'private, no-store',
+        })
+        return res.end(image.content)
+      }
       let additions = []
       if (uploading) {
         limit('photos:' + admin, 20)
@@ -204,6 +219,12 @@ function start(db, port = 4174, provider = null, gateway = null) {
               )
             }
             operate(db, user.name, input)
+          } else if (post && url === '/api/admin/category') {
+            require('./products.cjs').addCategory(db, user, input)
+          } else if (post && url === '/api/admin/issuer') {
+            require('./admin-settings.cjs').saveIssuer(db, user, input)
+          } else if (post && url === '/api/admin/template') {
+            require('./admin.cjs').saveTemplate(db, user, input)
           } else if (post && url === '/api/admin/promotion')
             require('./campaigns.cjs').save(db, user, input)
           else if (post && url === '/api/admin/sale')

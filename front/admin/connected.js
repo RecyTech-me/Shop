@@ -28,6 +28,8 @@ function saveCampaign(old, c) {
   api('promotion', { ...c, revision: old?.revision ?? null })
 }
 function clearPrivateViews() {
+  stopScanner()
+  resetDossier()
   if ($('promoDialog').open) $('promoDialog').close()
   for (const id of [
     'dashRecent',
@@ -55,7 +57,10 @@ function clearPrivateViews() {
     'saleRows',
     'saleHits',
     'migrationIssues',
+    'tagsRows',
     'alerts',
+    'historyRows',
+    'saleStatus',
     'title',
     'warehouseStats',
     'promoTarget',
@@ -82,6 +87,7 @@ const timeCH = new Intl.DateTimeFormat('fr-CH', {
   timeZone: 'Europe/Zurich',
 })
 function hydrate() {
+  shopPreferences = data.issuer
   const archived = data.history.map((o) => ({
     ...o,
     archived: true,
@@ -113,7 +119,9 @@ function hydrate() {
     return {
       ...o,
       adminRecord: true,
-      dates: [new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(date)],
+      dates: o.dates?.length
+        ? o.dates
+        : [new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(date)],
       time: timeCH.format(date),
     }
   })
@@ -122,6 +130,14 @@ function hydrate() {
     data.categories.forEach((name, i) => {
       if (i) category.add(new Option(name, String(i)))
     })
+  const currentCategory = category.value
+  category.querySelectorAll('[data-extra]').forEach((x) => x.remove())
+  for (const tag of data.tags) {
+    const option = new Option(tag, 'tag/' + tag)
+    option.dataset.extra = ''
+    category.add(option)
+  }
+  category.value = currentCategory
   campaigns = data.campaigns
   inventory = []
   catalog = new Map()
@@ -129,6 +145,7 @@ function hydrate() {
     const p = [item.name, data.categories[item.category], item.category, 0, 0, false, item.slug]
     const image = data.photos.find((x) => x.product === item.id)
     catalog.set(p, {
+      tags: item.tags,
       state: item.published ? 'live' : 'draft',
       photo: item.published && image ? '/api/photos/' + item.id + '/' + image.position : null,
       item,
@@ -153,6 +170,7 @@ function hydrate() {
 }
 function draw() {
   if (!data) return
+  stopScanner()
   hydrate()
   $('access').hidden = true
   $('views').hidden = $('adminNav').hidden = false
@@ -166,12 +184,14 @@ function draw() {
       parametres: 'settings',
       statistiques: 'analytics',
       nouvelle: 'sale',
-      dossier: 'workspace',
-      archive: 'workspace',
+      dossier: 'tracking',
+      archive: 'tracking',
       produits: key ? 'workspace' : 'productAdmin',
       stock: key ? 'workspace' : 'stockPage',
     }[page] || 'dashboard'
-  for (const view of $('views').children) view.hidden = view.id !== section
+  document.querySelectorAll('.dialog-error').forEach((e) => e.remove())
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()
+  for (const view of $('views').children) if (view.tagName === 'MAIN') view.hidden = view.id !== section
   $('workspace').hidden = section !== 'workspace'
   const tab =
     section === 'dashboard' || page === 'statistiques'
@@ -188,6 +208,16 @@ function draw() {
   $('alerts').replaceChildren()
   for (const r of data.reviews || [])
     $('alerts').append(el('p', 'Paiement à rapprocher · ' + r.ref + ' · ' + r.id))
+  if (page === 'stock' && key === 'historique') {
+    $('stockPage').hidden = false
+    $('workspace').hidden = true
+    drawIssues()
+    drawStock()
+    $('historyQuery').value = ''
+    $('historyQuery').oninput()
+    $('stockDialog').showModal()
+    return
+  }
   if (section === 'dashboard') return drawDashboard()
   if (section === 'orders') return drawOrders()
   if (section === 'analytics') return drawStats()
@@ -207,17 +237,6 @@ function draw() {
     $('title').textContent = product.name
     return renderUnits(list, product)
   }
-  if (page === 'stock' && key === 'historique') {
-    $('title').textContent = 'Historique des mouvements'
-    const back = el('a', '← Retour au stock', 'back-link')
-    back.href = '#stock'
-    list.append(back)
-    for (const m of data.movements)
-      list.append(
-        el('p', [new Date(m.created).toLocaleString('fr-CH'), m.actor, m.action, m.target].join(' · ')),
-      )
-    return
-  }
   const o = records.find((o) =>
     page === 'archive' ? o.archived && String(o.id) === key : !o.archived && o.ref === key,
   )
@@ -225,22 +244,7 @@ function draw() {
     location.replace('#accueil')
     return
   }
-  if (!o.archived) return detail(o, list)
-  $('title').textContent = 'Commande ' + o.ref
-  const back = el('a', '← Toutes les commandes', 'back-link')
-  back.href = '#commandes'
-  const panel = el('section', '', 'co-panel')
-  panel.append(
-    el('h2', o.firstName),
-    el('p', o.contactEmail),
-    el('p', [o.dates[0], stateOf(o)[1], paymentOf(o)[1], money(o.amount)].join(' · ')),
-  )
-  for (const line of o.lines)
-    panel.append(el('p', line.quantity + ' × ' + line.name + ' · ' + money(line.amount)))
-  const link = el('a', 'Ouvrir le dossier historique →', 'pref-link')
-  link.href = '/admin/orders/' + o.id
-  panel.append(el('p', 'Copie à la migration · lecture seule'), link)
-  list.append(back, panel)
+  connectedOrder(o)
 }
 const alerts = el('div')
 alerts.id = 'alerts'
@@ -267,13 +271,61 @@ function drawIssues() {
     }
   }
 }
+$('stockDialog').onclose = () => {
+  if (location.hash === '#stock/historique') location.hash = 'stock'
+}
+$('closeWarehouse').onclick = () => $('stockDialog').close()
+$('historyQuery').oninput = () => {
+  const q = normalizeSearch($('historyQuery').value)
+  const list = $('historyRows')
+  list.replaceChildren()
+  const labels = {
+    'block-unit': 'Blocage',
+    'unblock-unit': 'Déblocage',
+    'add-unit': 'Entrée en stock',
+    price: 'Prix',
+    reconcile: 'Vérification',
+    'resume-stock': 'Remise en stock',
+    'assign-tag': 'Attribution',
+  }
+  for (const m of data.movements) {
+    const group = m.action.endsWith('-unit')
+      ? data.stock.find((g) => g.units.some((u) => u.id === Number(m.target)))
+      : null
+    const unit = group?.units.find((u) => u.id === Number(m.target))
+    const line = [
+      new Date(m.created).toLocaleString('fr-CH'),
+      m.actor,
+      labels[m.action] || m.action,
+      group?.name,
+      unit?.identifier || m.target,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    if (normalizeSearch(line).includes(q)) list.append(el('p', line))
+  }
+  if (!list.childElementCount) list.append(el('p', 'Aucun mouvement trouvé.'))
+}
 $('historyBtn').onclick = () => (location.hash = 'stock/historique')
-$('manageCategories').textContent = 'Filtrer par catégorie'
+$('manageCategories').onclick = () => {
+  $('tagsRows').replaceChildren(
+    ...data.tags.map((tag) =>
+      el('p', tag + ' · ' + data.products.filter((p) => p.tags?.includes(tag)).length + ' fiches'),
+    ),
+  )
+  $('tagsForm').reset()
+  $('categoriesDialog').showModal()
+}
+$('closeTags').onclick = () => $('categoriesDialog').close()
+$('tagsForm').onsubmit = (e) => {
+  e.preventDefault()
+  api('category', { tag: $('tagName').value })
+}
 const category = el('select')
 category.id = 'connectedCategory'
 category.setAttribute('aria-label', 'Filtrer les produits par catégorie')
 category.add(new Option('Toutes les catégories', ''))
-$('manageCategories').replaceWith(category)
+$('manageCategories').before(category)
 category.onchange = productList
 $('statsMethod').add(new Option('Vente manuelle', 'manual'))
 $('settingForm').querySelector('.setting-actions').hidden = true
@@ -294,7 +346,7 @@ function drawSettings(key) {
   $('settingHeading').textContent = title
   const box = $('settingContent')
   const notes = {
-    association: ['RecyTech', 'Compte connecté · ' + data.account],
+    association: [shopPreferences.name, 'Compte connecté · ' + data.account],
     livraison: ['Emballage · 1 kg', 'Jusqu’à 10 kg · 12 CHF', 'Jusqu’à 30 kg · 21 CHF'],
     paiements: data.external
       ? [
@@ -311,6 +363,50 @@ function drawSettings(key) {
     ),
   }
   box.replaceChildren(...notes[id].map((text) => el('p', text)))
+  const settings = {
+    association: [
+      ['name', 'Nom'],
+      ['support', 'E-mail de contact'],
+      ['billing', 'Adresse de facturation'],
+      ['sender', 'Adresse d’expédition si différente'],
+    ],
+    paiements: [
+      ['holder', 'Titulaire du compte'],
+      ['bank', 'Banque'],
+      ['iban', 'IBAN'],
+      ['bic', 'BIC'],
+    ],
+  }[id]
+  const canEdit = data.role === 'superadmin'
+  $('settingForm').querySelector('.setting-actions').hidden = !settings || !canEdit
+  $('settingForm').onsubmit = (e) => e.preventDefault()
+  if (settings) {
+    const fields = el('div', '', 'co-fields')
+    box.append(el('h3', id === 'association' ? 'Documents de commande' : 'Virement sur facture'), fields)
+    for (const [key, text] of settings) {
+      const label = el('label', text, 'wide'),
+        input = Object.assign(el(['billing', 'sender'].includes(key) ? 'textarea' : 'input'), {
+          name: key,
+          value: shopPreferences[key] || '',
+          readOnly: !canEdit,
+          maxLength: 300,
+        })
+      if (key === 'support') input.type = 'email'
+      input.required = ['name', 'support'].includes(key)
+      label.append(input)
+      fields.append(label)
+    }
+    $('settingCancel').onclick = () => drawSettings(id)
+    $('settingForm').onsubmit = (e) => {
+      e.preventDefault()
+      if (canEdit)
+        api('issuer', {
+          revision: shopPreferences.revision,
+          ...Object.fromEntries(new FormData(e.target)),
+        })
+    }
+  }
+  if (id === 'messagerie') box.append(button('Modèles d’e-mails', openTemplates))
   if (id === 'association') {
     const a = el('a', 'Ouvrir la boutique →', 'pref-link')
     a.href = '/'

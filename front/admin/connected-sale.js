@@ -1,3 +1,20 @@
+const salePromo = promoControl(
+  'sale',
+  () => saleItems,
+  renderSale,
+  (l) => [...catalog.keys()].find((p) => p[6] === l.product),
+)
+let immediateSale = false
+$('manualToggle').onclick = () => {
+  $('manualBox').hidden = !$('manualBox').hidden
+  $('manualToggle').setAttribute('aria-expanded', String(!$('manualBox').hidden))
+  $('manualAmount').value = ''
+  renderSale()
+}
+$('manualAmount').oninput = renderSale
+function manualDiscount() {
+  return Math.round(($('manualAmount').valueAsNumber || 0) * 100)
+}
 let saleItems = [],
   saleKey
 function openSale() {
@@ -7,21 +24,39 @@ function openSale() {
   $('salePaid').value = 'due'
   $('saleHits').hidden = true
   $('saleContact').open = true
+  salePromo.reset()
+  $('manualBox').hidden = true
+  $('manualToggle').setAttribute('aria-expanded', 'false')
   setSaleMode(true)
 }
-for (const id of ['saleCamera', 'manualToggle']) $(id).hidden = true
-$('saleMemo').parentElement.hidden = true
+function saleScan(code) {
+  stopScanner()
+  $('saleSearch').value = code
+  saleHitsList()
+  const hits = $('saleHits').querySelectorAll('button')
+  if (hits.length === 1 && hits[0].dataset.serial) hits[0].click()
+  else $('saleStatus').textContent = 'Vérifiez le numéro de série et la configuration.'
+}
+$('saleSearch').onkeydown = (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault()
+    saleScan(e.target.value)
+  }
+}
 $('saleContact').querySelector('summary').textContent = 'Coordonnées'
 for (const id of ['saleFirst', 'saleLast', 'saleEmail']) $(id).required = true
-$('saleSearch').placeholder = 'Produit ou configuration'
+$('saleSearch').placeholder = 'Produit, configuration ou Service Tag'
 $('saleSearch').setAttribute('aria-label', 'Rechercher un produit')
 for (const b of $('saleModes').children) {
-  b.hidden = b.dataset.mode === 'now'
-  b.onclick = () => setSaleMode(b.dataset.mode === 'later')
+  b.onclick = () => setSaleMode(b.dataset.mode !== 'ship', b.dataset.mode === 'now')
 }
-function setSaleMode(pickup) {
+function setSaleMode(pickup, now = false) {
+  immediateSale = now
+  $('salePaid').disabled = now
+  if (now) $('salePaid').value = 'paid'
+  else $('salePaid').value = 'due'
   for (const b of $('saleModes').children)
-    b.setAttribute('aria-pressed', String(b.dataset.mode === (pickup ? 'later' : 'ship')))
+    b.setAttribute('aria-pressed', String(b.dataset.mode === (now ? 'now' : pickup ? 'later' : 'ship')))
   $('saleAddress').hidden = $('saleAddress').disabled = pickup
   $('salePay').replaceChildren()
   for (const method of pickup ? ['cash', 'transfer'] : ['transfer'])
@@ -32,15 +67,22 @@ function saleHitsList() {
   const box = $('saleHits'),
     term = normalizeSearch($('saleSearch').value)
   box.replaceChildren()
+  $('saleStatus').textContent = ''
   box.hidden = false
   for (const { item } of catalog.values())
     if (item.published)
       for (const v of item.variants) {
-        const limit = data.stock.find((g) => g.id === v.id)?.available
+        const group = data.stock.find((g) => g.id === v.id)
+        const limit = group?.available
+        const serial =
+          term &&
+          !group?.pool &&
+          group?.units.find((u) => !u.blocked && !u.ref && normalizeSearch(u.identifier) === term)
+            ?.identifier
         const name = item.name + ' · ' + v.label
-        if (!limit || !normalizeSearch(name).includes(term)) continue
+        if (!limit || (!serial && !normalizeSearch(name).includes(term))) continue
         box.append(
-          button(name + ' · ' + money(v.cents), () => {
+          button(name + (serial ? ' · ' + serial : '') + ' · ' + money(v.cents), () => {
             let line = saleItems.find((l) => l.id === v.id)
             if (!line)
               saleItems.push({
@@ -52,12 +94,20 @@ function saleHitsList() {
                 variant: v.code,
                 quantity: 1,
                 limit,
+                serials: serial ? [serial] : [],
               })
-            else if (line.quantity < limit) line.quantity++
+            else if (serial && line.serials.includes(serial))
+              $('saleStatus').textContent = 'Exemplaire déjà ajouté.'
+            else if (line.quantity < limit) {
+              line.quantity++
+              if (serial) line.serials.push(serial)
+            } else if (serial && line.serials.length < line.quantity) line.serials.push(serial)
+            if (serial) $('saleSearch').value = ''
             box.hidden = true
             renderSale()
           }),
         )
+        if (serial) box.lastChild.dataset.serial = serial
       }
   if (!box.children.length) box.textContent = 'Aucun article disponible.'
 }
@@ -76,8 +126,9 @@ function renderSale() {
     })
     add.disabled = l.quantity >= l.limit
     row.append(
-      el('span', l.name),
+      el('span', [l.name, ...l.serials].join(' · ')),
       button('−', () => {
+        if (l.serials.length === l.quantity) l.serials.pop()
         if (!--l.quantity) saleItems.splice(saleItems.indexOf(l), 1)
         renderSale()
       }),
@@ -89,7 +140,23 @@ function renderSale() {
   }
   const pickup = $('saleAddress').disabled
   const fee = pickup ? 0 : quoteDelivery(saleItems)?.fee
-  const { subtotal, saving, total } = discountTotals(saleItems, $('salePay').value, null, fee)
+  salePromo.validate()
+  const manual = manualDiscount()
+  $('manualToggle').disabled = !!salePromo.current
+  $('manualAmount').disabled = !!salePromo.current
+  $('saleToggle').disabled = !!manual
+  $('saleApply').disabled = !!manual
+  $('manualRow').hidden = !manual
+  $('manualSum').textContent = '− ' + money(manual)
+  const { subtotal, saving, total } = discountTotals(
+    saleItems,
+    $('salePay').value,
+    salePromo.current,
+    fee,
+    10,
+    manual,
+  )
+  $('manualAmount').max = subtotal
   $('saleSubtotal').textContent = format(subtotal)
   $('saleDiscountRow').hidden = !saving
   $('saleDiscount').textContent = '− ' + format(saving)
@@ -114,12 +181,17 @@ $('saleForm').onsubmit = (e) => {
   }
   api('sale', {
     key: saleKey,
+    memo: value('Memo'),
+    code: salePromo.current?.code,
+    manualCents: manualDiscount(),
+    immediate: immediateSale,
     contact,
     method: value('Pay'),
     paid: value('Paid') === 'paid',
     pickup: $('saleAddress').disabled,
     expected: renderSale(),
-    lines: saleItems.map(({ product, variant, quantity }) => ({
+    lines: saleItems.map(({ product, variant, quantity, serials }) => ({
+      serials,
       product,
       variant,
       quantity,

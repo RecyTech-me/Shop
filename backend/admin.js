@@ -98,6 +98,17 @@ async function api(path, input, afterLogin = false, files = []) {
         $('promoError').textContent = message
         return
       }
+      const dialog = document.querySelector('dialog[open]')
+      if (dialog) {
+        let error = dialog.querySelector('.dialog-error')
+        if (!error) {
+          error = el('p', '', 'dialog-error')
+          error.setAttribute('role', 'alert')
+          dialog.prepend(error)
+        }
+        error.textContent = message
+        return
+      }
       $('notice').textContent = message
       $('notice').scrollIntoView({ block: 'center' })
     }
@@ -110,7 +121,16 @@ async function api(path, input, afterLogin = false, files = []) {
   }
 }
 function productEditor(list, item) {
-  const form = el('form', '', 'co-panel')
+  const form = el('form', '', 'editor-layout')
+  const left = el('div', '', 'editor-left'),
+    right = el('aside', '', 'editor-side'),
+    general = el('section', '', 'co-panel'),
+    config = el('section', '', 'co-panel'),
+    gallery = el('section', '', 'co-panel'),
+    publishPanel = el('section', '', 'co-panel')
+  form.append(left, right)
+  left.append(general, config)
+  right.append(gallery, publishPanel)
   form.id = 'productEditor'
   const fields = el('div', '', 'co-fields')
   function field(parent, title, value, options = {}, tag = 'input') {
@@ -145,13 +165,24 @@ function productEditor(list, item) {
         min: 1,
         max: 29000,
       })
+  const tags = data.tags.map((tag) => {
+    const label = el('label', tag, 'co-check')
+    const box = Object.assign(el('input'), {
+      type: 'checkbox',
+      value: tag,
+      checked: !!item?.tags?.includes(tag),
+    })
+    label.prepend(box)
+    fields.append(label)
+    return box
+  })
   const variants = el('div')
-  function addVariant(v) {
+  function addVariant(v, generated = false) {
     const row = el('fieldset', '', 'co-fields')
     row.append(el('legend', 'Configuration'))
     const code = field(row, 'Code unique', v?.code ?? (variants.childElementCount ? '' : 'base'), {
       maxLength: 40,
-      disabled: !!v,
+      disabled: !!v && !generated,
     })
     const label = field(
       row,
@@ -165,7 +196,7 @@ function productEditor(list, item) {
       max: '99999',
       step: '0.01',
     })
-    if (!v && variants.childElementCount)
+    if ((!v || generated) && variants.childElementCount)
       row.append(button('Retirer cette configuration', () => row.remove()))
     const weight =
       !item?.pack && variants.childElementCount
@@ -176,6 +207,7 @@ function productEditor(list, item) {
             required: false,
           })
         : null
+    row.setLabel = (value) => (label.value = value)
     row.readVariant = () => ({
       grams: weight?.value ? weight.valueAsNumber : (grams?.valueAsNumber ?? 0),
       code: code.value,
@@ -186,16 +218,55 @@ function productEditor(list, item) {
   }
   if (item) item.variants.forEach(addVariant)
   else addVariant()
-  form.append(el('h2', item ? item.name : 'Nouveau produit'), fields, variants)
-  if (!item?.pack) form.append(button('Ajouter une configuration', () => addVariant()))
-  const images = field(fields, 'Ajouter des photos', '', {
+  const specs = el('div')
+  function addSpec(key = '', value = '') {
+    const row = el('div', '', 'co-fields')
+    const label = field(row, 'Caractéristique', key, { maxLength: 120 }),
+      content = field(row, 'Valeur', value, { maxLength: 1000 })
+    label.parentElement.className = content.parentElement.className = ''
+    row.readSpec = () => [label.value, content.value]
+    row.append(button('Retirer', () => row.remove()))
+    specs.append(row)
+  }
+  for (const [k, v] of item?.specs || []) addSpec(k, v)
+  general.append(
+    el('h2', item?.name || 'Informations'),
+    fields,
+    el('h2', 'Caractéristiques'),
+    specs,
+    button('Ajouter une caractéristique', () => addSpec()),
+  )
+  config.append(el('h2', 'Configurations'), variants)
+  gallery.append(el('h2', 'Photos'))
+  const thumbs = el('div', '', 'admin-gallery')
+  if (item)
+    for (const photo of data.photos.filter((p) => p.product === item.id)) {
+      const link = Object.assign(el('a'), {
+        href: '/api/admin/photos/' + item.id + '/' + photo.position,
+        target: '_blank',
+        rel: 'noopener',
+      })
+      thumbs.append(link)
+      link.append(
+        Object.assign(el('img'), {
+          src: '/api/admin/photos/' + item.id + '/' + photo.position,
+          alt: 'Photo ' + thumbs.childElementCount,
+        }),
+      )
+    }
+  gallery.append(thumbs)
+  const photoFields = el('div', '', 'co-fields')
+  gallery.append(photoFields)
+  if (!item?.pack) config.append(button('Ajouter une configuration', () => addVariant()))
+  if (!item?.pack) optionGroup(config, variants, addVariant)
+  const images = field(photoFields, 'Ajouter des photos', '', {
     type: 'file',
     multiple: true,
     accept: 'image/jpeg,image/png,image/webp',
     required: false,
   })
   images.id = 'productPhotos'
-  fields.append(
+  photoFields.append(
     el(
       'small',
       'JPEG, PNG ou WebP · 10 photos et 16 Mo au total par envoi. Conversion automatique en WebP. Les nouvelles photos sont ajoutées à la suite de la galerie.',
@@ -214,7 +285,12 @@ function productEditor(list, item) {
   const publish = el('label', 'Publier dans la boutique', 'co-check')
   const published = Object.assign(el('input'), { type: 'checkbox', checked: !!item?.published })
   publish.prepend(published)
-  form.append(
+  if (item && !item.pack)
+    publishPanel.append(
+      Object.assign(el('a', 'Gérer le stock →', 'pref-link'), { href: '#stock/' + item.slug }),
+    )
+  publishPanel.append(
+    el('h2', 'Publication'),
     publish,
     el(
       'p',
@@ -230,10 +306,12 @@ function productEditor(list, item) {
       {
         id: item?.id,
         revision: item?.revision,
+        specs: [...specs.children].map((r) => r.readSpec()),
         name: name.value,
         label: label.value,
         description: description.value,
         slug: slug.value,
+        tags: tags.filter((x) => x.checked).map((x) => x.value),
         category: Number(category.value),
         grams: grams?.valueAsNumber ?? 0,
         published: published.checked,
@@ -243,21 +321,65 @@ function productEditor(list, item) {
       images.files,
     )
   }
-  list.replaceChildren(form)
+  list.replaceChildren(
+    Object.assign(el('a', '← Tous les produits', 'back-link'), { href: '#produits' }),
+    form,
+  )
   form.scrollIntoView({ block: 'start' })
   name.focus({ preventScroll: true })
 }
-let stockQuery = ''
+let chosenGroup,
+  stockQuery = ''
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 function inventoryUnits(item, row) {
   const details = el('details', '', 'inventory')
   const summary = el('summary')
-  details.append(summary)
+  const toolbar = el('div', '', 'stock-actions')
+  const states = el('select')
+  states.setAttribute('aria-label', 'Filtrer les exemplaires')
+  for (const [key, name] of Object.entries({ all: 'Tous', ...statusText }))
+    states.add(new Option(name, key))
+  const bulk = button('Gérer la sélection', () => {
+    const chosen = entries.filter((e) => e.box.checked && !e.line.hidden)
+    if (!chosen.length) return
+    const operation = chosen[0].unit.blocked ? 'unblock' : 'block'
+    if (
+      confirm(
+        (operation === 'block' ? 'Bloquer' : 'Débloquer') +
+          ' les ' +
+          chosen.length +
+          ' exemplaires sélectionnés ?',
+      )
+    )
+      api('stock', { action: 'bulk', variant: item.id, operation, units: chosen.map((e) => e.unit.id) })
+  })
+  const update = () => {
+    const chosen = entries.filter((e) => e.box.checked && !e.line.hidden)
+    bulk.hidden = !chosen.length
+    bulk.disabled = chosen.length > 100 || chosen.some((e) => e.unit.blocked !== chosen[0].unit.blocked)
+    bulk.textContent = bulk.disabled
+      ? 'Sélectionnez 1 à 100 exemplaires du même état'
+      : 'Gérer la sélection (' + chosen.length + ')'
+  }
+  toolbar.append(states, bulk)
+  details.append(summary, toolbar)
   const entries = item.units.map((unit) => {
     const line = el('div')
     line.append(el('span', unit.identifier + (unit.kind === 'internal' ? ' · Interne' : '')))
-    if (unit.ref) line.append(el('span', 'Attribué à ' + unit.ref))
+    const box = Object.assign(el('input'), { type: 'checkbox', onchange: update })
+    box.setAttribute('aria-label', 'Sélectionner ' + unit.identifier)
+    const status = unitState({
+      hold: unit.blocked,
+      ref: unit.ref ? data.orders.find((o) => o.ref === unit.ref) || { ref: unit.ref } : null,
+    })
+    if (unit.ref)
+      line.append(
+        Object.assign(el('a', statusText[status] + ' · ' + unit.ref, 'pref-link'), {
+          href: '#dossier/' + unit.ref,
+        }),
+      )
     else {
+      line.prepend(box)
       line.append(el('span', unit.blocked ? 'Bloqué' : 'Disponible'))
       line.append(
         button(unit.blocked ? 'Débloquer' : 'Bloquer', () => {
@@ -266,27 +388,45 @@ function inventoryUnits(item, row) {
       )
     }
     details.append(line)
-    return { line, key: normalize(unit.identifier + ' ' + (unit.ref || '')) }
+    return { line, unit, box, status, key: normalize(unit.identifier + ' ' + (unit.ref || '')) }
   })
   row.append(details)
   const model = normalize(item.name + ' ' + item.label)
-  return (query) => {
+  let term = ''
+  states.onchange = () => apply(term)
+  function apply(query) {
+    term = query
     const match = model.includes(query)
     let count = 0
-    for (const { line, key } of entries) {
-      line.hidden = !match && !key.includes(query)
+    let hits = 0
+    for (const { line, key, status, box } of entries) {
+      const found = match || key.includes(query)
+      if (found) hits++
+      line.hidden = !found || (states.value !== 'all' && states.value !== status)
+      if (line.hidden) box.checked = false
       if (!line.hidden) count++
     }
     summary.textContent = 'Exemplaires (' + count + ')'
-    details.open = !match && count > 0
-    row.hidden = !match && !count
-    return !row.hidden
+    update()
+    details.open = true
+    return match || hits > 0
   }
+  return apply
 }
 function renderUnits(list, product) {
   const back = el('a', '← Retour au stock', 'back-link')
   back.href = '#stock'
-  list.append(back)
+  list.append(
+    back,
+    Object.assign(el('a', 'Gérer le produit →', 'editCatalog'), { href: '#produits/' + product.slug }),
+  )
+  const layout = el('div', '', 'inventory-layout'),
+    rail = el('aside', '', 'variant-rail'),
+    choices = el('div'),
+    units = el('div', '', 'unit-panel')
+  choices.id = 'stockOptions'
+  rail.append(el('h2', 'Configurations'), choices)
+  layout.append(rail, units)
   const groups = data.stock.filter((item) => item.product === product.id)
   const tags = data.tagOptions.find((x) => x.product === product.id)
   if (tags) tagEditor(list, tags, groups)
@@ -296,7 +436,7 @@ function renderUnits(list, product) {
   const filters = el('div', '', 'co-fields')
   filters.append(title)
   const empty = el('p', 'Aucun exemplaire ou produit trouvé.')
-  list.append(filters, empty)
+  list.append(filters, empty, layout)
   const rows = []
   for (const item of groups) {
     const row = el('section', '', 'co-panel')
@@ -313,7 +453,24 @@ function renderUnits(list, product) {
       ),
     )
     if (item.pool && !tags) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
-    rows.push(inventoryUnits(item, row))
+    const filter = inventoryUnits(item, row)
+    const choice = button(
+      '',
+      () => {
+        chosenGroup = item.id
+        search.oninput()
+      },
+      '',
+    )
+    choice.append(
+      el('b', item.label),
+      el(
+        'span',
+        money(item.cents) + ' · ' + (item.pool ? 'Stock partagé' : item.available + ' disponibles'),
+      ),
+    )
+    choices.append(choice)
+    rows.push({ filter, row, choice, id: item.id })
     const add = button('Ajouter un exemplaire', () => {
       const form = el('form', '', 'co-fields')
       const field = el('label', 'Service Tag ou numéro de série', 'wide'),
@@ -382,185 +539,21 @@ function renderUnits(list, product) {
       })
     }
     row.insertBefore(price, row.lastChild)
-    list.append(row)
+    units.append(row)
   }
   search.oninput = () => {
     stockQuery = search.value
     const query = normalize(stockQuery.trim())
-    empty.hidden = rows.map((filter) => filter(query)).some(Boolean)
+    const matches = rows.filter(({ filter, choice }) => !(choice.hidden = !filter(query)))
+    const selected = matches.find((x) => x.id === chosenGroup) || matches[0]
+    for (const x of rows) {
+      x.row.hidden = x !== selected
+      x.choice.setAttribute('aria-pressed', String(x === selected))
+    }
+    empty.hidden = !!selected
+    layout.hidden = !selected
   }
   search.oninput()
-}
-const payment = (o) =>
-  o.cancelled && o.payment === 'paid'
-    ? 'À rembourser'
-    : {
-        paid: 'Payé',
-        due: o.cancelled ? 'Annulé' : 'En attente',
-        failed: 'Échoué',
-        refunded: 'Remboursé',
-      }[o.payment]
-const state = (o) =>
-  o.expired
-    ? 'Expirée'
-    : o.cancelled
-      ? 'Annulée'
-      : [
-          'À préparer',
-          'En préparation',
-          o.pickup ? 'Prête au retrait' : 'Expédiée',
-          o.pickup ? 'Retirée' : 'Livrée',
-        ][o.stage]
-function detail(o, list) {
-  $('title').textContent = 'Commande ' + o.ref
-  const back = el('a', '← Toutes les commandes', 'back-link')
-  back.href = '#commandes'
-  list.append(back)
-  const panel = el('section', '', 'co-panel'),
-    ops = el('div', '', 'mail-buttons')
-  const act = (action, extra = {}) => api('order', { ref: o.ref, version: o.version, action, ...extra })
-  const confirmAction = (title, action) =>
-    ops.append(
-      button(title, () => {
-        ops.replaceChildren(
-          el('b', title + ' ?'),
-          button('Annuler', draw),
-          button('Confirmer', () => act(action), 'basket-save'),
-        )
-      }),
-    )
-  panel.append(
-    el('h2', state(o) + ' · ' + money(o.totalCents)),
-    el(
-      'p',
-      payment(o) +
-        ' · ' +
-        { cash: 'Espèces', transfer: 'Virement', card: 'Carte', bitcoin: 'Bitcoin' }[o.method],
-    ),
-    el('p', [o.firstName, o.lastName, o.contactEmail, o.phone].filter(Boolean).join(' · ')),
-    el('p', o.pickup ? 'Retrait sur rendez-vous' : [o.street, o.postal, o.town].join(' ')),
-  )
-  if (o.customerNote) panel.append(el('p', o.customerNote))
-  for (const l of o.lines)
-    panel.append(
-      el(
-        'p',
-        l.quantity +
-          ' × ' +
-          [l.name, l.configuration, l.accessory ? 'Câble vidéo' : '', ...l.units]
-            .filter(Boolean)
-            .join(' · '),
-      ),
-    )
-  const online = data.external && ['card', 'bitcoin'].includes(o.method)
-  if (!online && o.cancelled && o.payment === 'paid')
-    confirmAction('Enregistrer le remboursement externe', 'refund')
-  if (!o.cancelled) {
-    if (!online && o.payment === 'due') {
-      confirmAction(
-        ['card', 'bitcoin'].includes(o.method)
-          ? 'Simuler la confirmation du paiement'
-          : 'Confirmer l’encaissement',
-        'paid',
-      )
-      if (['card', 'bitcoin'].includes(o.method)) confirmAction('Simuler un échec', 'failed')
-    }
-    if (o.stage < 3 && (o.payment === 'paid' || (o.method === 'cash' && o.stage < 2)))
-      confirmAction(
-        [
-          'Commencer la préparation',
-          o.pickup ? 'Prête au retrait' : 'Confirmer l’expédition',
-          o.pickup ? 'Confirmer le retrait' : 'Confirmer la livraison',
-        ][o.stage],
-        'advance',
-      )
-  }
-  panel.append(ops)
-  list.append(panel)
-  if (o.parcels.length && !o.cancelled) {
-    const form = el('form', '', 'co-panel')
-    form.append(el('h2', 'Suivi des colis'))
-    const rows = o.parcels.map((p, i) => {
-      const fields = el('div', '', 'co-fields')
-      const inputs = ['carrier', 'parcelRef'].map((k, j) => {
-        const label = el('label', j ? 'N° de suivi' : 'Colis ' + (i + 1) + ' · Transporteur'),
-          input = el('input')
-        input.required = true
-        input.value = p[k] || ''
-        label.append(input)
-        fields.append(label)
-        return input
-      })
-      form.append(fields)
-      return inputs
-    })
-    form.append(el('button', 'Enregistrer le suivi', 'pref-link'))
-    form.onsubmit = (e) => {
-      e.preventDefault()
-      act('tracking', { parcels: rows.map(([a, b]) => ({ carrier: a.value, parcelRef: b.value })) })
-    }
-    list.append(form)
-  }
-  for (const c of o.requests) {
-    const row = el('section', '', 'co-panel')
-    row.append(el('h2', c.kind + ' · ' + o.lines[c.index].name), el('p', c.reason), el('p', c.status))
-    if (c.status !== 'Clôturée')
-      row.append(
-        button(c.status === 'En cours' ? 'Clôturer' : 'Prendre en charge', () =>
-          act('claim', { claim: c.id, status: c.status === 'En cours' ? 'Clôturée' : 'En cours' }),
-        ),
-      )
-    list.append(row)
-  }
-  const messages = el('section', '', 'co-panel')
-  messages.append(el('h2', 'Messages'))
-  for (const m of o.mail)
-    messages.append(
-      el(
-        'p',
-        m.subject + ' · ' + m.recipient + (data.external ? ' · Enregistré' : ' · Enregistré localement'),
-      ),
-    )
-  messages.append(
-    button('Écrire au client', () => {
-      const form = el('form', '', 'co-fields'),
-        subject = el('input'),
-        body = el('textarea')
-      subject.value = 'Commande ' + o.ref + ' · ' + state(o)
-      body.value =
-        'Bonjour ' +
-        o.firstName +
-        ',\n\n' +
-        (o.stage === 2 && !o.cancelled
-          ? o.pickup
-            ? 'Votre commande est prête au retrait.'
-            : 'Votre commande a été expédiée.\n' +
-              o.parcels.map((p) => [p.carrier, p.parcelRef].filter(Boolean).join(' ')).join('\n')
-          : '') +
-        '\n\nL’équipe RecyTech'
-      body.rows = 8
-      for (const [name, input] of [
-        ['Objet', subject],
-        ['Message', body],
-      ]) {
-        input.required = true
-        const label = el('label', name, 'wide')
-        label.append(input)
-        form.append(label)
-      }
-      form.append(
-        button('Annuler', draw),
-        el('button', data.external ? 'Envoyer' : 'Enregistrer localement', 'basket-save'),
-      )
-      form.onsubmit = (e) => {
-        e.preventDefault()
-        act('message', { subject: subject.value, body: body.value })
-      }
-      messages.lastChild.replaceWith(form)
-      subject.focus()
-    }),
-  )
-  list.append(messages)
 }
 $('accountForm').onsubmit = (e) => {
   e.preventDefault()

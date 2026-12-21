@@ -240,9 +240,45 @@
   margin-block: 16px;
   overflow-wrap: anywhere;
 }
-.connected-admin #productEditor {
-  max-width: 780px;
-  margin-inline: auto;
+.connected-admin #productEditor :is(fieldset, section, input),
+.connected-admin .unit-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connected-admin .admin-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+  margin-block: 16px;
+}
+.connected-admin .admin-gallery img {
+  width: 100%;
+  height: 100px;
+  object-fit: contain;
+}
+.connected-admin #results .inventory-layout {
+  margin-top: 24px;
+}
+.connected-admin #results .editCatalog {
+  float: right;
+}
+.connected-admin #mailHistory details {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.connected-admin #mailHistory summary {
+  cursor: pointer;
+}
+.connected-admin :is(#mailHistory p, #assigned, #orderNote, #dispatchInfo p, #mailText) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.connected-admin .dialog-error {
+  color: #923622;
+  padding: 12px;
+}
+.connected-admin .co-panel h2:not(:first-child) {
+  margin-top: 24px;
 }
 .connected-admin #productEditor textarea,
 .connected-admin #productEditor select {
@@ -287,7 +323,7 @@
 .connected-admin .inventory div {
   border-bottom: 1px solid var(--line);
 }
-.connected-admin .inventory span:first-child {
+.connected-admin .inventory span:first-of-type {
   flex: 1 1 160px;
 }
 .connected-admin .stock-actions button {

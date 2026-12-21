@@ -90,6 +90,7 @@ function read(db, row, staff = false) {
     lines,
     pickup: !!row.pickup,
     fee: row.fee / 100,
+    manualCents: row.promo ? 0 : row.discount,
     promo: row.promo ? { code: row.promo, cents: row.discount } : null,
     totalCents: row.total,
     requests,
@@ -105,7 +106,7 @@ function attempt(db, id, method, total) {
   )
 }
 // Caller owns BEGIN IMMEDIATE. Validate and allocate under the same write lock.
-function create(db, owner, input) {
+function create(db, owner, input, staffSale = false) {
   check(typeof input.key === 'string' && /^[a-f0-9-]{36}$/.test(input.key), 'Clé de commande invalide.')
   const fingerprint = digest(JSON.stringify(input))
   const previous = db.one('SELECT * FROM orders WHERE owner=? AND request=?', owner, input.key)
@@ -114,6 +115,14 @@ function create(db, owner, input) {
     return read(db, previous)
   }
   const q = quote(db, input)
+  const staffDiscount = staffSale && input.manualCents
+  if (staffDiscount) {
+    check(
+      !q.code && Number.isSafeInteger(staffDiscount) && staffDiscount > 0 && staffDiscount <= q.subtotal,
+      'Remise invalide.',
+    )
+    Object.assign(q, totals(q.subtotal, staffDiscount, q.fee, input.method, input.pickup))
+  }
   check(input.expected === q.total, 'Le prix a changé. Vérifiez le panier.', 409)
   const details = contact(input.contact, input.pickup),
     now = db.now(),
@@ -139,7 +148,12 @@ function create(db, owner, input) {
     q.saving,
     q.total,
   ).lastInsertRowid
-  for (const { v, quantity, addon, parts } of q.lines) {
+  for (const [index, { v, quantity, addon, parts }] of q.lines.entries()) {
+    const serials = staffSale ? (input.lines[index].serials ?? []) : []
+    check(
+      Array.isArray(serials) && serials.length <= quantity && (!serials.length || (!v.pack && !v.pool)),
+      'Sélection de série invalide.',
+    )
     const line = db.run(
       'INSERT INTO lines(sale,variant,name,label,unit,quantity,addon) VALUES(?,?,?,?,?,?,?)',
       id,
@@ -151,7 +165,19 @@ function create(db, owner, input) {
       addon,
     ).lastInsertRowid
     for (const { item, qty } of parts) {
-      const count = qty * quantity
+      for (const serial of serials) {
+        check(
+          db.run(
+            'INSERT INTO allocations(line,unit) SELECT ?,id FROM available WHERE variant=? AND identifier=?',
+            line,
+            item.vid,
+            text(serial, 100),
+          ).changes === 1,
+          'Exemplaire déjà attribué ou indisponible.',
+          409,
+        )
+      }
+      const count = qty * quantity - serials.length
       const allocated = db.run(
         'INSERT INTO allocations(line,unit) SELECT ?,id FROM available WHERE variant=? ORDER BY id LIMIT ?',
         line,

@@ -3,11 +3,24 @@ const { check } = require('./db.cjs')
 const { read, text, day } = require('./orders.cjs')
 const { productList, categories } = require('./products.cjs')
 function dashboard(db) {
+  const dispatch = new Map(
+    db.one("SELECT 1 FROM sqlite_master WHERE name='dispatch_notes'")
+      ? db.all('SELECT * FROM dispatch_notes').map(({ sale, ...notes }) => [sale, notes])
+      : [],
+  )
+  const immediate = new Set(
+    db.all("SELECT target FROM events WHERE action='immediate-sale'").map((e) => e.target),
+  )
+  const delivery = db.one("SELECT 1 FROM sqlite_master WHERE name='delivery'")
   const orders = db.all('SELECT * FROM orders ORDER BY id DESC').map((row) => ({
     ...read(db, row, true),
+    immediate: immediate.has(row.ref),
     created: row.created,
+    subtotalCents: row.subtotal,
+    savingCents: row.saving,
+    ...dispatch.get(row.id),
     mail: db.all(
-      "SELECT recipient,subject,created FROM mail WHERE sale=? AND kind='message' ORDER BY id DESC",
+      `SELECT recipient,subject,body,created,${delivery ? 'd.sent' : 'NULL sent'} FROM mail m ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} WHERE sale=? AND kind IN ('message','notice') ORDER BY m.id DESC`,
       row.id,
     ),
   }))
@@ -38,24 +51,37 @@ function dashboard(db) {
       item.available = index.get(pool).available
     }
   const history = migrated
-    ? db.all(`SELECT o.id,o.ref,o.status,o.amount,o.created,o.provider,
+    ? db.all(`SELECT o.id,o.ref,o.status,o.amount,o.created,o.provider,json_extract(r.data,'$.metadata_json') metadata,
     json_extract(r.data,'$.customer_name') customer,json_extract(r.data,'$.customer_email') email
     FROM legacy_orders o LEFT JOIN legacy_records r ON r.kind='orders' AND r.id=CAST(o.id AS TEXT) ORDER BY o.id DESC`)
     : []
   const archive = new Map(history.map((o) => [o.id, Object.assign(o, { lines: [] })]))
   if (migrated)
     for (const { sale, ...line } of db.all(
-      'SELECT sale,name,quantity,amount FROM legacy_lines ORDER BY sale,position',
+      'SELECT sale,l.name,quantity,amount,options,p.slug product FROM legacy_lines l LEFT JOIN products p ON p.id=l.product ORDER BY sale,position',
     ))
       archive.get(sale).lines.push(line)
+  for (const o of history) {
+    hydrateArchive(o)
+    o.mail = []
+  }
+  if (migrated)
+    for (const m of db.all(
+      `SELECT json_extract(data,'$.order_id') sale,json_extract(data,'$.kind') audience,json_extract(data,'$.status') status,json_extract(data,'$.sent_at') sent FROM legacy_records WHERE kind='mail_outbox' ORDER BY sent DESC`,
+    ))
+      archive.get(Number(m.sale))?.mail.push(m)
   const products = productList(db)
   return {
+    issuer: require('./admin-settings.cjs').issuer(db),
+    templates: db.one("SELECT 1 FROM sqlite_master WHERE name='message_templates'")
+      ? db.all('SELECT * FROM message_templates')
+      : [],
     tagOptions: products.filter(isLatitude).map((p) => tagOptions(db, p.id)),
     movements: db.all(
       "SELECT created,actor,action,target FROM events WHERE action IN ('block','unblock','add-unit','price','reconcile','resume-stock','assign-tag') ORDER BY id DESC LIMIT 200",
     ),
     photos: db.one("SELECT 1 FROM sqlite_master WHERE name='product_photos'")
-      ? db.all('SELECT product,min(position) position FROM product_photos GROUP BY product')
+      ? db.all('SELECT product,position FROM product_photos ORDER BY product,position')
       : [],
     campaigns: require('./campaigns.cjs').list(db),
     history,
@@ -66,6 +92,9 @@ function dashboard(db) {
       : [],
     orders,
     products,
+    tags: db.one("SELECT 1 FROM sqlite_master WHERE name='catalog_tags'")
+      ? db.all('SELECT tag FROM catalog_tags ORDER BY tag').map((r) => r.tag)
+      : [],
     categories: categories.map(([name]) => name),
     stock,
   }
@@ -90,6 +119,17 @@ function reconcile(db, user, input) {
   db.event(user.name, 'reconcile', input.issue)
 }
 function stock(db, actor, input) {
+  if (input.action === 'bulk') {
+    check(
+      ['block', 'unblock'].includes(input.operation) &&
+        Array.isArray(input.units) &&
+        input.units.length > 0 &&
+        input.units.length <= 100,
+    )
+    for (const unit of input.units)
+      stock(db, actor, { action: input.operation, variant: input.variant, unit })
+    return
+  }
   if (input.action === 'assign-tags') return assignTags(db, actor, input)
   check(Number.isSafeInteger(input.variant))
   const variant = db.one(
@@ -166,7 +206,23 @@ function operate(db, actor, input) {
   check(row && row.version === input.version, 'Cette commande a changé. Actualisez.', 409)
   const id = row.id,
     action = input.action
-  if (action === 'message') {
+  if (action === 'open-case') {
+    require('./orders.cjs').customer(db, row, {
+      version: input.version,
+      action: input.kind === 'Retour' ? 'askReturn' : 'askWarranty',
+      index: input.index,
+      reason: input.reason,
+    })
+    db.event(actor, action, id)
+    return
+  } else if (action === 'dispatch') {
+    check(!row.cancelled, 'Commande annulée.', 409)
+    const contact = JSON.parse(row.contact)
+    contact.phone = text(input.phone, 40, false)
+    db.run('UPDATE orders SET contact=? WHERE id=?', JSON.stringify(contact), id)
+    saveNotes(db, id, input)
+    if (input.parcels) updateTracking(db, row, input)
+  } else if (action === 'message') {
     db.run(
       "INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(?,'message',?,?,?,?)",
       id,
@@ -207,17 +263,7 @@ function operate(db, actor, input) {
       dates.push(day(db.now()))
       db.run('UPDATE orders SET stage=stage+1,dates=? WHERE id=?', JSON.stringify(dates), id)
     } else if (action === 'tracking') {
-      const parcels = JSON.parse(row.parcels)
-      check(!row.pickup && Array.isArray(input.parcels) && parcels.length === input.parcels.length)
-      const seen = new Set()
-      parcels.forEach((p, i) => {
-        p.carrier = text(input.parcels[i]?.carrier, 90)
-        p.parcelRef = text(input.parcels[i]?.parcelRef, 120)
-        const key = p.parcelRef.toUpperCase()
-        check(!seen.has(key), 'Numéro de suivi déjà utilisé.')
-        seen.add(key)
-      })
-      db.run('UPDATE orders SET parcels=? WHERE id=?', JSON.stringify(parcels), id)
+      updateTracking(db, row, input)
     } else if (action === 'claim') {
       check(Number.isSafeInteger(input.claim) && ['En cours', 'Clôturée'].includes(input.status))
       check(
@@ -233,4 +279,95 @@ function operate(db, actor, input) {
   db.run('UPDATE orders SET version=version+1 WHERE id=?', id)
   db.event(actor, action, id)
 }
-module.exports = { reconcile, dashboard, operate, stock }
+
+function updateTracking(db, row, input) {
+  const id = row.id
+  const parcels = JSON.parse(row.parcels)
+  check(!row.pickup && Array.isArray(input.parcels) && parcels.length === input.parcels.length)
+  const seen = new Set()
+  parcels.forEach((p, i) => {
+    p.carrier = text(input.parcels[i]?.carrier, 90)
+    p.parcelRef = text(input.parcels[i]?.parcelRef, 120)
+    const key = p.parcelRef.toUpperCase()
+    check(!seen.has(key), 'Numéro de suivi déjà utilisé.')
+    seen.add(key)
+  })
+  db.run('UPDATE orders SET parcels=? WHERE id=?', JSON.stringify(parcels), id)
+}
+function saveNotes(db, id, input) {
+  db.run(
+    'CREATE TABLE IF NOT EXISTS dispatch_notes(sale INTEGER PRIMARY KEY REFERENCES orders, handoff TEXT, preparation TEXT, staffNote TEXT) STRICT',
+  )
+  db.run(
+    'INSERT OR REPLACE INTO dispatch_notes VALUES(?,?,?,?)',
+    id,
+    text(input.handoff ?? '', 250, false),
+    text(input.preparation ?? '', 1500, false),
+    text(input.staffNote ?? '', 2000, false),
+  )
+}
+function parsed(value) {
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
+  }
+}
+function hydrateArchive(o) {
+  const meta = parsed(o.metadata) || {}
+  delete o.metadata
+  const c = meta.checkout || {},
+    a = meta.admin || {},
+    d = meta.delivery || {}
+  for (const l of o.lines) {
+    const options = parsed(l.options)
+    if (Array.isArray(options))
+      l.configuration = options.map((x) => [x?.name, x?.value].filter(Boolean).join(' · ')).join(', ')
+    delete l.options
+  }
+  Object.assign(o, {
+    phone: c.shipping_phone || c.billing_phone,
+    street: c.shipping_address1,
+    postal: c.shipping_postal_code,
+    town: c.shipping_city,
+    billStreet: c.billing_address1,
+    billPostal: c.billing_postal_code,
+    billTown: c.billing_city,
+    billName: [c.billing_first_name, c.billing_last_name].filter(Boolean).join(' '),
+    customerNote: c.order_note || a.customer_note,
+    staffNote: a.internal_note,
+    preparation: a.fulfillment_note,
+    handoff: a.pickup_details,
+    parcels: a.tracking_number ? [{ carrier: a.carrier, parcelRef: a.tracking_number }] : [],
+    pickup: d.method === 'pickup',
+    deliveryLabel: d.label,
+    fee: (Number(d.amount_cents) || 0) / 100,
+    subtotalCents: o.lines.reduce((n, l) => n + l.amount, 0),
+    savingCents: 0,
+    promo: meta.promo?.discount_cents
+      ? { code: meta.promo.code, cents: meta.promo.discount_cents }
+      : null,
+    manualCents: meta.manual?.discount_cents || 0,
+  })
+}
+function saveTemplate(db, user, input) {
+  const { kind, revision } = input
+  check(['update', 'pickup', 'ship', 'free'].includes(kind) && Number.isSafeInteger(revision))
+  db.run(
+    'CREATE TABLE IF NOT EXISTS message_templates(kind TEXT PRIMARY KEY,subject TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL) STRICT',
+  )
+  check(
+    (db.one('SELECT revision FROM message_templates WHERE kind=?', kind)?.revision ?? 0) === revision,
+    'Modèle modifié ailleurs. Actualisez.',
+    409,
+  )
+  db.run(
+    'INSERT OR REPLACE INTO message_templates VALUES(?,?,?,?)',
+    kind,
+    text(input.subject, 150),
+    text(input.body, 4000),
+    revision + 1,
+  )
+  db.event(user.name, 'template', kind)
+}
+module.exports = { saveTemplate, saveNotes, reconcile, dashboard, operate, stock }

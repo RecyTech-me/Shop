@@ -127,6 +127,7 @@ build(
   [...adminFiles.filter((x) => x !== 'photos').map((x) => 'admin/' + x + '.css'), 'admin/admin.css'],
   [
     'admin/detail.js',
+    'admin/scanner.js',
     'admin/preferences.js',
     'admin/orders.js',
     'admin/order-list.js',

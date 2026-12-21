@@ -3,7 +3,9 @@ function productList() {
   const categoryId = $('connectedCategory')?.value
   const matches = [...catalog].filter(
     ([p, m]) =>
-      (!categoryId || Number(categoryId) === p[2]) &&
+      (!categoryId ||
+        Number(categoryId) === p[2] ||
+        (categoryId.startsWith('tag/') && m.tags?.includes(categoryId.slice(4)))) &&
       normalizedLabel([p[0], p[1], ...(m.tags || [])].join(' ')).includes(term),
   )
   const filter = (k) => matches.filter(([, m]) => k === 'all' || m.state === k)

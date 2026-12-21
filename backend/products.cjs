@@ -7,6 +7,10 @@ function productList(db) {
   for (const row of db.all('SELECT * FROM products ORDER BY id DESC'))
     items.set(row.id, { ...row, variants: [] })
   for (const v of db.all('SELECT * FROM variants ORDER BY id')) items.get(v.product).variants.push(v)
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='catalog_tags'"))
+    for (const { product, tag } of db.all('SELECT product,tag FROM product_tags ORDER BY tag'))
+      (items.get(product).tags ??= []).push(tag)
+  require('./catalog.cjs').attachSpecs(db, new Map([...items.values()].map((item) => [item.slug, item])))
   return [...items.values()].map((item) => ({ ...item, revision: digest(JSON.stringify(item)) }))
 }
 
@@ -100,8 +104,47 @@ function saveProduct(db, actor, input) {
         v.grams,
       )
   }
+  if (input.tags !== undefined) {
+    check(Array.isArray(input.tags) && input.tags.length <= 100)
+    if (input.tags.length || current?.tags) {
+      db.run('DELETE FROM product_tags WHERE product=?', id)
+      for (const tag of input.tags) {
+        check(db.one('SELECT 1 FROM catalog_tags WHERE tag=?', text(tag, 50)), 'Catégorie introuvable.')
+        db.run('INSERT INTO product_tags VALUES(?,?)', id, tag)
+      }
+    }
+  }
+  if (input.specs !== undefined) {
+    check(Array.isArray(input.specs) && input.specs.length <= 100)
+    const used = new Set(['poids'])
+    const specs = input.specs.map((row) => {
+      check(Array.isArray(row))
+      const label = text(row[0], 120),
+        value = text(row[1], 1000)
+      check(!used.has(label.toLowerCase()), 'Caractéristique en double ou poids déjà défini.')
+      used.add(label.toLowerCase())
+      return [label, value]
+    })
+    db.run(
+      'CREATE TABLE IF NOT EXISTS product_specs(product INTEGER PRIMARY KEY REFERENCES products,specs TEXT NOT NULL) STRICT',
+    )
+    db.run('INSERT OR REPLACE INTO product_specs VALUES(?,?)', id, JSON.stringify(specs))
+  }
   db.event(actor, current ? 'edit-product' : 'create-product', id)
   if (published !== Boolean(current?.published)) db.event(actor, published ? 'publish' : 'unpublish', id)
   return id
 }
-module.exports = { productList, saveProduct, categories }
+function addCategory(db, user, input) {
+  const tag = text(input.tag, 50)
+  check(
+    !categories.some(([name]) => name.toLowerCase() === tag.toLowerCase()),
+    'Catégorie déjà présente.',
+  )
+  db.run('CREATE TABLE IF NOT EXISTS catalog_tags(tag TEXT PRIMARY KEY COLLATE NOCASE) STRICT')
+  db.run(
+    'CREATE TABLE IF NOT EXISTS product_tags(product INTEGER REFERENCES products,tag TEXT REFERENCES catalog_tags,PRIMARY KEY(product,tag)) STRICT',
+  )
+  check(db.run('INSERT OR IGNORE INTO catalog_tags VALUES(?)', tag).changes, 'Catégorie déjà présente.')
+  db.event(user.name, 'category', tag)
+}
+module.exports = { addCategory, productList, saveProduct, categories }
