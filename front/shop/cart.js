@@ -73,30 +73,29 @@ function editor(x, i) {
   const p = itemProduct(x),
     variants = getVariants(p)
   const options =
-    variants.length > 1
-      ? '<fieldset><legend>Configuration</legend><div class="option-grid">' +
-        variants
-          .map((v) => {
-            const disabled =
-              v.id !== x.variant &&
-              !(v.pool && itemVariant(x)?.pool === v.pool) &&
-              getAvailable(p, v) < x.quantity
-            return (
-              '<label class="selection-card"><input type="radio" name="cartVariant" value="' +
-              escapeHTML(v.id) +
-              '" ' +
-              (v.id === x.variant ? 'checked ' : '') +
-              (disabled ? 'disabled' : '') +
-              '><strong>' +
-              escapeHTML(v.name) +
-              '</strong><small>' +
-              (disabled ? 'Stock insuffisant' : format(v.price)) +
-              '</small></label>'
-            )
-          })
-          .join('') +
-        '</div></fieldset>'
-      : ''
+    connected && configurationAxes(variants)
+      ? '<div class="configuration-fields" id="cartConfiguration"></div>'
+      : variants.length > 1
+        ? '<fieldset><legend>Configuration</legend><div class="option-grid">' +
+          variants
+            .map((v) => {
+              const disabled = getAvailable(p, v, x) < x.quantity
+              return (
+                '<label class="selection-card"><input type="radio" name="cartVariant" value="' +
+                escapeHTML(v.id) +
+                '" ' +
+                (v.id === x.variant ? 'checked ' : '') +
+                (disabled ? 'disabled' : '') +
+                '><strong>' +
+                escapeHTML(v.name) +
+                '</strong><small>' +
+                (disabled ? 'Stock insuffisant' : format(v.price)) +
+                '</small></label>'
+              )
+            })
+            .join('') +
+          '</div></fieldset>'
+        : ''
   const cable = getModel(p).accessory
     ? '<label class="accessory-option"><input type="checkbox" id="cartCable" ' +
       (x.accessory ? 'checked' : '') +
@@ -147,6 +146,11 @@ function cartRow(x, i) {
     escapeHTML(x.name) +
     '</a></h2>' +
     (info ? '<p>' + escapeHTML(info) + '</p>' : '') +
+    (connected &&
+    configurationAxes(variants) &&
+    variants.some((other) => other.id !== v.id && getAvailable(p, other) > 0)
+      ? '<a class="other-config" href="' + escapeHTML(link) + '">+ Ajouter une autre configuration</a>'
+      : '') +
     '<div class="basket-actions">' +
     edit +
     '<button data-action="remove"' +
@@ -189,6 +193,17 @@ function drawCart() {
   $('cartEmpty').hidden = !!count
   $('continueShopping').hidden = !count
   $('cartItems').innerHTML = cartItems.map(cartRow).join('')
+  if ($('cartConfiguration')) {
+    const line = cartItems[editing],
+      p = itemProduct(line),
+      variants = getVariants(p)
+    configurationPicker(
+      $('cartConfiguration'),
+      variants,
+      variants.findIndex((v) => v.id === line.variant),
+      (v) => getAvailable(p, v, line) >= line.quantity,
+    )
+  }
   $('cartTotal').textContent = format(cartSubtotal())
   refreshDelivery()
   if (!$('cartPage').hidden) refreshPhotos($('cartItems'), true)
@@ -220,11 +235,7 @@ function changeLine(i, action, id, cable) {
   }
   if (action === 'save') {
     const next = getVariants(p).find((opt) => opt.id === id)
-    if (
-      !next ||
-      (next.id !== v.id && !(v.pool && next.pool === v.pool) && getAvailable(p, next) < x.quantity)
-    )
-      return
+    if (!next || getAvailable(p, next, x) < x.quantity) return
     const updated = makeLine(p, next, !!cable && !!getModel(p).accessory, x.quantity)
     cartItems.splice(i, 1)
     const duplicate = cartItems.some(
@@ -268,7 +279,9 @@ $('cartItems').addEventListener('click', (e) => {
     action = b.dataset.action
   if (action === 'save') {
     const id =
-      $('cartItems').querySelector('input[name="cartVariant"]:checked')?.value || cartItems[i].variant
+      $('cartConfiguration')?.dataset.variant ||
+      $('cartItems').querySelector('input[name="cartVariant"]:checked')?.value ||
+      cartItems[i].variant
     changeLine(i, action, id, $('cartCable')?.checked)
   } else changeLine(i, action)
 })

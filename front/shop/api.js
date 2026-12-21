@@ -61,6 +61,7 @@ async function syncStore() {
     if (item.cableVariant) model.accessory = false
     model.variants.push({
       pool: item.pool,
+      orderLimit: item.orderLimit,
       id: item.variant,
       grams: item.grams,
       name: item.config,

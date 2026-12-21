@@ -175,7 +175,7 @@ $('products').addEventListener('click', (e) => {
     lastCard = link.hash
   }
 })
-function getAvailable(p, v) {
+function getAvailable(p, v, ignoreLine, totalPool = false) {
   if (connected && !publishedSlugs.has(p[6])) return 0
   if (p[6] === 'noel')
     return Math.min(
@@ -196,12 +196,22 @@ function getAvailable(p, v) {
     .reduce(
       (n, x) =>
         n +
+        (x !== ignoreLine &&
         ((x.product === p[6] && (x.variant === v.id || (v.pool && itemVariant(x)?.pool === v.pool))) ||
-        (inPack && x.product === 'noel')
+          (inPack && x.product === 'noel'))
           ? x.quantity
           : 0),
       0,
     )
+  if (v.orderLimit && !totalPool) {
+    const taken = cartItems.reduce(
+      (sum, line) =>
+        sum +
+        (line !== ignoreLine && line.product === p[6] && line.variant === v.id ? line.quantity : 0),
+      0,
+    )
+    return Math.max(0, Math.min(v.stock - used, v.orderLimit - taken))
+  }
   return Math.max(0, v.stock - used)
 }
 function listingProduct(p) {
@@ -211,7 +221,7 @@ function listingProduct(p) {
   card[3] = prices.size ? Math.min(...prices) : p[3]
   card[4] = available
     .filter((v, i) => !v.pool || available.findIndex((x) => x.pool === v.pool) === i)
-    .reduce((n, v) => n + getAvailable(p, v), 0)
+    .reduce((n, v) => n + getAvailable(p, v, undefined, true), 0)
   card[5] = prices.size > 1
   return card
 }
@@ -225,7 +235,11 @@ function updatePurchase() {
     stock = getAvailable(currentProduct, v)
   quantity = Math.min(Math.max(quantity, 1), Math.max(stock, 1))
   $('unitPrice').textContent = format(productPrice())
-  $('detailStock').textContent = stock ? stock + ' en stock' : 'Indisponible'
+  $('detailStock').textContent = stock
+    ? v.orderLimit
+      ? '1 par configuration et par commande'
+      : stock + ' en stock'
+    : 'Indisponible'
   $('detailStock').parentElement?.classList.toggle('unavailable', stock === 0)
   $('qtyValue').textContent = quantity
   $('decreaseQty').disabled = quantity <= 1
@@ -326,20 +340,34 @@ function showProduct(p) {
   description.querySelector('p').textContent = model.description || ''
   renderGallery(p)
   $('configuration').hidden = variants.length === 1
-  $('variantOptions').innerHTML = variants
-    .map(
-      (v, i) =>
-        '<label class="selection-card"><input type="radio" name="configuration" value="' +
-        i +
-        '" ' +
-        (i === selectedVariant ? 'checked' : '') +
-        '><strong>' +
-        escapeHTML(v.name) +
-        '</strong><small>' +
-        format(v.price) +
-        '</small></label>',
+  const picker = $('variantOptions')
+  if (
+    !configurationPicker(
+      picker,
+      variants,
+      selectedVariant,
+      (v) => getAvailable(p, v) > 0,
+      (index) => {
+        selectedVariant = index
+        quantity = 1
+        updatePurchase()
+      },
     )
-    .join('')
+  )
+    picker.innerHTML = variants
+      .map(
+        (v, i) =>
+          '<label class="selection-card"><input type="radio" name="configuration" value="' +
+          i +
+          '" ' +
+          (i === selectedVariant ? 'checked' : '') +
+          '><strong>' +
+          escapeHTML(v.name) +
+          '</strong><small>' +
+          format(v.price) +
+          '</small></label>',
+      )
+      .join('')
   $('includedPower').hidden = p[2] === 4
   $('powerLabel').textContent = p[8]
     ? 'Câbles d’alimentation fournis'

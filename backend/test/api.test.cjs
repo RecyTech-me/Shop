@@ -320,3 +320,80 @@ test('migrated staff login, rejected password, reload, logout and re-login', asy
     assert.equal(await page.textContent('#loginError'), '')
   }
 })
+
+test('multi-criteria picker, shared limits, different lines and cart editing', async (t) => {
+  const { db, origin } = await setup(t)
+  db.run('CREATE TABLE shared_stock(variant INTEGER PRIMARY KEY,pool INTEGER)')
+  db.run('CREATE TABLE cable_options(product INTEGER PRIMARY KEY)')
+  const product = Number(
+    db.run(
+      "INSERT INTO products(slug,name,category,label,description,pack) VALUES('portable-test','Portable',1,'Test','Description',0)",
+    ).lastInsertRowid,
+  )
+  const variants = [
+    'Bon · Batterie : Bonne',
+    'Bon · Batterie : Moyenne',
+    'Moyen · Batterie : Bonne',
+    'Mauvais · Batterie : Bonne',
+  ].map((config, i) =>
+    Number(
+      db.run(
+        'INSERT INTO variants(product,code,label,cents,grams) VALUES(?,?,?,?,2000)',
+        product,
+        'v' + i,
+        'État : ' + config,
+        5000 - i * 500,
+      ).lastInsertRowid,
+    ),
+  )
+  for (const id of variants.slice(0, 3)) db.run('INSERT INTO shared_stock VALUES(?,?)', id, variants[0])
+  for (let i = 0; i < 2; i++)
+    db.run(
+      "INSERT INTO units(variant,identifier,kind) VALUES(?,?,'internal')",
+      variants[0],
+      'demo-unit-' + i,
+    )
+  const { quote } = require('../catalog.cjs')
+  const line = (i, quantity = 1) => ({
+    product: 'portable-test',
+    variant: 'v' + i,
+    quantity,
+    accessory: false,
+  })
+  const sum = (...lines) => quote(db, { lines, method: 'transfer', pickup: true }).total
+  assert.throws(() => sum(line(0, 2)), /configuration/)
+  assert.equal(sum(line(0), line(1)), 9500)
+  assert.throws(() => sum(line(0), line(1), line(2)), /Stock insuffisant/)
+  const { chromium } = require(
+    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+  )
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    chromiumSandbox: true,
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 390, height: 850 } })
+  page.setDefaultTimeout(7500)
+  await page.route('https://**/*', (r) => r.abort())
+  await page.goto(origin + '/products/portable-test')
+  await page.waitForSelector('#variantOptions .rt-trigger')
+  assert(await page.isDisabled('#increaseQty'))
+  assert(await page.locator('#variantOptions option[value="Mauvais"]').isDisabled())
+  await page.click('#addButton')
+  await page.click('.other-config')
+  await page.waitForSelector('#productPage:not([hidden])')
+  assert(await page.locator('#variantOptions option[value="Bonne"]').isDisabled())
+  await page.click('#addButton')
+  await page.waitForSelector('#cartItems article:nth-child(2)')
+  await page.reload()
+  await page.waitForSelector('#cartItems article:nth-child(2)')
+  await page.locator('[data-action=edit]').last().click()
+  await page.locator('#cartConfiguration').getByRole('combobox', { name: 'État' }).click()
+  await page.getByRole('option', { name: 'Moyen', exact: true }).click()
+  await page.click('[data-action=save]')
+  await page.waitForSelector('#cartItems article:has-text("Moyen")')
+  assert.equal(await page.textContent('#cartTotal'), '90.00 CHF')
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  db.run('DELETE FROM shared_stock')
+  assert.equal(sum(line(0, 2)), 10000)
+})

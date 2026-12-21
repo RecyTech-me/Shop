@@ -246,6 +246,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
                 specs: p.specs || [],
                 variant: v.code,
                 pool: v.pool,
+                orderLimit: v.orderLimit,
                 cableVariant: v.cableVariant,
                 stock: v.stock,
                 cents: v.cents,

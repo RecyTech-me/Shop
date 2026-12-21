@@ -1,4 +1,5 @@
 const { check } = require('./db.cjs')
+const { configurationAxes } = require('../front/shop/configuration.js')
 const { quoteDelivery } = require('../front/shared/shipping.js')
 const { categories, products: samples } = require('../front/shared/fixtures.js')
 const day = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(ms)
@@ -75,6 +76,15 @@ function catalog(db, withSpecs = false) {
       const item = products.get(row.slug)
       if (item) (item.photos ??= []).push('/api/photos/' + row.product + '/' + row.position)
     }
+  // The migrated pool only records the total, not the count of each condition/battery combination.
+  for (const product of products.values()) {
+    if (
+      product.variants.some((v) => v.pool && !v.cableVariant) &&
+      configurationAxes(product.variants.map((v) => ({ name: v.config })))
+    ) {
+      for (const v of product.variants) if (v.pool && !v.cableVariant) v.orderLimit = 1
+    }
+  }
   if (withSpecs) attachSpecs(db, products)
   return products
 }
@@ -176,6 +186,7 @@ function quote(db, input) {
   )
   const products = catalog(db),
     used = new Map(),
+    perVariant = new Map(),
     keys = new Set()
   const lines = input.lines.map((l) => {
     check(
@@ -195,6 +206,11 @@ function quote(db, input) {
     const parts = v.pack ? v.parts : [{ item: v, qty: 1 }]
     const weights = []
     for (const { item, qty } of parts) {
+      if (item.orderLimit) {
+        const count = (perVariant.get(item.vid) || 0) + qty * l.quantity
+        check(count <= item.orderLimit, 'Un seul exemplaire par configuration pour ce produit.', 409)
+        perVariant.set(item.vid, count)
+      }
       const n = (used.get(item.pool ?? item.vid) || 0) + qty * l.quantity
       check(n <= item.stock, 'Stock insuffisant pour cette combinaison.', 409)
       used.set(item.pool ?? item.vid, n)
