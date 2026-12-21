@@ -818,3 +818,12 @@
     flex: 1 1 auto;
   }
 }
+.connected-admin #salePay + .rt-trigger span {
+  white-space: normal;
+  padding-block: 8px;
+}
+@media (max-width: 640px) {
+  .connected-admin #statsForm .co-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
