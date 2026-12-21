@@ -519,3 +519,18 @@ test('staff-only discounts, fulfilment notes, immediate handover and document se
   assert.equal(issuer(db).name, 'Test')
   assert.throws(() => saveIssuer(db, user, update), /modifiés/)
 })
+
+test('release probes serve storefront, admin, selector assets and catalogue', async (t) => {
+  const { origin } = await setup(t)
+  const suffix = '?release=' + 'a'.repeat(40)
+  const get = async (path) => {
+    const response = await fetch(origin + path + suffix)
+    assert.equal(response.status, 200, path)
+    return response
+  }
+  assert.match(await (await get('/')).text(), /data-connected/)
+  assert.match(await (await get('/admin')).text(), /id="accountForm"/)
+  assert.match(await (await get('/admin.js')).text(), /rt-trigger/)
+  assert.match(await (await get('/admin.css')).text(), /\.rt-trigger/)
+  assert.ok(Array.isArray(await (await get('/api/products')).json()))
+})
