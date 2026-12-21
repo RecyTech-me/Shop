@@ -58,8 +58,17 @@ function galleryEditor(thumbs, item) {
         positions.splice(j, 0, positions.splice(i, 1)[0])
         render()
       }
-      if (i) frame.append(button('←', () => move(i - 1)))
-      if (i < positions.length - 1) frame.append(button('→', () => move(i + 1)))
+      const controls = el('div', '', 'photo-move')
+      for (const [delta, arrow, label] of [
+        [-1, '←', 'Avancer'],
+        [1, '→', 'Reculer'],
+      ]) {
+        const b = button(arrow, () => move(i + delta))
+        b.disabled = i + delta < 0 || i + delta >= positions.length
+        b.setAttribute('aria-label', label + ' la photo ' + (i + 1))
+        controls.append(b)
+      }
+      frame.append(controls)
       frame.append(
         button('Retirer', () => {
           positions.splice(i, 1)
@@ -73,5 +82,5 @@ function galleryEditor(thumbs, item) {
   return positions
 }
 $('newProduct').after(
-  Object.assign(el('a', '+ Créer un pack', 'pref-link'), { href: '#produits/nouveau-pack' }),
+  Object.assign(el('a', '+ Créer un pack', 'basket-save pack-link'), { href: '#produits/nouveau-pack' }),
 )

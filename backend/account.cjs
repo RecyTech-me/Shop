@@ -37,7 +37,12 @@ async function login(db, password) {
 }
 function issue(db, ref, email) {
   const row = db.one('SELECT * FROM orders WHERE ref=?', ref)
-  if (!row || JSON.parse(row.contact).contactEmail.toLowerCase() !== email.toLowerCase()) return
+  if (
+    !row ||
+    row.owner === 'legacy' ||
+    JSON.parse(row.contact).contactEmail.toLowerCase() !== email.toLowerCase()
+  )
+    return
   const secret = token()
   db.run('DELETE FROM tickets WHERE sale=? OR expires<=?', row.id, db.now())
   db.run('INSERT INTO tickets VALUES(?,?,?)', digest(secret), row.id, db.now() + 900000)

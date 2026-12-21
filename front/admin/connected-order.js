@@ -52,7 +52,11 @@ function connectedOrder(o) {
     $('orderState').textContent = o.expired ? 'Commande expirée' : stateOf(o)[1]
   if (o.archived || stateOf(o)[0] === 'wait') $('orderSteps').hidden = true
   $('orderNote').textContent = [
-    o.archived ? 'Archive · Lecture seule' : '',
+    o.legacyId
+      ? 'Commande importée · Stock déjà comptabilisé'
+      : o.archived
+        ? 'Archive · Lecture seule'
+        : '',
     o.dates[0].split('-').reverse().join('.') + ' · ' + o.time,
     o.customerNote,
   ]
@@ -154,7 +158,7 @@ function connectedOrder(o) {
   $('contactClient').hidden = !!o.archived || !o.contactEmail
   $('mailHistory').replaceChildren()
   for (const m of o.mail || []) {
-    if (o.archived) {
+    if (o.archived || m.historical) {
       $('mailHistory').append(
         el(
           'p',

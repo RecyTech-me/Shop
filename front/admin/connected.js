@@ -267,7 +267,7 @@ function draw() {
     return renderUnits(list, product)
   }
   const o = records.find((o) =>
-    page === 'archive' ? o.archived && String(o.id) === key : !o.archived && o.ref === key,
+    page === 'archive' ? String(o.legacyId ?? o.id) === key : !o.archived && o.ref === key,
   )
   if (!o) {
     location.replace('#accueil')

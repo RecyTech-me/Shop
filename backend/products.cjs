@@ -4,9 +4,10 @@ const { categories } = require('../front/shared/fixtures.js')
 
 function productList(db) {
   const items = new Map()
-  for (const row of db.all('SELECT * FROM products ORDER BY id DESC'))
+  for (const row of db.all('SELECT * FROM products WHERE id!=-1 ORDER BY id DESC'))
     items.set(row.id, { ...row, variants: [] })
-  for (const v of db.all('SELECT * FROM variants ORDER BY id')) items.get(v.product).variants.push(v)
+  for (const v of db.all('SELECT * FROM variants WHERE id!=-1 ORDER BY id'))
+    items.get(v.product).variants.push(v)
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='catalog_tags'"))
     for (const { product, tag } of db.all('SELECT product,tag FROM product_tags ORDER BY tag'))
       (items.get(product).tags ??= []).push(tag)

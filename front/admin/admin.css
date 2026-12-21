@@ -247,7 +247,7 @@
 }
 .connected-admin .admin-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(108px, 100%), 1fr));
   gap: 10px;
   margin-block: 16px;
 }
@@ -531,11 +531,12 @@
   font: inherit;
 }
 .connected-admin .admin-gallery > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border: 1px solid #cbd9c7;
+  border-radius: 14px;
   min-width: 0;
 }
 .connected-admin .admin-gallery > div a:first-child {
@@ -544,4 +545,76 @@
 .connected-admin #saleRows .co-heading {
   flex-wrap: wrap;
   overflow-wrap: anywhere;
+}
+.connected-admin #catalogAdmin .stock-tools {
+  align-items: center;
+}
+.connected-admin #catalogAdmin .pack-link {
+  background: transparent;
+  color: #0b744b;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.connected-admin #catalogAdmin .pack-link:hover {
+  background: #e5f3dc;
+}
+.connected-admin #productEditor .spec-edit {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.connected-admin #productEditor .spec-edit label {
+  min-width: 0;
+}
+.connected-admin #productEditor .spec-edit button {
+  min-height: 48px;
+}
+.connected-admin #productEditor .publish-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.connected-admin #productEditor .photo-move {
+  display: flex;
+  gap: 8px;
+}
+.connected-admin #productEditor .photo-move button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cbd9c7;
+  border-radius: 10px;
+  font-size: 20px;
+}
+.connected-admin #productEditor .photo-move button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.connected-admin #productEditor .admin-gallery > div > button,
+.connected-admin #productEditor .spec-edit button {
+  color: #963d33;
+}
+.connected-admin #productEditor .admin-gallery .pref-link {
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 760px) {
+  .connected-admin #productEditor .spec-edit {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 12px;
+    border-bottom: 1px solid #cbd9c7;
+    gap: 8px;
+  }
+  .connected-admin #productEditor .spec-edit button {
+    justify-self: end;
+  }
+  .connected-admin #catalogAdmin .stock-tools > a {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
 }

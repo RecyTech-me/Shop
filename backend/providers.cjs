@@ -15,19 +15,21 @@ function prepare(db) {
     )
     db.run(`CREATE TRIGGER IF NOT EXISTS queue_mail AFTER INSERT ON mail BEGIN
       INSERT INTO delivery(id,due) VALUES(new.id,new.created); END`)
-    for (const [name, when, title] of [
-      ['created', 'INSERT', 'Commande enregistrée'],
-      [
-        'paid',
-        "UPDATE OF payment ON orders WHEN new.payment='paid' AND old.payment<>'paid'",
-        'Paiement reçu',
-      ],
-    ]) {
-      db.run(`CREATE TRIGGER IF NOT EXISTS notify_${name} AFTER ${when === 'INSERT' ? 'INSERT ON orders' : when} BEGIN
+    prepareNotices(db)
+  })
+}
+function prepareNotices(db) {
+  // Upgrade existing triggers under the same write lock as the historical import.
+  for (const [name, when, title] of [
+    ['created', 'INSERT ON orders', 'Commande enregistrée'],
+    ['paid', 'UPDATE OF payment ON orders', 'Paiement reçu'],
+  ]) {
+    db.run('DROP TRIGGER IF EXISTS notify_' + name)
+    const changed = name === 'paid' ? " AND new.payment='paid' AND old.payment<>'paid'" : ''
+    db.run(`CREATE TRIGGER notify_${name} AFTER ${when} WHEN new.owner!='legacy'${changed} BEGIN
         INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(new.id,'notice',unixepoch()*1000,json_extract(new.contact,'$.contactEmail'),
         '${title} · '||new.ref,printf('Commande %s · %.2f CHF',new.ref,new.total/100.0)); END`)
-    }
-  })
+  }
 }
 async function checkout(db, provider, owner, ref) {
   const row = db.transaction(() => {
@@ -160,4 +162,4 @@ async function sendNext(db, provider) {
   check(result.accepted?.length === 1)
   db.run('UPDATE delivery SET sent=?,lease=NULL WHERE id=? AND lease=?', db.now(), msg.id, lease)
 }
-module.exports = { prepare, checkout, webhook, sendNext }
+module.exports = { prepareNotices, prepare, checkout, webhook, sendNext }

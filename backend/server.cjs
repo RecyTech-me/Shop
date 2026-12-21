@@ -38,6 +38,7 @@ async function body(req, raw = false) {
 const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
 function start(db, port = 4174, provider = null, gateway = null) {
+  require('./admin.cjs').importHistory(db)
   photos.prepare(db)
   const permissions = require('./staff-access.cjs')
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
@@ -373,7 +374,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       db.transaction(() => {
         const email = text(input.email, 200),
           ref = text(input.ref, 32)
-        const row = db.one('SELECT id,contact FROM orders WHERE ref=?', ref)
+        const row = db.one('SELECT id,contact FROM orders WHERE owner!=? AND ref=?', 'legacy', ref)
         if (row && JSON.parse(row.contact).contactEmail.toLowerCase() === email.toLowerCase()) {
           db.run(
             "INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(?,'request',?,?,?,'')",

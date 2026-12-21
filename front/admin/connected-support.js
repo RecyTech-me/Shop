@@ -22,9 +22,16 @@ function drawCases(o, save) {
     )
     if (!o.cancelled && activeCase(c)) {
       if (['Demande enregistrée', 'En cours'].includes(c.status)) {
-        const unit = field('Exemplaire', el('select'))
-        if (line.units.length !== 1) unit.add(new Option('Choisir un exemplaire', ''))
-        for (const id of line.units) unit.add(new Option(id, id))
+        const unit = o.legacyId
+          ? field(
+              'Numéro de série historique (facultatif)',
+              Object.assign(el('input'), { maxLength: 60 }),
+            )
+          : field('Exemplaire', el('select'))
+        if (!o.legacyId) {
+          if (line.units.length !== 1) unit.add(new Option('Choisir un exemplaire', ''))
+          for (const id of line.units) unit.add(new Option(id, id))
+        }
         field('Motif en cas de refus', note)
         action('Accepter', () => send('accept', { serial: unit.value }))
         action('Refuser', () => send('refuse', { note: note.value }))
@@ -38,7 +45,15 @@ function drawCases(o, save) {
             ['stock', 'Remettre en stock'],
             ['exit', 'Sortir du stock'],
           ])
-            dest.add(new Option(name, key))
+            if (!o.legacyId || key !== 'stock') dest.add(new Option(name, key))
+          if (o.legacyId)
+            fields.append(
+              el(
+                'p',
+                'Vente historique sans appareil lié. Vérifiez le numéro de série dans Stock avant toute remise en vente.',
+                'wide',
+              ),
+            )
           field('Note ou motif de sortie', note)
           action('Confirmer la destination', () => {
             if (dest.value && confirm(dest.selectedOptions[0].text + ' · ' + c.serial + ' ?'))

@@ -243,7 +243,7 @@ function productEditor(list, item, pack) {
   else addVariant()
   const specs = el('div')
   function addSpec(key = '', value = '') {
-    const row = el('div', '', 'co-fields')
+    const row = el('div', '', 'co-fields spec-edit')
     const label = field(row, 'Caractéristique', key, { maxLength: 120 }),
       content = field(row, 'Valeur', value, { maxLength: 1000 })
     label.parentElement.className = content.parentElement.className = ''
@@ -326,6 +326,9 @@ function productEditor(list, item, pack) {
         ),
       )
   }
+  const actions = el('div', '', 'publish-actions')
+  actions.append(...publishPanel.querySelectorAll('button'))
+  publishPanel.append(actions)
   form.onsubmit = (e) => {
     e.preventDefault()
     api(

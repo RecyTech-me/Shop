@@ -62,6 +62,8 @@ function read(db, row, staff = false) {
  FROM lines l JOIN variants v ON l.variant=v.id JOIN products p ON p.id=v.product WHERE sale=? ORDER BY l.id`,
     row.id,
   )
+  const contact = JSON.parse(row.contact)
+  const { legacyLines, legacyPromo, legacyMethod, ...info } = contact
   const requests = []
   lines.forEach((line, index) => {
     for (const r of db.all('SELECT id,kind type,reason,status FROM claims WHERE line=?', line.id))
@@ -75,26 +77,30 @@ function read(db, row, staff = false) {
         .map((u) => u.identifier)
     delete line.id
     line.unit /= 100
+    if (legacyLines) {
+      Object.assign(line, legacyLines[index])
+      line.unit = line.amount / 100 / line.quantity
+    }
     line.accessory = !!line.addon
     delete line.addon
   })
   return {
-    ...JSON.parse(row.contact),
+    ...info,
     ref: row.ref,
     stage: row.stage,
     version: row.version,
     expires: row.expires,
     cancelled: !!row.cancelled,
     expired: row.cancelled === 2,
-    method: row.method,
+    method: legacyMethod || row.method,
     payment: row.payment,
     dates: JSON.parse(row.dates),
     parcels: JSON.parse(row.parcels),
     lines,
     pickup: !!row.pickup,
     fee: row.fee / 100,
-    manualCents: row.promo ? 0 : row.discount,
-    promo: row.promo ? { code: row.promo, cents: row.discount } : null,
+    manualCents: row.promo ? 0 : row.discount - (legacyPromo?.cents || 0),
+    promo: row.promo ? { code: row.promo, cents: row.discount } : legacyPromo || null,
     subtotalCents: row.subtotal,
     savingCents: row.saving,
     totalCents: row.total,

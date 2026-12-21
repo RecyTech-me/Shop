@@ -63,7 +63,7 @@ async function pdf(snapshot, invoice) {
       l.quantity +
         ' × ' +
         l.name +
-        (invoice ? '  ·  ' + money(Math.round(l.unit * 100) * l.quantity) : ''),
+        (invoice ? '  ·  ' + money(l.amount ?? Math.round(l.unit * 100) * l.quantity) : ''),
     )
     doc.text(l.configuration)
     if (l.accessory) doc.text('Câble vidéo' + (invoice ? ' · 5.00 CHF' : ''))

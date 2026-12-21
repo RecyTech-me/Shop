@@ -8,9 +8,16 @@ function gateway(legacy, ready, db) {
     const url = req.url.split('?')[0]
     const read = ['GET', 'HEAD'].includes(req.method)
     if (url === '/healthz' && read) {
-      let ok = false
+      let ok = false,
+        linked = false
       try {
-        ok = !!db.one('SELECT 1 FROM staff LIMIT 1')
+        linked =
+          !db.one(`SELECT 1 FROM legacy_orders h LEFT JOIN orders o ON o.owner='legacy' AND o.request=CAST(h.id AS TEXT)
+          WHERE o.id IS NULL OR o.total<>h.amount OR o.ref<>h.ref
+          OR EXISTS(SELECT 1 FROM mail WHERE sale=o.id AND kind IN ('notice','team'))
+          OR EXISTS(SELECT 1 FROM attempts WHERE sale=o.id)
+          OR EXISTS(SELECT 1 FROM allocations a JOIN lines l ON a.line=l.id WHERE l.sale=o.id) LIMIT 1`)
+        ok = linked && !!db.one('SELECT 1 FROM staff LIMIT 1')
       } catch {}
       res.writeHead(ok ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       res.end(
@@ -19,7 +26,7 @@ function gateway(legacy, ready, db) {
           engine: 'v2',
           release: process.env.SHOP_RELEASE || null,
           open: ready(),
-          checks: { database: ok ? 'ok' : 'error' },
+          checks: { database: ok ? 'ok' : 'error', historicalOrders: linked ? 'ok' : 'error' },
         }),
       )
       return true

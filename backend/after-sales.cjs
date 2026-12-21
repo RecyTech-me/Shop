@@ -36,7 +36,11 @@ function processCase(db, actor, row, input) {
     label
   if (['accept', 'refuse'].includes(step)) {
     check(['Demande enregistrée', 'En cours'].includes(status))
-    if (step === 'accept') {
+    if (step === 'accept' && row.owner === 'legacy') {
+      r.serial = text(input.serial || '', 60, false) || null
+      status = 'Retour attendu'
+      label = 'Acceptée · Vente historique'
+    } else if (step === 'accept') {
       check(typeof input.serial === 'string')
       const u = db.one(
         `SELECT u.* FROM allocations a JOIN units u ON a.unit=u.id WHERE a.line=? AND a.released IS NULL AND u.identifier=?`,
@@ -63,7 +67,12 @@ function processCase(db, actor, row, input) {
   } else if (step === 'receive') {
     check(
       status === 'Retour attendu' &&
-        db.one('SELECT 1 FROM allocations WHERE line=? AND unit=? AND released IS NULL', c.line, r.unit),
+        (row.owner === 'legacy' ||
+          db.one(
+            'SELECT 1 FROM allocations WHERE line=? AND unit=? AND released IS NULL',
+            c.line,
+            r.unit,
+          )),
     )
     status = 'À contrôler'
     label = 'Article reçu'
@@ -72,7 +81,9 @@ function processCase(db, actor, row, input) {
     if (step === 'dispose') {
       check(!r.disposition && ['stock', 'client', 'exit'].includes(input.destination))
       r.disposition = input.destination
-      if (r.disposition !== 'client') {
+      if (row.owner === 'legacy')
+        check(r.disposition !== 'stock', 'Vérifiez cet appareil dans Stock avant toute remise en vente.')
+      else if (r.disposition !== 'client') {
         check(
           db.run(
             'UPDATE allocations SET released=? WHERE line=? AND unit=? AND released IS NULL',

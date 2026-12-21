@@ -145,3 +145,57 @@ test('role changes revoke live sessions and deny suspended staff', async (t) => 
   assert(!db.one('SELECT 1 FROM sessions WHERE digest=?', digest(session)))
   await assert.rejects(authenticate(db, data.name, data.password))
 })
+
+test('historical orders survive restart without checkout, new stock allocations or confirmation mail', (t) => {
+  const db = setup(t)
+  provider.prepare(db)
+  db.run('DROP TRIGGER notify_created')
+  db.run(
+    "CREATE TRIGGER notify_created AFTER INSERT ON orders BEGIN INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(new.id,'notice',0,'test@example.org','test','test'); END",
+  )
+  const { importOrders } = require('../import-orders.cjs')
+  const old = {
+    id: 51,
+    ref: 'OLD-51',
+    provider: 'stripe',
+    created: '2025-11-25 19:47:43',
+    status: 'paid',
+    email: 'client@example.org',
+    amount: 1350,
+    subtotalCents: 1500,
+    fee: 1.5,
+    promo: { code: 'OLD', cents: 300 },
+    manualCents: 0,
+    parcels: [],
+    lines: [{ name: 'Modèle retiré', quantity: 3, amount: 1500 }],
+  }
+  const snapshot = () =>
+    ['units', 'available', 'allocations', 'mail', 'attempts', 'tickets'].map((table) =>
+      db.all('SELECT * FROM ' + table),
+    )
+  const before = snapshot()
+  const run = () => db.transaction(() => importOrders(db, [old]))
+  run()
+  const view = () => require('../admin.cjs').dashboard(db)
+  const sale = () => view().orders.find((o) => o.ref === old.ref)
+  assert.equal(sale().totalCents, 1350)
+  assert.equal(sale().promo.code, 'OLD')
+  assert.equal(sale().lines[0].unit, 5)
+  assert.equal(sale().lines[0].name, 'Modèle retiré')
+  assert(!view().products.some((p) => p.id === -1))
+  assert(!require('../account.cjs').issue(db, old.ref, old.email))
+  for (let i = 0; i < 3; i++) action(db, old.ref, 'advance')
+  run()
+  assert.equal(sale().stage, 3)
+  assert.equal(view().orders.length, 1)
+  action(db, old.ref, 'open-case', { kind: 'Garantie', index: 0, reason: 'Panne' })
+  const claim = sale().requests[0].id
+  const step = (step, fields = {}) => action(db, old.ref, 'service', { claim, step, ...fields })
+  step('accept')
+  step('receive')
+  assert.throws(() => step('dispose', { destination: 'stock' }))
+  step('dispose', { destination: 'client' })
+  assert.deepEqual(snapshot(), before)
+  assert.throws(() => db.transaction(() => importOrders(db, [{ ...old, id: 52 }])))
+  assert.equal(view().orders.length, 1)
+})

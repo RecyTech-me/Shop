@@ -59,26 +59,12 @@ function dashboard(db) {
       item.pool = pool
       item.available = index.get(pool).available
     }
-  const history = migrated
-    ? db.all(`SELECT o.id,o.ref,o.status,o.amount,o.created,o.provider,json_extract(r.data,'$.metadata_json') metadata,
-    json_extract(r.data,'$.customer_name') customer,json_extract(r.data,'$.customer_email') email
-    FROM legacy_orders o LEFT JOIN legacy_records r ON r.kind='orders' AND r.id=CAST(o.id AS TEXT) ORDER BY o.id DESC`)
-    : []
-  const archive = new Map(history.map((o) => [o.id, Object.assign(o, { lines: [] })]))
-  if (migrated)
-    for (const { sale, ...line } of db.all(
-      'SELECT sale,l.name,quantity,amount,options,p.slug product FROM legacy_lines l LEFT JOIN products p ON p.id=l.product ORDER BY sale,position',
-    ))
-      archive.get(sale).lines.push(line)
-  for (const o of history) {
-    hydrateArchive(o)
-    o.mail = []
-  }
+  const byId = new Map(orders.filter((o) => o.legacyId).map((o) => [o.legacyId, o]))
   if (migrated)
     for (const m of db.all(
       `SELECT json_extract(data,'$.order_id') sale,json_extract(data,'$.kind') audience,json_extract(data,'$.status') status,json_extract(data,'$.sent_at') sent FROM legacy_records WHERE kind='mail_outbox' ORDER BY sent DESC`,
     ))
-      archive.get(Number(m.sale))?.mail.push(m)
+      byId.get(Number(m.sale))?.mail.push({ ...m, historical: true })
   const products = productList(db)
   return {
     issuer: require('./admin-settings.cjs').issuer(db),
@@ -93,7 +79,7 @@ function dashboard(db) {
       ? db.all('SELECT product,position FROM product_photos ORDER BY product,position')
       : [],
     campaigns: require('./campaigns.cjs').list(db),
-    history,
+    history: [],
     issues: migrated
       ? db.all(
           'SELECT i.rowid id,p.name,i.detail FROM legacy_issues i JOIN products p ON p.id=i.product LEFT JOIN reconciled r ON r.issue=i.rowid WHERE r.issue IS NULL',
@@ -218,6 +204,8 @@ function operate(db, actor, input) {
   check(row && row.version === input.version, 'Cette commande a changé. Actualisez.', 409)
   const id = row.id,
     action = input.action
+  if (row.owner === 'legacy')
+    check(!['paid', 'failed', 'refund'].includes(action), 'Paiement historique verrouillé.', 409)
   if (action === 'service') {
     const service = require('./after-sales.cjs')
     service.prepare(db)
@@ -446,3 +434,24 @@ function saveTemplate(db, user, input) {
   db.event(user.name, 'template', kind)
 }
 module.exports = { saveTemplate, saveNotes, reconcile, dashboard, operate, stock }
+
+function legacyHistory(db) {
+  const history =
+    db.all(`SELECT o.id,o.ref,o.status,o.amount,o.created,o.provider,json_extract(r.data,'$.metadata_json') metadata,
+    json_extract(r.data,'$.customer_name') customer,json_extract(r.data,'$.customer_email') email
+    FROM legacy_orders o LEFT JOIN legacy_records r ON r.kind='orders' AND r.id=CAST(o.id AS TEXT) ORDER BY o.id DESC`)
+  const archive = new Map(history.map((o) => [o.id, Object.assign(o, { lines: [] })]))
+  for (const { sale, ...line } of db.all(
+    'SELECT sale,l.name,quantity,amount,options,p.slug product FROM legacy_lines l LEFT JOIN products p ON p.id=l.product ORDER BY sale,position',
+  ))
+    archive.get(sale).lines.push(line)
+  for (const o of history) {
+    hydrateArchive(o)
+  }
+  return history
+}
+function importHistory(db) {
+  if (!db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'")) return
+  db.transaction(() => require('./import-orders.cjs').importOrders(db, legacyHistory(db)))
+}
+module.exports.importHistory = importHistory
