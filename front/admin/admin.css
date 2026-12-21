@@ -363,3 +363,78 @@
 .connected-admin #saleRows .co-heading span {
   flex: 1 1 190px;
 }
+.tag-panel h2,
+.tag-panel h3 {
+  margin: 0 0 12px;
+}
+.tag-panel h3 {
+  margin-top: 24px;
+}
+.tag-panel .tag-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.tag-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 3fr);
+  gap: 14px;
+  align-items: end;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tag-row label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.tag-row input,
+.tag-row select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px;
+  border: 1px solid #a9b6aa;
+  border-radius: 11px;
+  background: white;
+  font: 500 16px var(--body);
+  color: var(--ink);
+}
+.tag-row input {
+  text-transform: uppercase;
+}
+.tag-row input[readonly] {
+  background: var(--paper);
+  font-weight: 750;
+}
+.tag-row input:placeholder-shown {
+  text-transform: none;
+}
+.tag-summary {
+  background: #f0f7ec;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-size: 14px;
+}
+.tag-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.tag-summary b {
+  color: var(--green);
+}
+@media (max-width: 680px) {
+  .tag-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tag-row select {
+    white-space: normal;
+  }
+  .tag-panel .basket-save {
+    width: 100%;
+  }
+}

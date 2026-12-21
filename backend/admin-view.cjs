@@ -27,6 +27,7 @@ function pages() {
     shared('shipping.js'),
     admin('sections.js'),
     admin('connected.js'),
+    admin('tag-editor.js'),
     ...[
       'order-list',
       'csv',

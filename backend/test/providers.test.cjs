@@ -91,6 +91,8 @@ test('Late payments require review without reclaiming stock', async (t) => {
 })
 test('SMTP lease, retry and recovery link', async (t) => {
   const { db, tick } = fixture(t)
+  // The notice trigger uses SQLite wall time, which can cross a second during fixture setup.
+  tick(Date.now() - db.now())
   const sent = []
   const service = {
     ...provider,

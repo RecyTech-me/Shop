@@ -1,3 +1,4 @@
+const { isLatitude, tagOptions, assignTags } = require('./service-tags.cjs')
 const { check } = require('./db.cjs')
 const { read, text, day } = require('./orders.cjs')
 const { productList, categories } = require('./products.cjs')
@@ -47,9 +48,11 @@ function dashboard(db) {
       'SELECT sale,name,quantity,amount FROM legacy_lines ORDER BY sale,position',
     ))
       archive.get(sale).lines.push(line)
+  const products = productList(db)
   return {
+    tagOptions: products.filter(isLatitude).map((p) => tagOptions(db, p.id)),
     movements: db.all(
-      "SELECT created,actor,action,target FROM events WHERE action IN ('block','unblock','add-unit','price','reconcile','resume-stock') ORDER BY id DESC LIMIT 200",
+      "SELECT created,actor,action,target FROM events WHERE action IN ('block','unblock','add-unit','price','reconcile','resume-stock','assign-tag') ORDER BY id DESC LIMIT 200",
     ),
     photos: db.one("SELECT 1 FROM sqlite_master WHERE name='product_photos'")
       ? db.all('SELECT product,min(position) position FROM product_photos GROUP BY product')
@@ -62,7 +65,7 @@ function dashboard(db) {
         )
       : [],
     orders,
-    products: productList(db),
+    products,
     categories: categories.map(([name]) => name),
     stock,
   }
@@ -87,6 +90,7 @@ function reconcile(db, user, input) {
   db.event(user.name, 'reconcile', input.issue)
 }
 function stock(db, actor, input) {
+  if (input.action === 'assign-tags') return assignTags(db, actor, input)
   check(Number.isSafeInteger(input.variant))
   const variant = db.one(
     'SELECT v.id FROM variants v JOIN products p ON p.id=v.product WHERE v.id=? AND NOT p.pack',

@@ -79,14 +79,16 @@ async function api(path, input, afterLogin = false, files = []) {
     if (path === 'sale') location.hash = 'dossier/' + body.saleRef
     if (path === 'product') location.hash = 'produits'
     draw()
-    if (path === 'product') window.scrollTo(0, 0)
+    if (path === 'product' || input?.action === 'assign-tags') window.scrollTo(0, 0)
     if (input)
       $('notice').textContent =
-        input.action === 'message'
-          ? data.external
-            ? 'Message en file d’envoi.'
-            : 'Message enregistré localement. Aucun envoi externe.'
-          : 'Modification enregistrée.'
+        input.action === 'assign-tags'
+          ? 'Attributions enregistrées. Stock mis à jour.'
+          : input.action === 'message'
+            ? data.external
+              ? 'Message en file d’envoi.'
+              : 'Message enregistré localement. Aucun envoi externe.'
+            : 'Modification enregistrée.'
   } catch (error) {
     const message =
       error instanceof TypeError ? 'Connexion au serveur impossible. Réessayez.' : error.message
@@ -285,6 +287,9 @@ function renderUnits(list, product) {
   const back = el('a', '← Retour au stock', 'back-link')
   back.href = '#stock'
   list.append(back)
+  const groups = data.stock.filter((item) => item.product === product.id)
+  const tags = data.tagOptions.find((x) => x.product === product.id)
+  if (tags) tagEditor(list, tags, groups)
   const search = Object.assign(el('input'), { type: 'search', value: stockQuery })
   const title = el('label', 'Produit, configuration, identifiant ou commande', 'wide')
   title.append(search)
@@ -293,16 +298,21 @@ function renderUnits(list, product) {
   const empty = el('p', 'Aucun exemplaire ou produit trouvé.')
   list.append(filters, empty)
   const rows = []
-  for (const item of data.stock.filter((item) => item.product === product.id)) {
+  for (const item of groups) {
     const row = el('section', '', 'co-panel')
     row.append(
       el('h2', item.name),
       el(
         'p',
-        item.label + ' · ' + item.available + (item.available === 1 ? ' disponible' : ' disponibles'),
+        tags && item.pool
+          ? item.label + ' · À répartir'
+          : item.label +
+              ' · ' +
+              item.available +
+              (item.available === 1 ? ' disponible' : ' disponibles'),
       ),
     )
-    if (item.pool) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
+    if (item.pool && !tags) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
     rows.push(inventoryUnits(item, row))
     const add = button('Ajouter un exemplaire', () => {
       const form = el('form', '', 'co-fields')
@@ -349,7 +359,8 @@ function renderUnits(list, product) {
         serials.focus()
       }),
     )
-    if (!item.pool || item.pool === item.id) row.append(actions)
+    if ((!item.pool || item.pool === item.id) && !(tags && item.pool) && item.id !== tags?.sold)
+      row.append(actions)
     const price = el('form', '', 'co-fields')
     const priceField = el('label', 'Prix en CHF'),
       value = el('input')

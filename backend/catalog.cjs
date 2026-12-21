@@ -90,7 +90,8 @@ function catalog(db, withSpecs = false) {
 }
 function landing(db, origin) {
   return [...catalog(db, true).values()].map((p) => {
-    const prices = p.variants.map((v) => v.cents)
+    const available = p.variants.filter((v) => v.stock > 0)
+    const prices = (available.length ? available : p.variants).map((v) => v.cents)
     const min = (Math.min(...prices) / 100).toFixed(2),
       max = (Math.max(...prices) / 100).toFixed(2)
     const stock = p.variants.reduce((n, v) => n + (v.pool && v.pool !== v.vid ? 0 : v.stock), 0)
