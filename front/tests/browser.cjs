@@ -12,7 +12,8 @@ const { pathToFileURL } = require('node:url')
   await require('node:events').once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
   try {
-    for (const width of [1440, 320, 390, 768, 1024]) {
+    const widths = [1440, 320, 390, 768, 1024]
+    async function checkWidth(width) {
       const portable = width === 390
       const errors = []
       const p = await browser.newPage({ viewport: { width, height: 880 }, reducedMotion: 'reduce' })
@@ -204,6 +205,11 @@ const { pathToFileURL } = require('node:url')
       console.log('OK', width)
       await p.close()
     }
+    // Each newPage has an isolated browser context and its own screenshot names.
+    async function worker() {
+      while (widths.length) await checkWidth(widths.shift())
+    }
+    await Promise.all([worker(), worker()])
   } finally {
     server.close()
     await browser.close()

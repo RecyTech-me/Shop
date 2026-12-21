@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "start": "npm --prefix backend start",
-    "test": "npm --prefix front test && npm --prefix backend test"
+    "test": "node verify.cjs"
   },
   "engines": {
     "node": "^22.23.0 || ^24.0.0"
