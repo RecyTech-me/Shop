@@ -88,3 +88,63 @@ test('Latitude tag assignment preserves physical units, prices and active orders
   assert.deepEqual(counts(), [0, 1, 0])
   assert.equal(db.one('SELECT count(*) n FROM units WHERE variant=?', b).n, 3)
 })
+
+test('legacy tag proposals flag sales and off-site notes, without exposing notes or reusing tags', (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const { tagOptions } = require('../service-tags.cjs')
+  const product = db.run(
+    "INSERT INTO products(slug,name,label,description,category,pack) VALUES('latitude-test','Latitude','Test','Test',1,0)",
+  ).lastInsertRowid
+  const label = 'État : Bon · Santé de la batterie : Excellente · Stockage : 500 Go HDD'
+  const variant = db.run(
+    "INSERT INTO variants(product,code,label,cents,grams) VALUES(?,'test',?,4000,2000)",
+    product,
+    label,
+  ).lastInsertRowid
+  db.run('CREATE TABLE legacy_records(kind TEXT,id TEXT,data TEXT)')
+  db.run('CREATE TABLE legacy_orders(id INTEGER,status TEXT)')
+  db.run('CREATE TABLE shared_stock(variant INTEGER,pool INTEGER)')
+  db.run('INSERT INTO shared_stock VALUES(?,?)', variant, variant)
+  db.run("INSERT INTO units(variant,kind,identifier) VALUES(?,'serial','TAG0003')", variant)
+  const notes = ['TAG0001', 'TAG0002', 'TAG0003', 'TAG0004', 'TAG0004']
+    .map((tag, i) =>
+      [
+        i + 1 + '.',
+        'Service Tag: ' + tag,
+        'Battery: Excellent',
+        'Primary Hard Drive: 500 GB HDD',
+        'Etat: Bon',
+        i === 0 ? 'Note : Chez une personne' : '',
+      ].join('\n'),
+    )
+    .join('\n')
+  db.run(
+    "INSERT INTO legacy_records VALUES ('products',?,?)",
+    String(product),
+    JSON.stringify({ admin_notes: notes }),
+  )
+  const selected_options = label.split(' · ').map((pair) => {
+    const [name, value] = pair.split(' : ')
+    return { name, value }
+  })
+  for (const [id, status, tags] of [
+    [1, 'completed', ['TAG0002']],
+    [2, 'cancelled', ['TAG0004']],
+    [3, 'completed', []],
+  ]) {
+    db.run('INSERT INTO legacy_orders VALUES(?,?)', id, status)
+    db.run(
+      "INSERT INTO legacy_records VALUES ('orders',?,?)",
+      String(id),
+      JSON.stringify({
+        items_json: JSON.stringify([{ product_id: product, service_tags: tags, selected_options }]),
+      }),
+    )
+  }
+  assert.deepEqual(tagOptions(db, product).suggestions, [
+    { tag: 'TAG0004', variant, checkSale: true },
+    { tag: 'TAG0001', variant, offsite: true, checkSale: true },
+  ])
+  assert.equal(db.one('SELECT count(*) n FROM units WHERE variant=?', variant).n, 1)
+})

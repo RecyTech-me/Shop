@@ -13,7 +13,7 @@ function tagEditor(list, options, groups) {
     panel.append(
       el(
         'p',
-        'Remplacez les identifiants provisoires par les Service Tags lus sur les appareils. Validez la répartition complète pour passer au stock par configuration.',
+        'Vérifiez les Service Tags et les configurations proposés. Vous pouvez les corriger ici. Le stock reste inchangé jusqu’à la validation de la répartition.',
       ),
     )
   if (shared && units.some((u) => u.ref && u.group.pool)) {
@@ -26,14 +26,9 @@ function tagEditor(list, options, groups) {
   const suggestions = el('datalist')
   suggestions.id = 'legacyTags'
   for (const { tag } of options.suggestions) suggestions.append(new Option('', tag))
-  if (options.suggestions.length)
-    panel.append(
-      el(
-        'p',
-        'Les suggestions viennent des anciennes notes et peuvent inclure des appareils déjà vendus.',
-        'tag-note',
-      ),
-    )
+  const remaining = el('div', '', 'tag-alternatives')
+  const candidates = options.suggestions.filter((s) => !s.offsite)
+  let nextCandidate = 0
   const targets = groups.filter((g) => g.id !== options.sold)
   const short = (g) =>
     g.label
@@ -51,6 +46,8 @@ function tagEditor(list, options, groups) {
     shared ? 'Valider la répartition' : 'Enregistrer les attributions',
     'basket-save',
   )
+  save.type = 'button'
+  save.onclick = () => form.requestSubmit()
   const counters = targets.map((g) => {
     const line = el('div'),
       count = el('b')
@@ -60,6 +57,25 @@ function tagEditor(list, options, groups) {
   })
   function preview() {
     const tags = inputs.map((r) => r.tag.value.trim().toUpperCase())
+    remaining.replaceChildren()
+    const unused = options.suggestions.filter((s) => !tags.includes(s.tag))
+    if (unused.length) {
+      remaining.append(el('strong', 'Autres tags des anciennes notes'))
+      for (const candidate of unused) {
+        const g = targets.find((g) => g.id === candidate.variant)
+        if (g)
+          remaining.append(
+            el(
+              'p',
+              candidate.tag +
+                ' · ' +
+                short(g) +
+                (candidate.offsite ? ' · Signalé hors site' : '') +
+                (candidate.checkSale ? ' · Vente à vérifier' : ''),
+            ),
+          )
+      }
+    }
     let complete = 0,
       changed = false
     const counts = new Map()
@@ -120,12 +136,29 @@ function tagEditor(list, options, groups) {
       if (!u.group.pool && u.variant !== options.sold) select.value = String(u.variant)
       if (u.group.pool) {
         const hint = el('small', '', 'tag-note')
-        tag.oninput = () => {
-          const match = options.suggestions.find((s) => s.tag === tag.value.trim().toUpperCase())
-          select.value = match ? String(match.variant) : ''
-          hint.textContent = match ? 'Proposition des anciennes notes, à vérifier.' : ''
+        const historicalMatch = () =>
+          options.suggestions.find((s) => s.tag === tag.value.trim().toUpperCase())
+        const showHint = () => {
+          const match = historicalMatch()
+          hint.classList.toggle('tag-warning', !!(match?.checkSale || match?.offsite))
+          hint.textContent = match?.offsite
+            ? 'Signalé hors site dans les notes. Vérifiez sa présence.'
+            : match?.checkSale
+              ? 'Une vente sans Service Tag correspond à cette configuration. Vérifiez cet appareil.'
+              : match && select.value === String(match.variant)
+                ? 'D’après les anciennes notes'
+                : ''
         }
-        select.onchange = () => (hint.textContent = '')
+        tag.oninput = () => {
+          const match = historicalMatch()
+          if (match) select.value = String(match.variant)
+          showHint()
+        }
+        select.onchange = showHint
+        if (u.kind === 'internal' && !u.blocked && u.identifier.startsWith('PROV-')) {
+          tag.value = candidates[nextCandidate++]?.tag || ''
+        }
+        tag.oninput()
         field.append(select, hint)
       } else field.append(select)
       row.append(label, field)
@@ -133,7 +166,7 @@ function tagEditor(list, options, groups) {
     }
     form.append(row)
   }
-  form.append(el('h3', 'Disponibles après validation'), summary)
+  form.append(remaining, el('h3', 'Disponibles après validation'), summary)
   if (options.sold)
     form.append(
       el('p', 'La configuration vendue en mauvais état (20 CHF) reste hors stock.', 'tag-note'),

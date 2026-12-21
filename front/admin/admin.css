@@ -438,3 +438,23 @@
     width: 100%;
   }
 }
+.tag-panel .tag-warning {
+  color: #854509;
+  background: #fff3da;
+  padding: 8px 10px;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+.tag-alternatives:not(:empty) {
+  margin-top: 16px;
+  background: var(--paper);
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.tag-alternatives p {
+  margin: 6px 0 0;
+}
+.tag-panel .tag-row {
+  align-items: start;
+}

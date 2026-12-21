@@ -29,6 +29,36 @@ function tagInventory(db, product) {
   return { revision: digest(JSON.stringify([variants, pools, units])), variants, pools, units, sold }
 }
 
+// A completed sale without a serial only tells us which configuration needs review.
+function priorSales(db, product) {
+  const tags = new Set(),
+    labels = new Set()
+  if (exists(db, 'legacy_orders')) {
+    const orders = db.all(`SELECT json_extract(r.data,'$.items_json') items
+      FROM legacy_records r JOIN legacy_orders o ON r.id=CAST(o.id AS TEXT)
+      WHERE r.kind='orders' AND o.status IN ('completed','paid')`)
+    for (const { items } of orders) {
+      let lines
+      try {
+        lines = JSON.parse(items)
+      } catch {
+        continue
+      }
+      if (!Array.isArray(lines)) continue
+      for (const line of lines) {
+        if (Number(line?.product_id) !== product) continue
+        const ids = Array.isArray(line.service_tags)
+          ? line.service_tags.filter((t) => typeof t === 'string' && t.trim())
+          : []
+        for (const tag of ids) tags.add(tag.trim().toUpperCase())
+        if (ids.length < (Number(line.quantity) || 1) && Array.isArray(line.selected_options))
+          labels.add(line.selected_options.map((o) => o?.name + ' : ' + o?.value).join(' · '))
+      }
+    }
+  }
+  return { tags, labels }
+}
+
 // Never expose the free-form legacy notes. Suggestions are not proof that a unit is still here.
 function tagOptions(db, product) {
   const { revision, sold, pools, variants } = tagInventory(db, product)
@@ -38,10 +68,12 @@ function tagOptions(db, product) {
       "SELECT json_extract(data,'$.admin_notes') notes FROM legacy_records WHERE kind='products' AND id=?",
       String(product),
     )?.notes
+    const sales = priorSales(db, product)
+    const used = new Set(sales.tags)
     // Match only the three known fields. Never infer availability from an old note.
     for (const block of String(notes || '').split(/(?=^\s*\d+\.\s*$)/m)) {
       const tag = block.match(/service[ \t]+tag[ \t]*:[ \t]*([a-z0-9]{7})\b/i)?.[1]?.toUpperCase()
-      if (!tag) continue
+      if (!tag || used.has(tag) || db.one('SELECT 1 FROM units WHERE identifier=?', tag)) continue
       const condition = block.match(/(?:é|e)tat\s*:\s*(\w+)/i)?.[1]?.toLowerCase()
       const battery = block.match(/battery(?: health)?\s*:\s*(\w+)/i)?.[1]?.toLowerCase()
       const capacity = block.match(/primary hard drive\s*:\s*(\d+)\s*G[BO]\s*HDD/i)?.[1]
@@ -69,9 +101,15 @@ function tagOptions(db, product) {
             capacity +
             ' Go HDD',
       )
-      if (match && match.id !== sold) suggestions.push({ tag, variant: match.id })
+      if (!match || match.id === sold || !pools.some((p) => p.variant === match.id)) continue
+      used.add(tag)
+      const suggestion = { tag, variant: match.id }
+      if (/\bchez\s+\S/i.test(block)) suggestion.offsite = true
+      if (sales.labels.has(match.label)) suggestion.checkSale = true
+      suggestions.push(suggestion)
     }
   }
+  suggestions.sort((a, b) => Number(!!a.offsite) - Number(!!b.offsite))
   return { product, revision, sold, suggestions }
 }
 
