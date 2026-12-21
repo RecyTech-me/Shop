@@ -26,6 +26,7 @@ $('addressDoc').onclick = () => showLabel(0)
 function showLabel(i) {
   if ($('orderDocs').hidden || order.pickup) return
   selectPaper(true)
+  $('printDoc').dataset.file = 'etiquette-' + i
   const s = shopPreferences
   $('addressPaper').querySelector('.address-from').lastChild.textContent = [
     s.name,
@@ -48,6 +49,7 @@ function renderPaper(invoice) {
   const o = order
   if ($('orderDocs').hidden) return
   selectPaper(false)
+  $('printDoc').dataset.file = invoice ? 'facture-0' : 'livraison-0'
   const issuer = o.issuer || issuerDetails()
   const logo = $('paper').querySelector('.doc-brand')
   logo.lastChild.textContent = issuer.name
@@ -130,7 +132,14 @@ function openDocument(invoice) {
 $('invoiceDoc').onclick = () => openDocument(true)
 $('deliveryDoc').onclick = () => openDocument(false)
 $('closeDoc').onclick = () => $('docDialog').close()
-$('printDoc').onclick = () => window.print()
+$('printDoc').onclick = () => {
+  if (!document.body.classList.contains('connected-admin')) return window.print()
+  window.open(
+    '/api/admin/documents/' + encodeURIComponent(order.ref) + '/' + $('printDoc').dataset.file + '.pdf',
+    '_blank',
+    'noopener',
+  )
+}
 // Print in normal flow so long orders can span multiple sheets.
 window.addEventListener('beforeprint', () => {
   if (!$('docDialog').open || $('printPaper')) return

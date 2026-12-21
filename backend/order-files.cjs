@@ -22,9 +22,34 @@ function attach(db, row, id, input) {
     JSON.stringify(snapshot),
   )
 }
-async function pdf(snapshot, invoice) {
+async function printable(db, ref, type, parcel) {
+  const row = db.one('SELECT * FROM orders WHERE ref=?', ref)
+  check(row && !row.cancelled && row.payment !== 'failed', 'Document indisponible.', 404)
+  const order = read(db, row)
+  if (type === 'etiquette')
+    check(
+      !order.pickup &&
+        order.street &&
+        order.postal &&
+        order.town &&
+        parcel >= 0 &&
+        parcel < Math.max(1, order.parcels.length),
+      'Étiquette indisponible.',
+      404,
+    )
+  return pdf(
+    { order, issuer: issuer(db), subtotal: row.subtotal, saving: row.saving },
+    type === 'facture',
+    type === 'etiquette' ? parcel : null,
+  )
+}
+async function pdf(snapshot, invoice, label = null) {
   const PDF = require('pdfkit')
-  const doc = new PDF({ size: 'A4', margin: 48 })
+  const doc = new PDF(
+    label === null
+      ? { size: 'A4', margin: 48 }
+      : { size: [(105 * 72) / 25.4, (148 * 72) / 25.4], margin: 18 },
+  )
   const chunks = []
   const finished = new Promise((resolve, reject) => {
     doc.on('data', (chunk) => chunks.push(chunk))
@@ -43,6 +68,27 @@ async function pdf(snapshot, invoice) {
       .font('Helvetica')
       .fontSize(11)
       .fillColor('#15392c')
+  if (label !== null) {
+    const from = [i.name, i.sender || i.billing].filter(Boolean).join(' · ')
+    const to = [o.firstName + ' ' + o.lastName, o.street, o.postal + ' ' + o.town].join('\n')
+    doc.fontSize(9).fillColor('#15392c').text(from)
+    doc
+      .moveDown()
+      .text(
+        'Commande ' +
+          o.ref +
+          (o.parcels.length > 1 ? ' · Colis ' + (label + 1) + '/' + o.parcels.length : ''),
+      )
+    doc.moveDown()
+    doc.font('Helvetica-Bold')
+    let size = 16
+    while (size > 9 && doc.fontSize(size).heightOfString(to) > doc.page.height - doc.y - 24) size--
+    doc.fontSize(size)
+    doc.y = Math.max(doc.y, Math.min(190, doc.page.height - 24 - doc.heightOfString(to)))
+    doc.text(to)
+    doc.end()
+    return finished
+  }
   heading(i.name)
   doc.text([i.billing, i.support].filter(Boolean).join('\n'))
   heading((invoice ? 'Facture' : 'Bon de livraison') + ' · ' + o.ref)
@@ -98,4 +144,4 @@ async function files(db, id) {
       })
   return list
 }
-module.exports = { prepare, attach, files }
+module.exports = { prepare, attach, files, printable }

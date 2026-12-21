@@ -216,6 +216,10 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   const row = page.locator('#results section').filter({ hasText: 'Modèle local' })
   const productRow = page.locator('#catalogRows .catalog-row').filter({ hasText: 'Modèle local' })
   await productRow.getByText(/Brouillon/).waitFor()
+  const saved = page.locator('#notice.saved-notice')
+  await saved.waitFor()
+  assert.equal(await saved.evaluate((node) => getComputedStyle(node).position), 'fixed')
+  await saved.waitFor({ state: 'hidden', timeout: 5000 })
   const url = origin + '/products/modele-local'
   assert.equal((await fetch(url)).status, 404)
   await page.getByRole('link', { name: 'Stock', exact: true }).click()
@@ -282,8 +286,21 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   await page.waitForSelector('#orderAddress:has-text("Mardi matin")')
   await page.click('#invoiceDoc')
   await page.waitForSelector('#docTotals:has-text("40.95 CHF")')
+  const ref = page.url().split('/').pop()
+  const file = origin + '/api/admin/documents/' + ref + '/facture-0.pdf'
+  assert.equal((await fetch(file)).status, 401)
+  const invoice = await page.request.get(file)
+  assert.equal(invoice.headers()['content-type'], 'application/pdf')
+  assert.equal((await invoice.body()).subarray(0, 5).toString(), '%PDF-')
   await page.click('#closeDoc')
   await page.click('#contactClient')
+  await page.selectOption('#composeKind', 'support')
+  assert.equal(
+    await page
+      .locator('#composeKind')
+      .evaluate((n) => n.offsetWidth === document.getElementById('composeSubject').offsetWidth),
+    true,
+  )
   await page.fill('#composeSubject', 'Suivi local')
   await page.click('#composeSend')
   await page.waitForSelector('#mailHistory:has-text("Suivi local")')

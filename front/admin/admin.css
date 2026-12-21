@@ -618,3 +618,28 @@
     text-align: center;
   }
 }
+.connected-admin #notice.saved-notice {
+  position: fixed;
+  z-index: 1000;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 14px 20px;
+  margin: 0;
+  border-radius: 14px;
+  background: #103328;
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 6px 24px #10332830;
+  pointer-events: none;
+}
+.connected-admin #notice.saved-notice::before {
+  content: '✓';
+  color: #a6e5ad;
+}

@@ -194,6 +194,20 @@ function start(db, port = 4174, provider = null, gateway = null) {
         if (input.action === 'password') cookie('rt_admin', '', 0)
         return json({ ok: true })
       }
+      const print =
+        /^\/api\/admin\/documents\/([A-Za-z0-9_-]+)\/(facture|livraison|etiquette)-(\d+)\.pdf$/.exec(url)
+      if (print && !post) {
+        check(user.rights.includes('orders'), 'Accès refusé.', 403)
+        const [, ref, type, parcel] = print
+        const pdf = await require('./order-files.cjs').printable(db, ref, type, Number(parcel))
+        res.writeHead(200, {
+          ...headers,
+          'Content-Type': 'application/pdf',
+          'Cache-Control': 'private, no-store',
+          'Content-Disposition': 'inline; filename="' + type + '-' + ref + '.pdf"',
+        })
+        return res.end(pdf)
+      }
       const preview = /^\/api\/admin\/photos\/(\d+)\/(\d+)$/.exec(url)
       if (preview && !post) {
         check(user.rights.includes('catalog'), 'Accès refusé.', 403)

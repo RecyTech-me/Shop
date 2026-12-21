@@ -29,10 +29,16 @@ function lock(message = '') {
   if (staffMode && !$('username').value.trim()) $('username').focus()
   else $('password').focus()
 }
+let noticeTimer
+function clearNotice() {
+  clearTimeout(noticeTimer)
+  $('notice').classList.remove('saved-notice')
+  $('notice').textContent = ''
+}
 async function api(path, input, afterLogin = false, files = []) {
   if (busy) return
   busy = true
-  $('notice').textContent = ''
+  clearNotice()
   $('loginError').textContent = ''
   const signingIn = path === 'login'
   if (signingIn) {
@@ -85,7 +91,8 @@ async function api(path, input, afterLogin = false, files = []) {
     if (path === 'product' || path === 'lifecycle') location.hash = 'produits'
     draw()
     if (path === 'product' || input?.action === 'assign-tags') window.scrollTo(0, 0)
-    if (input)
+    if (input) {
+      $('notice').classList.add('saved-notice')
       $('notice').textContent =
         input.action === 'assign-tags'
           ? 'Attributions enregistrées. Stock mis à jour.'
@@ -94,6 +101,8 @@ async function api(path, input, afterLogin = false, files = []) {
               ? 'Message en file d’envoi.'
               : 'Message enregistré localement. Aucun envoi externe.'
             : 'Modification enregistrée.'
+      noticeTimer = setTimeout(clearNotice, 3500)
+    }
   } catch (error) {
     const message =
       error instanceof TypeError ? 'Connexion au serveur impossible. Réessayez.' : error.message

@@ -198,7 +198,9 @@
   }
   #printPaper {
     display: block;
-    padding: 0;
+    padding: 16mm;
+    box-sizing: border-box;
+    box-decoration-break: clone;
     font-size: 11pt;
   }
 }
@@ -208,7 +210,8 @@
 }
 @page {
   size: A4;
-  margin: 16mm;
+  /* Keep the browser title and URL outside the printable area. */
+  margin: 0;
 }
 #docDialog:has(#addressPaper:not([hidden])) {
   width: min(105mm, 95vw);
