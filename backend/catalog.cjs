@@ -256,7 +256,10 @@ function quote(db, input) {
   return {
     lines,
     code,
-    parcels: shipping.parcels.map((grams) => ({ grams })),
+    parcels: shipping.parcels.map((grams, index) => ({
+      grams,
+      ...(index >= shipping.estimatedFrom && { estimated: true }),
+    })),
     ...totals(subtotal, discount, Math.round(shipping.fee * 100), input.method, input.pickup, rules),
   }
 }

@@ -614,3 +614,10 @@
 .basket-item .quantity button {
   min-width: 44px;
 }
+.estimated-delivery {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff3da;
+  color: #854509;
+  font-size: 14px;
+}

@@ -356,21 +356,38 @@ a.order-row:is(:hover, :focus-visible) > svg {
   }
 }
 #orderPages {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(110px, auto) 44px;
+  width: fit-content;
   align-items: center;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 20px;
-  font-size: 14px;
+  gap: 10px;
+  margin: 20px auto 0;
+  font: 650 14px var(--body);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 #orderPages button {
+  display: grid;
+  place-items: center;
   border-radius: 12px;
   border: 1px solid var(--line);
   width: 44px;
   height: 44px;
   background: white;
   color: var(--green);
-  font-size: 20px;
+}
+#orderPages button:not(:disabled):hover {
+  background: var(--tint);
+  border-color: var(--green);
+}
+#orderPages svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 #orderPages button:disabled {
   opacity: 0.45;

@@ -3,6 +3,15 @@ function refreshDelivery() {
     pickup = $('pickup').checked
   if (!cartItems.length) basketCode.reset()
   else basketCode.validate()
+  const estimated = $('estimatedDelivery')
+  const count = quote ? quote.parcels.length - quote.estimatedFrom : 0
+  estimated.hidden = pickup || !count
+  estimated.textContent = estimated.hidden
+    ? ''
+    : 'Poids manquant pour ' +
+      count +
+      (count === 1 ? ' article' : ' articles') +
+      '. Le tarif maximal par colis s’applique à chaque article concerné.'
   const subtotal = discountTotals(cartItems, '', basketCode.current).total
   $('deliveryCost').textContent = quote ? format(quote.fee) : 'À confirmer'
   $('grandTotal').textContent = pickup

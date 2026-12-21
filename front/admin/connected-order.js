@@ -129,7 +129,7 @@ function connectedOrder(o) {
     ['Préparation', o.preparation],
     ['Note interne', o.staffNote],
     ...o.parcels.map((p, i) => [
-      'Colis ' + (i + 1),
+      'Colis ' + (i + 1) + (p.estimated ? ' · Poids à vérifier' : ''),
       [p.carrier, p.parcelRef].filter(Boolean).join(' ') || 'Suivi à renseigner',
     ]),
   ]) {

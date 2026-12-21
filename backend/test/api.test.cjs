@@ -169,7 +169,7 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
   }
 })
 test('admin creates a draft, adds stock, publishes it and checks the storefront', async (t) => {
-  const { origin } = await setup(t)
+  const { origin, db } = await setup(t)
   const { chromium } = require(
     require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
   )
@@ -193,10 +193,10 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
     ['Libellé court', 'Portable'],
     ['Description', 'Test <local>'],
     ['Adresse du produit', 'modele-local'],
-    ['Poids en grammes', '1600'],
     ['Prix en CHF', '45.50'],
   ])
     await page.getByLabel(label).fill(value)
+  await page.waitForSelector('#missingProductWeight')
   const files = page.locator('#productPhotos')
   await files.setInputFiles({
     name: 'invalid.png',
@@ -335,6 +335,16 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   assert(!(await shop.innerText('.product-intro')).includes(listing.description))
   await shop.click('#addButton')
   await shop.waitForSelector('#cartItems:has-text("Modèle local")')
+  await shop.waitForSelector('#estimatedDelivery:has-text("Poids manquant")')
+  assert(await shop.locator('#orderButton').isEnabled())
+  const { quote } = require('../catalog.cjs')
+  const delivery = quote(db, {
+    pickup: false,
+    method: 'transfer',
+    lines: [{ product: 'modele-local', variant: 'base', quantity: 1, accessory: false }],
+  })
+  assert.equal(delivery.fee, 2100)
+  assert.deepEqual(delivery.parcels, [{ grams: 30000, estimated: true }])
   assert.equal((await page.request.get(origin + '/api/admin/dashboard')).status(), 200)
   assert.ok(page.url().endsWith('#statistiques'))
 })

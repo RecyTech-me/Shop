@@ -977,3 +977,11 @@
     width: 100%;
   }
 }
+.connected-admin .weight-warning {
+  padding: 10px 14px;
+  margin: 0;
+  border-radius: 10px;
+  background: #fff3da;
+  color: #854509;
+  font-size: 14px;
+}

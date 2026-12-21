@@ -29,8 +29,8 @@ function saveProduct(db, actor, input) {
   const { variants, published, grams } = input
   check(typeof published === 'boolean')
   check(
-    pack ? grams === 0 : Number.isInteger(grams) && grams > 0 && grams <= 29000,
-    'Poids hors limites (1 à 29 000 g).',
+    pack ? grams === 0 : Number.isInteger(grams) && grams >= 0 && grams <= 29000,
+    'Poids hors limites (0 à 29 000 g).',
   )
   const existing = current?.variants || []
   check(
@@ -54,7 +54,7 @@ function saveProduct(db, actor, input) {
     labels.add(label.toLowerCase())
     const weight = v.grams ?? grams
     check(
-      pack ? weight === 0 : Number.isInteger(weight) && weight > 0 && weight <= 29000,
+      pack ? weight === 0 : Number.isInteger(weight) && weight >= 0 && weight <= 29000,
       'Poids de configuration invalide.',
     )
     return { code, label, cents: v.cents, grams: weight }

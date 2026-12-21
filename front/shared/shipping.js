@@ -25,16 +25,21 @@ function quoteDelivery(lines, rules = shippingRules) {
     }
     if (line.accessory) units.push(rules.cable)
   }
-  if (units.some((g) => !Number.isSafeInteger(g) || g <= 0 || g + rules.packaging > rules.limit))
+  if (units.some((g) => !Number.isSafeInteger(g) || g < 0 || g + rules.packaging > rules.limit))
     return null
   const parcels = []
-  for (const grams of units.sort((a, b) => b - a)) {
+  const missingWeights = units.filter((g) => g === 0).length
+  for (const grams of units.filter((g) => g > 0).sort((a, b) => b - a)) {
     const index = parcels.findIndex((weight) => weight + grams <= rules.limit)
     if (index < 0) parcels.push(rules.packaging + grams)
     else parcels[index] += grams
   }
+  // Reserve one separate parcel at the maximum configured weight per unweighed item.
+  const estimatedFrom = parcels.length
+  for (let i = 0; i < missingWeights; i++) parcels.push(rules.limit)
   return {
     parcels,
+    estimatedFrom,
     fee: parcels.reduce((n, g) => n + (g <= rules.lightLimit ? rules.lightFee : rules.heavyFee), 0),
   }
 }

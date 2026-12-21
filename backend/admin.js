@@ -175,11 +175,27 @@ function productEditor(list, item, pack) {
   const parts = pack ? packEditor(general, item) : null
   const grams = pack
     ? null
-    : field(fields, 'Poids en grammes', item?.variants[0].grams ?? '', {
+    : field(fields, 'Poids en grammes (facultatif)', item?.variants[0].grams || '', {
         type: 'number',
         min: 1,
         max: 29000,
+        required: false,
       })
+  if (grams) {
+    const warning = el(
+      'p',
+      'Poids manquant. Le tarif maximal de livraison s’appliquera à chaque exemplaire sans poids.',
+      'wide weight-warning',
+    )
+    warning.id = 'missingProductWeight'
+    warning.setAttribute('role', 'status')
+    fields.append(warning)
+    grams.setAttribute('aria-describedby', warning.id)
+    const updateWeight = () => (warning.hidden = !!grams.value)
+    grams.addEventListener('input', updateWeight)
+    updateWeight()
+  }
+  const baseWeight = () => (grams?.value ? grams.valueAsNumber : 0)
   const tags = data.tags.map((tag) => {
     const label = el('label', tag, 'co-check')
     const box = Object.assign(el('input'), {
@@ -243,7 +259,7 @@ function productEditor(list, item, pack) {
     if (controls.childElementCount) row.append(controls)
     row.setLabel = (value) => (label.value = value)
     row.readVariant = () => ({
-      grams: weight?.value ? weight.valueAsNumber : (grams?.valueAsNumber ?? 0),
+      grams: weight?.value ? weight.valueAsNumber : baseWeight(),
       code: code.value,
       label: label.value,
       cents: Math.round(price.valueAsNumber * 100),
@@ -373,7 +389,7 @@ function productEditor(list, item, pack) {
         slug: slug.value,
         tags: tags.filter((x) => x.checked).map((x) => x.value),
         category: Number(category.value),
-        grams: grams?.valueAsNumber ?? 0,
+        grams: baseWeight(),
         published: published.checked,
         variants: Array.from(variants.children, (row) => row.readVariant()),
       },
