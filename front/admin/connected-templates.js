@@ -14,21 +14,53 @@ const messageModels = {
     'Expédition de votre commande {commande}',
     'Bonjour {prenom},\n\nVotre commande a été expédiée.\n{colis}\n\nL’équipe RecyTech',
   ],
+  support: [
+    'Réponse SAV',
+    'Votre demande · {commande}',
+    'Bonjour {prenom},\n\nNous avons reçu votre demande et reviendrons vers vous après contrôle.',
+  ],
+  complete: [
+    'Commande terminée',
+    'Commande {commande} terminée',
+    'Bonjour {prenom},\n\nMerci pour votre commande et votre confiance.',
+  ],
+  failed: [
+    'Paiement échoué',
+    'Paiement de la commande {commande}',
+    'Bonjour {prenom},\n\nLe paiement de votre commande a échoué. Contactez-nous pour toute question.',
+  ],
+  created: [
+    'Confirmation de commande',
+    'Commande enregistrée · {commande}',
+    'Bonjour {prenom},\n\nVotre commande {commande} de {total} est enregistrée.',
+  ],
+  team: ['Nouvelle commande · équipe', 'Nouvelle commande {commande}', '{prenom} {nom} · {total}'],
+  paid: ['Paiement reçu', 'Paiement reçu · {commande}', 'Votre paiement de {total} est enregistré.'],
   free: ['Message libre', 'Commande {commande}', 'Bonjour {prenom},\n\n\n\nL’équipe RecyTech'],
 }
 function fillModels(select) {
   select.replaceChildren()
-  for (const [key, [name]] of Object.entries(messageModels)) select.add(new Option(name, key))
+  for (const [key, [name]] of Object.entries(messageModels))
+    if (
+      !['created', 'team', 'paid'].includes(key) ||
+      (select.id === 'mailKind' && data.role === 'superadmin')
+    )
+      select.add(new Option(name, key))
 }
 function modelContent(key) {
   const [, subject, body] = messageModels[key]
   return data.templates.find((t) => t.kind === key) || { subject, body, revision: 0 }
 }
 function fillMessage(text, values) {
-  return text.replace(/\{(commande|prenom|statut|retrait|colis)\}/g, (_, key) => values[key] || '')
+  return text.replace(
+    /\{(commande|prenom|nom|total|statut|retrait|colis)\}/g,
+    (_, key) => values[key] || '',
+  )
 }
-function composeMessage(o, save) {
-  $('composeFiles').hidden = true
+function composeMessage(o, save, previous) {
+  $('composeFiles').hidden = $('orderDocs').hidden
+  $('attachInvoice').checked = !!previous?.invoice
+  $('attachDelivery').checked = !!previous?.delivery
   $('composeRecipient').textContent = o.contactEmail
   $('composeSend').textContent = data.external ? 'Envoyer' : 'Enregistrer localement'
   const kind = $('composeKind')
@@ -39,6 +71,8 @@ function composeMessage(o, save) {
     const values = {
       commande: o.ref,
       prenom: o.firstName,
+      nom: o.lastName,
+      total: money(o.totalCents),
       statut: $('orderState').textContent,
       retrait: o.handoff,
       colis: o.parcels.map((p) => [p.carrier, p.parcelRef].filter(Boolean).join(' ')).join('\n'),
@@ -47,10 +81,19 @@ function composeMessage(o, save) {
     $('composeBody').value = fillMessage(model.body, values)
   }
   kind.onchange()
+  if (previous) {
+    $('composeSubject').value = previous.subject
+    $('composeBody').value = previous.body
+  }
   $('composeClose').onclick = $('composeCancel').onclick = () => $('contactDialog').close()
   $('composeForm').onsubmit = (e) => {
     e.preventDefault()
-    save('message', { subject: $('composeSubject').value, body: $('composeBody').value })
+    save('message', {
+      invoice: !$('composeFiles').hidden && $('attachInvoice').checked,
+      delivery: !$('composeFiles').hidden && $('attachDelivery').checked,
+      subject: $('composeSubject').value,
+      body: $('composeBody').value,
+    })
   }
   $('contactDialog').showModal()
 }
@@ -67,6 +110,8 @@ function openTemplates() {
   const example = {
     commande: 'EXEMPLE',
     prenom: 'Camille',
+    nom: 'Exemple',
+    total: '40.00 CHF',
     statut: 'En préparation',
     retrait: 'Vendredi à 15 h',
     colis: 'La Poste · EXEMPLE',
@@ -87,6 +132,9 @@ function openTemplates() {
   }
   subject.oninput = body.oninput = preview
   kind.onchange = () => {
+    $('mailContext').textContent = ['created', 'paid', 'team'].includes(kind.value)
+      ? 'Envoi automatique · Variables disponibles {prenom}, {nom}, {commande}, {total}.'
+      : 'Envoi manuel depuis une commande.'
     const model = modelContent(kind.value)
     subject.value = model.subject
     body.value = model.body

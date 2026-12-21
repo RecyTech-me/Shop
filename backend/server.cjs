@@ -39,7 +39,9 @@ const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
 function start(db, port = 4174, provider = null, gateway = null) {
   photos.prepare(db)
+  const permissions = require('./staff-access.cjs')
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
+  if (staffMode) permissions.prepare(db)
   if (provider) {
     providers.prepare(db)
     bitcoin.prepare(db)
@@ -170,15 +172,30 @@ function start(db, port = 4174, provider = null, gateway = null) {
     if (url.startsWith('/api/admin/')) {
       const admin = session(db, req, 'rt_admin', 'admin')
       check(admin, 'Connexion requise.', 401)
-      const user = staffMode
+      let user = staffMode
         ? db.one(
             'SELECT s.name,s.role FROM staff s JOIN staff_sessions a ON a.name=s.name WHERE a.digest=?',
             admin,
           )
         : { name: 'admin', role: 'superadmin' }
       check(user, 'Session invalide.', 401)
+      user = permissions.access(db, user)
+      permissions.checkRoute(user, url)
+      if (post && url === '/api/admin/staff') {
+        limit('staff:' + admin, 6)
+        check(!loginPending, 'Réessayez dans quelques secondes.', 429)
+        loginPending = true
+        try {
+          await permissions.change(db, admin, user, input, staffMode)
+        } finally {
+          loginPending = false
+        }
+        if (input.action === 'password') cookie('rt_admin', '', 0)
+        return json({ ok: true })
+      }
       const preview = /^\/api\/admin\/photos\/(\d+)\/(\d+)$/.exec(url)
       if (preview && !post) {
+        check(user.rights.includes('catalog'), 'Accès refusé.', 403)
         const image = db.one(
           'SELECT m.mime,m.content FROM product_photos f JOIN legacy_media m ON m.url=f.url WHERE f.product=? AND f.position=?',
           preview[1],
@@ -219,8 +236,14 @@ function start(db, port = 4174, provider = null, gateway = null) {
               )
             }
             operate(db, user.name, input)
+          } else if (post && url === '/api/admin/lifecycle') {
+            require('./product-life.cjs').lifecycle(db, user.name, input)
           } else if (post && url === '/api/admin/category') {
             require('./products.cjs').addCategory(db, user, input)
+          } else if (post && url === '/api/admin/notifications') {
+            require('./notifications.cjs').save(db, user, input)
+          } else if (post && url === '/api/admin/rules') {
+            require('./shop-rules.cjs').save(db, user, input)
           } else if (post && url === '/api/admin/issuer') {
             require('./admin-settings.cjs').saveIssuer(db, user, input)
           } else if (post && url === '/api/admin/template') {
@@ -235,23 +258,33 @@ function start(db, port = 4174, provider = null, gateway = null) {
             photos.append(db, id, additions)
           } else if (post && url === '/api/admin/stock') stock(db, user.name, input)
           else check(!post && url === '/api/admin/dashboard', 'Route introuvable.', 404)
-          return {
-            ...dashboard(db),
-            saleRef,
-            external: !!provider,
-            role: user.role,
-            account: user.name,
-            bitcoin: !!provider?.bitcoin,
-            team:
-              staffMode && user.role === 'superadmin'
-                ? db.all('SELECT name,role FROM staff ORDER BY name')
+          return permissions.restrict(
+            {
+              ...dashboard(db),
+              rules: require('./shop-rules.cjs').rules(db),
+              saleRef,
+              external: !!provider,
+              notifications:
+                user.role === 'superadmin'
+                  ? { ...require('./notifications.cjs').options(db), from: provider?.from }
+                  : null,
+              role: user.role,
+              account: user.name,
+              bitcoin: !!provider?.bitcoin,
+              team:
+                staffMode && user.role === 'superadmin'
+                  ? db
+                      .all('SELECT name,role FROM staff ORDER BY name')
+                      .map((u) => permissions.access(db, u))
+                  : [],
+              reviews: provider
+                ? db.all(
+                    "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating')",
+                  )
                 : [],
-            reviews: provider
-              ? db.all(
-                  "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating')",
-                )
-              : [],
-          }
+            },
+            user,
+          )
         }),
       )
     }
@@ -271,6 +304,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           return {
             external: !!provider,
             bitcoin: !!provider?.bitcoin,
+            rules: require('./shop-rules.cjs').rules(db),
             stock: [...catalog(db, true).values()].flatMap((p) =>
               p.variants.map((v) => ({
                 product: p.slug,
@@ -287,7 +321,15 @@ function start(db, port = 4174, provider = null, gateway = null) {
                 cableVariant: v.cableVariant,
                 stock: v.stock,
                 cents: v.cents,
-                grams: v.grams,
+                grams: p.pack ? v.parts.reduce((n, { item, qty }) => n + item.grams * qty, 0) : v.grams,
+                parts: p.pack
+                  ? v.parts.map(({ item, qty }) => ({
+                      product: item.slug,
+                      variant: item.code,
+                      qty,
+                      grams: item.grams,
+                    }))
+                  : undefined,
               })),
             ),
             orders: db

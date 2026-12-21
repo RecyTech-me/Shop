@@ -41,7 +41,15 @@ function offer(code, lines, lookup = itemProduct) {
     c.kind === 'fixed' ? Math.min(eligible, c.amount) : Math.round((eligible * c.amount) / 10000)
   return cents ? { code: c.code, cents } : { error: 'Montant éligible insuffisant.' }
 }
-function discountTotals(lines, method, promo, fee = 0, rate = 10, manualCents = 0) {
+const paymentRules = {}
+function discountTotals(
+  lines,
+  method,
+  promo,
+  fee = 0,
+  rate = paymentRules[method + 'Rate'] ?? 10,
+  manualCents = 0,
+) {
   const subtotal = lines.reduce((sum, x) => sum + Math.round(lineTotal(x) * 100), 0)
   const net = Math.max(0, subtotal - (promo?.cents || 0) - manualCents)
   const saving = ['cash', 'bitcoin'].includes(method)
@@ -63,7 +71,7 @@ const checkoutMethods = {
   cash: 'Espèces au retrait',
 }
 function orderAmounts(method, record = order) {
-  if (record.totalCents != null && record.method === method && record.adminRecord)
+  if (record.totalCents != null && record.method === method && record.subtotalCents != null)
     return {
       subtotal: record.subtotalCents / 100,
       saving: record.savingCents / 100,

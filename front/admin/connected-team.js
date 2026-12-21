@@ -1,0 +1,111 @@
+const accessScopes = {
+  orders: 'Commandes et SAV',
+  catalog: 'Produits et stock',
+  promotions: 'Promotions',
+  stats: 'Statistiques',
+  templates: 'Modèles de message',
+  settings: 'Paramètres boutique',
+}
+const routePermissions = {
+  commandes: 'orders',
+  nouvelle: 'orders',
+  archive: 'orders',
+  dossier: 'orders',
+  produits: 'catalog',
+  stock: 'catalog',
+  promos: 'promotions',
+  statistiques: 'stats',
+}
+function permitted(page) {
+  return !routePermissions[page] || data.rights.includes(routePermissions[page])
+}
+function applyRights() {
+  for (const link of document.querySelectorAll('#adminNav a,#dashboard a'))
+    link.hidden = !permitted(link.hash.slice(1).split('/')[0])
+  $('dashboard').querySelector('.dash-columns').hidden = !permitted('commandes')
+  $('dashRevenue').parentElement.hidden = !permitted('statistiques')
+}
+function accountFields(parent, label, type, value = '') {
+  const wrap = el('label', label, 'wide'),
+    input = Object.assign(el('input'), { type, value, required: true, maxLength: 256 })
+  if (type === 'password') input.autocomplete = 'new-password'
+  wrap.append(input)
+  parent.append(wrap)
+  return input
+}
+function drawTeam(box) {
+  box.replaceChildren()
+  const self = el('details'),
+    fields = el('div', '', 'co-fields')
+  self.append(el('summary', 'Mon compte · ' + data.account), fields)
+  const current = accountFields(fields, 'Mot de passe actuel', 'password')
+  current.autocomplete = 'current-password'
+  const password = accountFields(fields, 'Nouveau mot de passe · 14 caractères minimum', 'password')
+  const repeat = accountFields(fields, 'Confirmer le mot de passe', 'password')
+  self.append(
+    button('Changer le mot de passe', () => {
+      if (password.value !== repeat.value) {
+        repeat.setCustomValidity('Les mots de passe diffèrent.')
+        repeat.reportValidity()
+        return
+      }
+      api('staff', { action: 'password', current: current.value, password: password.value })
+    }),
+  )
+  repeat.oninput = () => repeat.setCustomValidity('')
+  box.append(self)
+  if (!staffMode || data.role !== 'superadmin') return
+  function member(user) {
+    const panel = el('details', '', 'team-user'),
+      body = el('div', '', 'co-fields')
+    panel.open = !user
+    panel.append(
+      el('summary', user ? user.name + (user.paused ? ' · Suspendu' : '') : 'Nouveau membre'),
+      body,
+    )
+    box.append(panel)
+    if (user?.role === 'superadmin') {
+      body.append(el('p', 'Administrateur principal · Tous les droits'))
+      return
+    }
+    const name = accountFields(body, 'Identifiant', 'text', user?.name || '')
+    name.readOnly = !!user
+    const pass = accountFields(
+      body,
+      user
+        ? 'Réinitialiser le mot de passe (facultatif)'
+        : 'Mot de passe initial · 14 caractères minimum',
+      'password',
+    )
+    pass.required = !user
+    const checks = {}
+    for (const [k, v] of Object.entries({ ...accessScopes, paused: 'Suspendre l’accès' })) {
+      const input = Object.assign(el('input'), {
+        type: 'checkbox',
+        checked: k === 'paused' ? !!user?.paused : !!user?.rights.includes(k),
+      })
+      const label = el('label', v, 'co-check')
+      label.prepend(input)
+      body.append(label)
+      checks[k] = input
+    }
+    panel.append(
+      button(user ? 'Enregistrer les accès' : 'Créer le compte', () => {
+        if (user && !confirm('Modifier les accès de ' + user.name + ' et fermer ses sessions ?')) return
+        api('staff', {
+          action: user ? 'update' : 'create',
+          name: name.value,
+          password: pass.value,
+          paused: checks.paused.checked,
+          rights: Object.keys(accessScopes).filter((k) => checks[k].checked),
+          revision: user?.revision || 0,
+        })
+      }),
+    )
+  }
+  for (const user of data.team) member(user)
+  box.append(button('+ Ajouter un membre', () => member(null)))
+}
+$('settingsTitle').parentElement.append(
+  Object.assign(el('a', 'Mon compte', 'pref-link'), { href: '#parametres/equipe' }),
+)

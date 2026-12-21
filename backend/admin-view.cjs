@@ -16,10 +16,7 @@ function pages() {
     admin('tracking.html'),
     admin('emails.html'),
     admin('products.html').split('<div id="productEditor"')[0] + '</main>',
-    admin('stock.html').replace(
-      /<div id="stockDetail"[\s\S]*?(?=<dialog aria-labelledby="warehouseTitle")/,
-      '',
-    ),
+    admin('stock.html').replace(/<div id="stockDetail"[\s\S]*?(?=<dialog id="movementDialog")/, ''),
     admin('sale.html').replace('<!-- promo -->', shared('promo.html').replaceAll('PREFIX', 'sale')),
   ]
   const html = read('admin.html')
@@ -45,11 +42,16 @@ function pages() {
       'dashboard',
       'promotions',
       'scanner',
+      'connected-moves',
+      'connected-rules',
+      'connected-team',
       'connected-sale',
+      'connected-products',
       'connected-options',
       'detail',
       'documents',
       'connected-order',
+      'connected-support',
       'connected-templates',
     ].map((name) => admin(name + '.js')),
     "if(document.documentElement.dataset.session==='false')lock();else api('dashboard')",

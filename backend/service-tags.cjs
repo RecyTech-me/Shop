@@ -20,7 +20,7 @@ function tagInventory(db, product) {
     : []
   const units = db.all(
     `SELECT u.*,a.line FROM units u JOIN variants v ON v.id=u.variant
- LEFT JOIN allocations a ON a.unit=u.id AND a.released IS NULL WHERE v.product=? ORDER BY u.id`,
+ LEFT JOIN allocations a ON a.unit=u.id AND a.released IS NULL WHERE v.product=? ${exists(db, 'retired_units') ? 'AND NOT EXISTS(SELECT 1 FROM retired_units WHERE unit=u.id)' : ''} ORDER BY u.id`,
     product,
   )
   // This imported configuration was already sold before the migration.

@@ -52,6 +52,10 @@ for (const b of $('saleModes').children) {
 }
 function setSaleMode(pickup, now = false) {
   immediateSale = now
+  for (const id of ['saleFirst', 'saleLast', 'saleEmail']) $(id).required = !now
+  $('saleContact').querySelector('summary').textContent = now
+    ? 'Coordonnées (facultatif)'
+    : 'Coordonnées'
   $('salePaid').disabled = now
   if (now) $('salePaid').value = 'paid'
   else $('salePaid').value = 'due'
@@ -59,9 +63,18 @@ function setSaleMode(pickup, now = false) {
     b.setAttribute('aria-pressed', String(b.dataset.mode === (now ? 'now' : pickup ? 'later' : 'ship')))
   $('saleAddress').hidden = $('saleAddress').disabled = pickup
   $('salePay').replaceChildren()
-  for (const method of pickup ? ['cash', 'transfer'] : ['transfer'])
-    $('salePay').add(new Option(checkoutMethods[method], method))
-  renderSale()
+  for (const method of pickup
+    ? ['cash', 'transfer', 'card', 'bitcoin']
+    : ['transfer', 'card', 'bitcoin'])
+    if (data.rules[method])
+      $('salePay').add(
+        new Option(
+          checkoutMethods[method] +
+            (['card', 'bitcoin'].includes(method) ? ' · déjà encaissé hors boutique' : ''),
+          method,
+        ),
+      )
+  $('salePay').onchange()
 }
 function saleHitsList() {
   const box = $('saleHits'),
@@ -72,8 +85,9 @@ function saleHitsList() {
   for (const { item } of catalog.values())
     if (item.published)
       for (const v of item.variants) {
+        if (v.archived) continue
         const group = data.stock.find((g) => g.id === v.id)
-        const limit = group?.available
+        const limit = item.pack ? item.packStock : group?.available
         const serial =
           term &&
           !group?.pool &&
@@ -89,7 +103,13 @@ function saleHitsList() {
                 id: v.id,
                 name,
                 unit: v.cents / 100,
-                weights: [v.grams],
+                weights: item.pack
+                  ? item.parts.flatMap((c) =>
+                      Array(c.qty).fill(
+                        data.products.flatMap((p) => p.variants).find((x) => x.id === c.part)?.grams,
+                      ),
+                    )
+                  : [v.grams],
                 product: item.slug,
                 variant: v.code,
                 quantity: 1,
@@ -113,7 +133,12 @@ function saleHitsList() {
 }
 $('saleBrowse').onclick = saleHitsList
 $('saleSearch').oninput = saleHitsList
-$('salePay').onchange = renderSale
+$('salePay').onchange = () => {
+  $('salePaid').disabled = immediateSale || ['card', 'bitcoin'].includes($('salePay').value)
+  $('salePaid').value = $('salePaid').disabled ? 'paid' : 'due'
+  renderSale()
+}
+$('salePaid').onchange = renderSale
 $('saleCancel').onclick = () => (location.hash = 'commandes')
 function renderSale() {
   const rows = $('saleRows')
@@ -153,18 +178,25 @@ function renderSale() {
     $('salePay').value,
     salePromo.current,
     fee,
-    10,
+    undefined,
     manual,
   )
   $('manualAmount').max = subtotal
   $('saleSubtotal').textContent = format(subtotal)
+  $('saleHint').textContent = immediateSale
+    ? 'Les articles seront marqués comme remis et sortiront du stock.'
+    : $('salePaid').value === 'due' && $('salePay').value === 'transfer'
+      ? 'Réservation pour ' + data.rules.transferDays + ' jour(s).'
+      : 'Réservation jusqu’à la remise ou à l’expédition.'
+  $('saleDiscountRow').firstChild.textContent =
+    'Remise de ' + (data.rules[$('salePay').value + 'Rate'] || 0) + ' % '
   $('saleDiscountRow').hidden = !saving
   $('saleDiscount').textContent = '− ' + format(saving)
   $('saleModeLabel').textContent = pickup ? 'Retrait' : 'Livraison'
   $('saleFee').textContent = fee == null ? '—' : format(fee)
   $('saleTotal').textContent = fee == null ? '—' : format(total)
   $('saleError').textContent = fee == null ? 'Livraison indisponible pour ces articles.' : ''
-  $('saleSave').disabled = !saleItems.length || fee == null
+  $('saleSave').disabled = !$('salePay').value || !saleItems.length || fee == null
   return Math.round(total * 100)
 }
 $('saleForm').onsubmit = (e) => {
@@ -179,7 +211,18 @@ $('saleForm').onsubmit = (e) => {
     postal: value('Postal'),
     town: value('Town'),
   }
+  const externalReceipt = ['card', 'bitcoin'].includes(value('Pay'))
+  if (
+    externalReceipt &&
+    !confirm(
+      'Confirmer que ' +
+        $('saleTotal').textContent +
+        ' ont déjà été reçus hors de la boutique ? Aucun débit ne sera effectué.',
+    )
+  )
+    return
   api('sale', {
+    externalReceipt,
     key: saleKey,
     memo: value('Memo'),
     code: salePromo.current?.code,

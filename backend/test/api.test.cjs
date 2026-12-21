@@ -221,7 +221,7 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   await page.getByRole('link', { name: 'Stock', exact: true }).click()
   await page.click('#stockList a[href="#stock/modele-local"]')
   await row.getByText('Ajouter un exemplaire').click()
-  await page.getByLabel('Service Tag').fill('SERIAL-01')
+  await row.getByLabel('Service Tag').fill('SERIAL-01')
   await click('Enregistrer')
   await row.getByText(/1 disponible/).waitFor()
   await page.getByRole('searchbox').fill('serial-01')

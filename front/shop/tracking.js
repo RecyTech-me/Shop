@@ -140,8 +140,9 @@ function renderOrder(message = '') {
   showPromo('track', order.promo)
   $('trackSubtotal').textContent = format(subtotal)
   $('trackDiscount').hidden = !saving
-  $('trackDiscount').firstElementChild.textContent =
-    'Remise de ' + (order.rate ?? 10).toLocaleString('fr-CH') + ' %'
+  $('trackDiscount').firstElementChild.textContent = connected
+    ? 'Remise de paiement'
+    : 'Remise de ' + (order.rate ?? 10).toLocaleString('fr-CH') + ' %'
   $('trackSaving').textContent = '−' + format(saving)
   $('trackMode').textContent = pickup ? 'Retrait' : 'Livraison'
   $('trackFee').textContent = pickup ? 'Gratuit' : format(order.fee)
@@ -229,7 +230,7 @@ function beginAction(id) {
       radio.name = 'retry'
       if (radio.value === 'cash') {
         radio.parentElement.removeAttribute('id')
-        radio.disabled = radio.parentElement.hidden = !order.pickup
+        radio.disabled = radio.parentElement.hidden = !order.pickup || paymentRules.cash === false
       }
       radio.checked = radio.value === order.method
     }

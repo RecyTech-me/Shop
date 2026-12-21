@@ -1,5 +1,5 @@
 let shopPreferences
-const savingLabel = () => 'Remise de 10 %'
+const savingLabel = () => 'Remise de paiement'
 function resetDossier() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close()
   shopPreferences = null
@@ -47,6 +47,7 @@ function resetDossier() {
 function connectedOrder(o) {
   order = o
   renderOrder()
+  $('trackDiscount').firstElementChild.textContent = savingLabel()
   if (o.archived || o.expired || stateOf(o)[0] === 'wait')
     $('orderState').textContent = o.expired ? 'Commande expirée' : stateOf(o)[1]
   if (o.archived || stateOf(o)[0] === 'wait') $('orderSteps').hidden = true
@@ -115,20 +116,11 @@ function connectedOrder(o) {
     }
     $('caseList').prepend(form)
   }
-  for (const c of o.requests) {
-    const row = el('div')
-    row.append(el('b', c.kind + ' · ' + o.lines[c.index].name), el('p', c.reason), el('p', c.status))
-    if (!o.cancelled && c.status !== 'Clôturée')
-      row.append(
-        button(c.status === 'En cours' ? 'Clôturer' : 'Prendre en charge', () =>
-          save('claim', { claim: c.id, status: c.status === 'En cours' ? 'Clôturée' : 'En cours' }),
-        ),
-      )
-    $('caseList').append(row)
-  }
+  drawCases(o, save)
   const info = $('dispatchInfo')
   info.replaceChildren()
   for (const [k, v] of [
+    ['Montant reçu', o.received == null ? '' : money(o.received)],
     ['Rendez-vous', o.handoff],
     ['Préparation', o.preparation],
     ['Note interne', o.staffNote],
@@ -159,7 +151,7 @@ function connectedOrder(o) {
   ])
     $(id).onclick = o.archived ? () => location.assign(legacy + '/' + file) : fn
   $('correspondence').hidden = false
-  $('contactClient').hidden = !!o.archived
+  $('contactClient').hidden = !!o.archived || !o.contactEmail
   $('mailHistory').replaceChildren()
   for (const m of o.mail || []) {
     if (o.archived) {
@@ -188,6 +180,16 @@ function connectedOrder(o) {
       ),
       el('p', m.body),
     )
+    if (m.invoice || m.delivery)
+      row.append(
+        el(
+          'small',
+          [m.invoice ? 'Facture.pdf' : '', m.delivery ? 'Livraison.pdf' : '']
+            .filter(Boolean)
+            .join(' · '),
+        ),
+      )
+    row.append(button('Renvoyer', () => composeMessage(o, save, m)))
     $('mailHistory').append(row)
   }
   if (!o.mail?.length) $('mailHistory').append(el('p', 'Aucun message enregistré.'))
@@ -196,19 +198,22 @@ function connectedOrder(o) {
   window.scrollTo(0, 0)
 }
 function editShipment(o, save) {
-  for (const id of ['actualReceived', 'placedDate']) {
-    $(id).disabled = true
-    $(id).parentElement.hidden = true
-  }
+  $('actualReceived').disabled = o.payment !== 'paid'
+  $('actualReceived').value = o.received == null ? '' : o.received / 100
+  $('actualReceived').placeholder = money(o.totalCents)
+  $('placedDate').value = o.dates[0]
+  $('placedDate').max = o.dates[1] || promoToday()
   $('dispatchPhone').value = o.phone || ''
   for (const id of ['handoff', 'preparation', 'staffNote']) $(id).value = o[id] || ''
   $('handoffLabel').hidden = !o.pickup
   $('parcelFields').hidden = !o.parcels.length
-  $('addParcel').hidden = true
+  $('addParcel').hidden = !!o.pickup
   $('parcelRows').replaceChildren()
-  const rows = o.parcels.map((p, i) => {
+  function addParcel(p) {
     const row = el('div', '', 'co-fields')
     $('parcelRows').append(row)
+    if (!p.grams) row.append(button('Retirer le colis', () => row.remove()))
+    const i = $('parcelRows').childElementCount - 1
     return ['carrier', 'parcelRef'].map((key, j) => {
       const label = el('label', j ? 'N° de suivi' : 'Colis ' + (i + 1) + ' · Transporteur')
       const field = Object.assign(el('input'), { value: p[key] || '', maxLength: j ? 120 : 90 })
@@ -216,17 +221,23 @@ function editShipment(o, save) {
       row.append(label)
       return field
     })
-  })
+  }
+  o.parcels.forEach(addParcel)
+  $('addParcel').onclick = () => addParcel({})
   $('dispatchCancel').onclick = () => $('dispatchDialog').close()
   $('dispatchForm').onsubmit = (e) => {
     e.preventDefault()
+    const rows = [...$('parcelRows').children].map((r) => r.querySelectorAll('input'))
     const parcels = rows.map(([a, b]) => ({ carrier: a.value.trim(), parcelRef: b.value.trim() }))
     save('dispatch', {
+      placedDate: $('placedDate').value,
+      received:
+        $('actualReceived').value === '' ? null : Math.round($('actualReceived').valueAsNumber * 100),
       phone: $('dispatchPhone').value,
       handoff: $('handoff').value,
       preparation: $('preparation').value,
       staffNote: $('staffNote').value,
-      parcels: parcels.some((p) => p.carrier || p.parcelRef) ? parcels : null,
+      parcels: o.pickup ? null : parcels,
     })
   }
   $('dispatchDialog').showModal()

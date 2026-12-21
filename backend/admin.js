@@ -70,6 +70,11 @@ async function api(path, input, afterLogin = false, files = []) {
       busy = false
       return await api('dashboard', undefined, true)
     }
+    if (path === 'staff') {
+      if (input.action === 'password') return lock('Mot de passe modifié. Reconnectez-vous.')
+      busy = false
+      return api('dashboard')
+    }
     if (path === 'logout') {
       lock()
       return
@@ -77,7 +82,7 @@ async function api(path, input, afterLogin = false, files = []) {
     data = body
     if (path === 'promotion') $('promoDialog').close()
     if (path === 'sale') location.hash = 'dossier/' + body.saleRef
-    if (path === 'product') location.hash = 'produits'
+    if (path === 'product' || path === 'lifecycle') location.hash = 'produits'
     draw()
     if (path === 'product' || input?.action === 'assign-tags') window.scrollTo(0, 0)
     if (input)
@@ -120,7 +125,7 @@ async function api(path, input, afterLogin = false, files = []) {
     busy = false
   }
 }
-function productEditor(list, item) {
+function productEditor(list, item, pack) {
   const form = el('form', '', 'editor-layout')
   const left = el('div', '', 'editor-left'),
     right = el('aside', '', 'editor-side'),
@@ -153,12 +158,13 @@ function productEditor(list, item) {
     maxLength: 80,
     disabled: !!item,
   })
-  const category = field(fields, 'Catégorie', '', { disabled: !!item }, 'select')
+  const category = field(fields, 'Catégorie', '', { disabled: !!item || pack }, 'select')
   data.categories.forEach((title, i) => {
-    if (i && (item?.pack || i < data.categories.length - 1)) category.add(new Option(title, i))
+    if (i && (pack || i < data.categories.length - 1)) category.add(new Option(title, i))
   })
-  category.value = item?.category ?? 1
-  const grams = item?.pack
+  category.value = item?.category ?? (pack ? data.categories.length - 1 : 1)
+  const parts = pack ? packEditor(general, item) : null
+  const grams = pack
     ? null
     : field(fields, 'Poids en grammes', item?.variants[0].grams ?? '', {
         type: 'number',
@@ -199,7 +205,7 @@ function productEditor(list, item) {
     if ((!v || generated) && variants.childElementCount)
       row.append(button('Retirer cette configuration', () => row.remove()))
     const weight =
-      !item?.pack && variants.childElementCount
+      !pack && variants.childElementCount
         ? field(row, 'Poids spécifique en grammes', v?.grams || '', {
             type: 'number',
             min: 1,
@@ -207,6 +213,23 @@ function productEditor(list, item) {
             required: false,
           })
         : null
+    if (v?.id && !pack && item.variants.length > 1)
+      row.append(
+        button(v.archived ? 'Restaurer la configuration' : 'Archiver la configuration', () =>
+          changeProduct(
+            item,
+            v.archived ? 'restore-option' : 'archive-option',
+            v.archived ? 'Restaurer cette configuration ?' : 'Archiver cette configuration ?',
+            v.id,
+          ),
+        ),
+      )
+    if (v?.id && !item.published && item.variants.length > 1)
+      row.append(
+        button('Supprimer la configuration', () =>
+          changeProduct(item, 'delete-option', 'Supprimer cette configuration inutilisée ?', v.id),
+        ),
+      )
     row.setLabel = (value) => (label.value = value)
     row.readVariant = () => ({
       grams: weight?.value ? weight.valueAsNumber : (grams?.valueAsNumber ?? 0),
@@ -239,26 +262,12 @@ function productEditor(list, item) {
   config.append(el('h2', 'Configurations'), variants)
   gallery.append(el('h2', 'Photos'))
   const thumbs = el('div', '', 'admin-gallery')
-  if (item)
-    for (const photo of data.photos.filter((p) => p.product === item.id)) {
-      const link = Object.assign(el('a'), {
-        href: '/api/admin/photos/' + item.id + '/' + photo.position,
-        target: '_blank',
-        rel: 'noopener',
-      })
-      thumbs.append(link)
-      link.append(
-        Object.assign(el('img'), {
-          src: '/api/admin/photos/' + item.id + '/' + photo.position,
-          alt: 'Photo ' + thumbs.childElementCount,
-        }),
-      )
-    }
+  const positions = galleryEditor(thumbs, item)
   gallery.append(thumbs)
   const photoFields = el('div', '', 'co-fields')
   gallery.append(photoFields)
-  if (!item?.pack) config.append(button('Ajouter une configuration', () => addVariant()))
-  if (!item?.pack) optionGroup(config, variants, addVariant)
+  if (!pack) config.append(button('Ajouter une configuration', () => addVariant()))
+  if (!pack) optionGroup(config, variants, addVariant)
   const images = field(photoFields, 'Ajouter des photos', '', {
     type: 'file',
     multiple: true,
@@ -299,12 +308,32 @@ function productEditor(list, item) {
     el('button', 'Enregistrer', 'basket-save'),
     button('Annuler', () => (location.hash = 'produits')),
   )
+  if (item) {
+    published.disabled = !!item.archived
+    publishPanel.append(
+      button(item.archived ? 'Restaurer' : 'Archiver', () =>
+        changeProduct(
+          item,
+          item.archived ? 'restore' : 'archive',
+          item.archived ? 'Restaurer comme brouillon ?' : 'Archiver cette fiche ?',
+        ),
+      ),
+    )
+    if (!item.published)
+      publishPanel.append(
+        button('Supprimer', () =>
+          changeProduct(item, 'delete', 'Supprimer définitivement ce brouillon ?'),
+        ),
+      )
+  }
   form.onsubmit = (e) => {
     e.preventDefault()
     api(
       'product',
       {
         id: item?.id,
+        gallery: positions,
+        parts: parts?.(),
         revision: item?.revision,
         specs: [...specs.children].map((r) => r.readSpec()),
         name: name.value,
@@ -342,6 +371,11 @@ function inventoryUnits(item, row) {
   const bulk = button('Gérer la sélection', () => {
     const chosen = entries.filter((e) => e.box.checked && !e.line.hidden)
     if (!chosen.length) return
+    if (!item.pool)
+      return moveUnits(
+        item,
+        chosen.map((e) => e.unit),
+      )
     const operation = chosen[0].unit.blocked ? 'unblock' : 'block'
     if (
       confirm(
@@ -356,7 +390,9 @@ function inventoryUnits(item, row) {
   const update = () => {
     const chosen = entries.filter((e) => e.box.checked && !e.line.hidden)
     bulk.hidden = !chosen.length
-    bulk.disabled = chosen.length > 100 || chosen.some((e) => e.unit.blocked !== chosen[0].unit.blocked)
+    bulk.disabled =
+      chosen.length > 100 ||
+      (!!item.pool && chosen.some((e) => e.unit.blocked !== chosen[0].unit.blocked))
     bulk.textContent = bulk.disabled
       ? 'Sélectionnez 1 à 100 exemplaires du même état'
       : 'Gérer la sélection (' + chosen.length + ')'
@@ -370,9 +406,12 @@ function inventoryUnits(item, row) {
     box.setAttribute('aria-label', 'Sélectionner ' + unit.identifier)
     const status = unitState({
       hold: unit.blocked,
+      exit: unit.exit,
+      inService: unit.inService,
       ref: unit.ref ? data.orders.find((o) => o.ref === unit.ref) || { ref: unit.ref } : null,
     })
-    if (unit.ref)
+    if (unit.exit) line.append(el('span', 'Sorti · ' + unit.exit))
+    else if (unit.ref)
       line.append(
         Object.assign(el('a', statusText[status] + ' · ' + unit.ref, 'pref-link'), {
           href: '#dossier/' + unit.ref,
@@ -380,6 +419,7 @@ function inventoryUnits(item, row) {
       )
     else {
       line.prepend(box)
+      if (!item.pool) line.append(button('Gérer', () => moveUnits(item, [unit])))
       line.append(el('span', unit.blocked ? 'Bloqué' : 'Disponible'))
       line.append(
         button(unit.blocked ? 'Débloquer' : 'Bloquer', () => {

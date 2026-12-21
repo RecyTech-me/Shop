@@ -494,3 +494,54 @@
 .tag-panel .tag-row {
   align-items: start;
 }
+.connected-admin #settingContent details,
+.connected-admin .case-card {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-block: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connected-admin #settingContent details {
+  display: block;
+}
+.connected-admin #settingContent summary,
+.connected-admin .case-card summary {
+  color: var(--green);
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 8px;
+}
+.connected-admin .case-card .mail-buttons,
+.connected-admin #settingContent .co-fields {
+  margin-block: 14px;
+  flex-wrap: wrap;
+}
+.connected-admin .case-card select,
+.connected-admin #caseForm select,
+.connected-admin #caseForm textarea,
+.connected-admin .stock-actions select {
+  display: block;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  background: white;
+  font: inherit;
+}
+.connected-admin .admin-gallery > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.connected-admin .admin-gallery > div a:first-child {
+  width: 100%;
+}
+.connected-admin #saleRows .co-heading {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}

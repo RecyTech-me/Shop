@@ -54,7 +54,7 @@ for (const [k, name] of Object.entries({
   const btn = makeText('button', name + ' ')
   btn.append(makeText('span', ''))
   btn.dataset.key = k
-  if (k === 'archived' && $('connectedCategory')) btn.hidden = true
+
   btn.onclick = () => {
     publicationFilter = k
     productList()

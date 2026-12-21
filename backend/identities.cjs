@@ -65,6 +65,12 @@ async function authenticate(db, name, password) {
       'Compte modifié.',
       401,
     )
+    if (db.one("SELECT 1 FROM sqlite_master WHERE name='staff_access'"))
+      check(
+        !db.one('SELECT 1 FROM staff_access WHERE name=? AND paused=1', user.name),
+        'Identifiants invalides.',
+        401,
+      )
     if (upgraded)
       db.run('UPDATE staff SET legacy=0,salt=?,verifier=? WHERE name=?', salt, upgraded, user.name)
     db.run("INSERT INTO sessions VALUES(?,'admin',?)", digest(secret), db.now() + 3600000)

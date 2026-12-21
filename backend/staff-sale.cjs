@@ -2,7 +2,13 @@ const { check } = require('./db.cjs')
 const { create } = require('./orders.cjs')
 const { operate, saveNotes } = require('./admin.cjs')
 function sale(db, user, input) {
-  check(['cash', 'transfer'].includes(input.method) && typeof input.paid === 'boolean')
+  const external = ['card', 'bitcoin'].includes(input.method)
+  check(
+    ['cash', 'transfer'].includes(input.method) ||
+      (external && input.paid === true && input.externalReceipt === true),
+    'Confirmez le paiement externe.',
+  )
+  check(typeof input.paid === 'boolean')
   const owner = 'staff:' + user.name
   const existing = db.one('SELECT ref FROM orders WHERE owner=? AND request=?', owner, input.key)
   check(
@@ -19,6 +25,7 @@ function sale(db, user, input) {
         operate(db, user.name, { action: 'advance', ref: row.ref, version: row.version + step })
       db.event(user.name, 'immediate-sale', row.ref)
     }
+    if (external) db.event(user.name, 'external-receipt', row.ref)
     db.event(user.name, 'manual-sale', row.ref)
   }
   return row.ref

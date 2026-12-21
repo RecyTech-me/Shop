@@ -7,12 +7,13 @@ let records = [],
 let publicationFilter = 'all',
   stockFilter = 'all',
   stockY = 0
-const publication = { live: 'Publié', draft: 'Brouillon' }
-const variantsOf = (p) => groupsFor(p)
+const publication = { live: 'Publié', draft: 'Brouillon', archived: 'Archivé' }
+const variantsOf = (p) => groupsFor(p).filter((g) => !g.archived)
 const normalizedLabel = (s) => normalizeSearch(s)
-const activeCase = (r) => r.status !== 'Clôturée'
-const pendingRefund = (o) => o.cancelled && o.payment === 'paid'
-const recordedCents = () => 0
+const activeCase = (r) => !['Clôturée', 'Refusée'].includes(r.status)
+const pendingRefund = (o) =>
+  (o.cancelled && o.payment === 'paid') || o.requests.some((r) => r.refund && !r.recorded)
+const recordedCents = (o) => o.requests.reduce((sum, r) => sum + (r.recorded ? r.refund : 0), 0)
 const todayCH = promoToday
 const format = (n) => money(Math.round(n * 100))
 checkoutMethods.manual = 'Vente manuelle'
@@ -22,7 +23,8 @@ function productPicture(p) {
   return '<img class="local-photo" alt="" src="' + (m.photo || '/assets/logo-paper.svg') + '">'
 }
 function availableCount(p) {
-  return warehouseTotals(groupsFor(p)).available
+  const item = catalog.get(p).item
+  return item.pack ? item.packStock : warehouseTotals(variantsOf(p)).available
 }
 function saveCampaign(old, c) {
   api('promotion', { ...c, revision: old?.revision ?? null })
@@ -88,6 +90,8 @@ const timeCH = new Intl.DateTimeFormat('fr-CH', {
 })
 function hydrate() {
   shopPreferences = data.issuer
+  Object.assign(shippingRules, data.rules)
+  Object.assign(paymentRules, data.rules)
   const archived = data.history.map((o) => ({
     ...o,
     archived: true,
@@ -144,22 +148,38 @@ function hydrate() {
   for (const item of data.products) {
     const p = [item.name, data.categories[item.category], item.category, 0, 0, false, item.slug]
     const image = data.photos.find((x) => x.product === item.id)
+    if (item.pack) {
+      const parts = item.parts || []
+      item.packStock = parts.length
+        ? Math.min(
+            ...parts.map((c) =>
+              Math.floor((data.stock.find((g) => g.id === c.part)?.available || 0) / c.qty),
+            ),
+          )
+        : 0
+    }
     catalog.set(p, {
+      parts: item.parts,
+      price: item.variants[0].cents / 100,
       tags: item.tags,
-      state: item.published ? 'live' : 'draft',
+      state: item.archived ? 'archived' : item.published ? 'live' : 'draft',
       photo: item.published && image ? '/api/photos/' + item.id + '/' + image.position : null,
       item,
     })
+    if (item.pack) continue
     for (const v of item.variants) {
       const group = data.stock.find((g) => g.id === v.id)
       const units = (group?.units || []).map((u) => ({
         id: u.identifier,
         serial: u.kind === 'serial' ? u.identifier : '',
         hold: u.blocked,
+        exit: u.exit,
+        inService: u.inService,
         ref: u.ref ? data.orders.find((o) => o.ref === u.ref) || { ref: u.ref } : null,
       }))
       inventory.push({
         p,
+        archived: !!v.archived,
         v: { name: v.label, id: v.code, price: v.cents / 100 },
         name: item.name + ' ' + v.label,
         units,
@@ -176,6 +196,11 @@ function draw() {
   $('views').hidden = $('adminNav').hidden = false
   if ($('promoDialog').open) $('promoDialog').close()
   const [page, key] = location.hash.slice(1).split('/')
+  applyRights()
+  if (!permitted(page)) {
+    location.replace('#accueil')
+    return
+  }
   const product = data.products.find((p) => p.slug === key)
   const section =
     {
@@ -229,9 +254,13 @@ function draw() {
   if (section === 'promotions') return showCampaigns()
   if (section === 'settings') return drawSettings(key)
   if (section === 'sale') return openSale()
-  if (page === 'produits' && (product || key === 'nouveau')) {
-    $('title').textContent = product ? 'Modifier la fiche' : 'Nouveau produit'
-    return productEditor(list, product)
+  if (page === 'produits' && (product || key === 'nouveau' || key === 'nouveau-pack')) {
+    $('title').textContent = product
+      ? 'Modifier la fiche'
+      : key === 'nouveau-pack'
+        ? 'Nouveau pack'
+        : 'Nouveau produit'
+    return productEditor(list, product, key === 'nouveau-pack' || !!product?.pack)
   }
   if (page === 'stock' && product) {
     $('title').textContent = product.name
@@ -283,6 +312,9 @@ $('historyQuery').oninput = () => {
     'block-unit': 'Blocage',
     'unblock-unit': 'Déblocage',
     'add-unit': 'Entrée en stock',
+    'move-unit': 'Mouvement',
+    'exit-unit': 'Sortie SAV',
+    'return-unit': 'Retour en stock',
     price: 'Prix',
     reconcile: 'Vérification',
     'resume-stock': 'Remise en stock',
@@ -347,7 +379,7 @@ function drawSettings(key) {
   const box = $('settingContent')
   const notes = {
     association: [shopPreferences.name, 'Compte connecté · ' + data.account],
-    livraison: ['Emballage · 1 kg', 'Jusqu’à 10 kg · 12 CHF', 'Jusqu’à 30 kg · 21 CHF'],
+    livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
     paiements: data.external
       ? [
           'Carte bancaire · Stripe',
@@ -356,7 +388,7 @@ function drawSettings(key) {
           ...(data.bitcoin ? ['Bitcoin · Swiss Bitcoin Pay'] : []),
         ]
       : ['Paiements locaux'],
-    reservations: ['Carte et bitcoin · 1 heure', 'Virement · 7 jours', 'Espèces · jusqu’à la remise'],
+    reservations: ['Les réservations en cours conservent leur échéance.'],
     messagerie: [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
     equipe: (data.team.length ? data.team : [{ name: data.account, role: data.role }]).map(
       (u) => u.name + ' · ' + u.role,
@@ -406,7 +438,40 @@ function drawSettings(key) {
         })
     }
   }
-  if (id === 'messagerie') box.append(button('Modèles d’e-mails', openTemplates))
+  ruleFields(id, box)
+  if (id === 'equipe') drawTeam(box)
+  if (id === 'messagerie' && data.notifications) {
+    const prefs = data.notifications
+    const fields = el('div', '', 'co-fields')
+    const name = accountFields(fields, 'Nom de l’expéditeur', 'text', prefs.fromName)
+    const email = accountFields(
+      fields,
+      'Notifier cette adresse à chaque commande (facultatif)',
+      'email',
+      prefs.notifyEmail,
+    )
+    name.required = email.required = false
+    fields.append(
+      button('Enregistrer la messagerie', () =>
+        api('notifications', {
+          fromName: name.value,
+          notifyEmail: email.value,
+          revision: prefs.revision,
+        }),
+      ),
+    )
+    box.append(
+      el(
+        'p',
+        prefs.from
+          ? 'Envoi via ' + prefs.from + ' · SMTP configuré sur le serveur.'
+          : 'Enregistrement local.',
+      ),
+      fields,
+    )
+  }
+  if (id === 'messagerie' && data.rights.includes('templates'))
+    box.append(button('Modèles d’e-mails', openTemplates))
   if (id === 'association') {
     const a = el('a', 'Ouvrir la boutique →', 'pref-link')
     a.href = '/'

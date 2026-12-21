@@ -41,9 +41,12 @@ function legacySpecs(db, products) {
   }
 }
 function catalog(db, withSpecs = false) {
+  const active = db.one("SELECT 1 FROM sqlite_master WHERE name='archived_options'")
+    ? ' AND NOT EXISTS(SELECT 1 FROM archived_options WHERE variant=v.id)'
+    : ''
   const rows = db.all(`SELECT p.*,v.id vid,v.code,v.cents,v.grams,v.label config,
  (SELECT count(*) FROM available WHERE variant=v.id) stock
- FROM products p JOIN variants v ON v.product=p.id WHERE p.published ORDER BY p.id,v.id`)
+ FROM products p JOIN variants v ON v.product=p.id WHERE p.published${active} ORDER BY p.id,v.id`)
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'")) {
     const pools = new Map(db.all('SELECT * FROM shared_stock').map((x) => [x.variant, x.pool]))
     const counts = new Map(rows.map((v) => [v.vid, v.stock]))
@@ -179,13 +182,17 @@ function promotion(db, code, lines) {
   check(eligible > 0 && eligible >= c.minimum, 'Code non applicable.')
   return c.kind === 'fixed' ? Math.min(eligible, c.amount) : Math.round((eligible * c.amount) / 10000)
 }
-function totals(subtotal, discount, fee, method, pickup) {
+function totals(subtotal, discount, fee, method, pickup, rules = {}) {
   check(
-    ['cash', 'card', 'transfer', 'bitcoin'].includes(method) && (method !== 'cash' || pickup),
+    ['cash', 'card', 'transfer', 'bitcoin'].includes(method) &&
+      (method !== 'cash' || pickup) &&
+      rules[method] !== false,
     'Mode de paiement indisponible.',
   )
   const net = subtotal - discount
-  const saving = ['cash', 'bitcoin'].includes(method) ? Math.round(net / 10) : 0
+  const saving = ['cash', 'bitcoin'].includes(method)
+    ? Math.round((net * Math.round((rules[method + 'Rate'] ?? 10) * 100)) / 10000)
+    : 0
   return { subtotal, discount, fee, saving, total: net - saving + fee }
 }
 function quote(db, input) {
@@ -237,7 +244,10 @@ function quote(db, input) {
       weights,
     }
   })
-  const shipping = input.pickup ? { parcels: [], fee: 0 } : quoteDelivery(lines)
+  const rules = require('./shop-rules.cjs').rules(db)
+  const shipping = input.pickup
+    ? { parcels: [], fee: 0 }
+    : quoteDelivery(lines, { ...rules, cable: 150 })
   check(shipping, 'Poids à vérifier.')
   const subtotal = lines.reduce((n, l) => n + l.amount, 0)
   check(input.code == null || (typeof input.code === 'string' && input.code.length <= 100))
@@ -247,7 +257,7 @@ function quote(db, input) {
     lines,
     code,
     parcels: shipping.parcels.map((grams) => ({ grams })),
-    ...totals(subtotal, discount, shipping.fee * 100, input.method, input.pickup),
+    ...totals(subtotal, discount, Math.round(shipping.fee * 100), input.method, input.pickup, rules),
   }
 }
 module.exports = { attachSpecs, catalog, landing, quote, totals, day }

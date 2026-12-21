@@ -1,0 +1,147 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { database, digest } = require('../db.cjs')
+const { sale } = require('../staff-sale.cjs')
+const { dashboard, operate, stock } = require('../admin.cjs')
+const { quote, catalog } = require('../catalog.cjs')
+const provider = require('../providers.cjs')
+const user = { name: 'Local', role: 'superadmin', rights: ['settings'] }
+const input = () => ({
+  lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+  method: 'transfer',
+  contact: { firstName: 'Test', lastName: 'Local', contactEmail: 'test@example.org' },
+  key: crypto.randomUUID(),
+  pickup: true,
+  immediate: true,
+  paid: true,
+  expected: 3500,
+})
+function setup(t) {
+  const db = database(':memory:')
+  db.run(
+    "INSERT INTO units(variant,identifier,kind) SELECT v.id,'SECOND-TEST','serial' FROM variants v JOIN products p ON p.id=v.product WHERE p.slug='hp240c' AND v.code='base'",
+  )
+  t.after(() => db.close())
+  return db
+}
+function action(db, ref, action, fields = {}) {
+  const row = db.one('SELECT version FROM orders WHERE ref=?', ref)
+  db.transaction(() => operate(db, user.name, { ref, action, version: row.version, ...fields }))
+}
+test('SAV retains serial and history, prevents duplicate restock and excessive refunds', (t) => {
+  const db = setup(t)
+  const available = () => catalog(db).get('hp240c').variants[0].stock
+  const before = available()
+  const ref = db.transaction(() => sale(db, user, input()))
+  action(db, ref, 'open-case', { kind: 'Retour', index: 0, reason: 'Test' })
+  const o = dashboard(db).orders[0]
+  const serial = o.lines[0].units[0]
+  const step = (step, args = {}) =>
+    action(db, ref, 'service', { step, claim: o.requests[0].id, ...args })
+  assert.throws(() => step('accept', { serial: 'inconnu' }))
+  step('accept', { serial })
+  step('receive')
+  assert.equal(available(), before - 1)
+  step('dispose', { destination: 'stock' })
+  assert.equal(available(), before)
+  assert.throws(() => step('dispose', { destination: 'stock' }))
+  assert.throws(() => step('plan', { cents: 3501 }))
+  step('plan', { cents: 1200 })
+  assert.throws(() => step('close'))
+  step('record')
+  assert.throws(() => step('record'))
+  step('close')
+  const result = dashboard(db).orders[0].requests[0]
+  assert.equal(result.serial, serial)
+  assert.equal(result.status, 'Clôturée')
+  assert.equal(result.history.length, 6)
+  assert.equal(result.refund, 1200)
+})
+test('attachments queue stores a snapshot and produces two actual PDF files', async (t) => {
+  const db = setup(t)
+  provider.prepare(db)
+  const ref = db.transaction(() => sale(db, user, input()))
+  action(db, ref, 'message', { subject: 'Test', body: 'Message', invoice: true, delivery: true })
+  const messages = []
+  const fake = {
+    from: 'local@example.org',
+    transport: {
+      sendMail: async (m) => {
+        messages.push(m)
+        return { accepted: [m.to] }
+      },
+    },
+  }
+  for (let i = 0; i < 3; i++) await provider.sendNext(db, fake)
+  const m = messages.find((m) => m.subject === 'Test')
+  assert.equal(m.attachments.length, 2)
+  for (const a of m.attachments) assert.equal(a.content.subarray(0, 5).toString(), '%PDF-')
+  assert.equal(dashboard(db).orders[0].mail.length, 3)
+  const walkIn = input()
+  walkIn.contact = {}
+  db.transaction(() => sale(db, user, walkIn))
+  assert.equal(db.one("SELECT count(*) n FROM mail WHERE recipient=''").n, 0)
+})
+test('private shop rules are versioned and only change new quotes', (t) => {
+  const db = setup(t)
+  const { rules, save } = require('../shop-rules.cjs')
+  const cfg = rules(db)
+  const order = { ...input(), method: 'cash', expected: 3150 }
+  db.transaction(() => sale(db, user, order))
+  save(db, user, { revision: cfg.revision, cashRate: 5, lightFee: 9, heavyFee: 20 })
+  assert.throws(() => save(db, user, cfg))
+  assert.equal(quote(db, order).total, 3325)
+  assert.equal(dashboard(db).orders[0].totalCents, 3150)
+  assert.throws(() => save(db, user, { revision: rules(db).revision, card: false, transfer: false }))
+})
+test('inventory movements reject stale changes and protect retired stock', (t) => {
+  const db = setup(t)
+  const g = dashboard(db).stock.find((g) => g.available)
+  const unit = g.units.find((u) => !u.blocked)
+  const move = (operation, opts) =>
+    db.transaction(() =>
+      stock(db, user.name, { variant: g.id, action: 'move', units: [unit], operation, ...opts }),
+    )
+  move('serial', { serial: 'REAL-TEST' })
+  assert.throws(() => move('exit', { reason: 'Don' }))
+  unit.identifier = 'REAL-TEST'
+  move('exit', { reason: 'Don' })
+  assert.throws(() => stock(db, user.name, { variant: g.id, unit: unit.id, action: 'unblock' }))
+  assert.equal(db.one('SELECT count(*) n FROM available WHERE id=?', unit.id).n, 0)
+})
+test('role changes revoke live sessions and deny suspended staff', async (t) => {
+  const db = setup(t),
+    roles = require('../staff-access.cjs'),
+    { authenticate } = require('../identities.cjs')
+  db.run(
+    'CREATE TABLE staff(name TEXT PRIMARY KEY COLLATE NOCASE,role TEXT,salt TEXT,verifier TEXT,legacy INTEGER)',
+  )
+  db.run(
+    'CREATE TABLE staff_sessions(digest TEXT PRIMARY KEY REFERENCES sessions ON DELETE CASCADE,name TEXT REFERENCES staff)',
+  )
+  db.run('INSERT INTO staff(name,role) VALUES(?,?)', user.name, user.role)
+  db.run("INSERT INTO sessions VALUES('owner','admin',?)", db.now() + 300000)
+  roles.prepare(db)
+  const data = {
+    name: 'Assistant',
+    revision: 0,
+    rights: ['catalog'],
+    paused: false,
+    password: crypto.randomUUID(),
+  }
+  await roles.change(db, 'owner', user, { action: 'create', ...data }, true)
+  const session = await authenticate(db, data.name, data.password)
+  const account = roles.access(db, { name: data.name, role: 'admin' })
+  assert.throws(() => roles.checkRoute(account, '/api/admin/order'))
+  assert.throws(() => roles.checkRoute(account, '/api/admin/rules'))
+  roles.checkRoute(account, '/api/admin/stock')
+  await roles.change(
+    db,
+    'owner',
+    user,
+    { ...data, action: 'update', revision: 1, paused: true, password: '' },
+    true,
+  )
+  assert(!db.one('SELECT 1 FROM sessions WHERE digest=?', digest(session)))
+  await assert.rejects(authenticate(db, data.name, data.password))
+})

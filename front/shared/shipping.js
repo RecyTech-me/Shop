@@ -9,10 +9,13 @@ const shippingRules = {
 function quoteDelivery(lines, rules = shippingRules) {
   const units = []
   for (const line of lines) {
+    const parts = typeof productModels !== 'undefined' && productModels[line.product]?.parts
+    const weights =
+      line.weights || (parts?.length ? parts.flatMap((c) => Array(c.qty).fill(c.grams)) : null)
     const components =
-      !line.weights && line.product === 'noel' ? bundleParts.map(([key]) => key) : [line.product]
+      !weights && line.product === 'noel' ? bundleParts.map(([key]) => key) : [line.product]
     for (let i = 0; i < line.quantity; i++) {
-      if (line.weights) units.push(...line.weights)
+      if (weights) units.push(...weights)
       else
         for (const key of components) {
           const model = productModels[key]

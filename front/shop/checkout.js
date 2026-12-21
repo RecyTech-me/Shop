@@ -7,8 +7,12 @@ function checkoutFields() {
   $('deliveryAddress').hidden = $('deliveryAddress').disabled = pickup
   $('differentLabel').hidden = $('differentBilling').disabled = false
   $('billingAddress').hidden = $('billingAddress').disabled = !$('differentBilling').checked
-  if (!pickup && $('cashPay').checked) $('cardPay').checked = true
-  $('cashOption').hidden = $('cashPay').disabled = !pickup
+  const choices = Object.keys(checkoutMethods).map((k) => $(k + 'Pay'))
+  for (const input of choices)
+    input.disabled = input.parentElement.hidden =
+      paymentRules[input.value] === false || (input.value === 'cash' && !pickup)
+  if (!choices.some((input) => input.checked && !input.disabled))
+    choices.find((input) => !input.disabled).checked = true
 }
 function checkoutPrice() {
   const pickup = $('pickup').checked
@@ -24,6 +28,8 @@ function checkoutPrice() {
   $('coMode').textContent = pickup ? 'Retrait' : 'Livraison'
   $('coFee').textContent = pickup ? 'Gratuit' : format(fee)
   $('coSubtotal').textContent = format(subtotal)
+  $('coSavingRow').firstElementChild.textContent =
+    'Remise de ' + (paymentRules[method + 'Rate'] ?? 10) + ' %'
   $('coSavingRow').hidden = !saving
   $('coSaving').textContent = '−' + format(saving)
   $('coTotal').textContent = format(discountTotals(cartItems, method, basketCode.current, fee).total)

@@ -10,6 +10,7 @@ function productList(db) {
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='catalog_tags'"))
     for (const { product, tag } of db.all('SELECT product,tag FROM product_tags ORDER BY tag'))
       (items.get(product).tags ??= []).push(tag)
+  require('./product-life.cjs').annotate(db, items)
   require('./catalog.cjs').attachSpecs(db, new Map([...items.values()].map((item) => [item.slug, item])))
   return [...items.values()].map((item) => ({ ...item, revision: digest(JSON.stringify(item)) }))
 }
@@ -19,20 +20,22 @@ function saveProduct(db, actor, input) {
   const current = input.id == null ? null : productList(db).find((p) => p.id === input.id)
   check(current !== undefined, 'Produit introuvable.', 404)
   if (current) check(current.revision === input.revision, 'Fiche modifiée ailleurs. Actualisez.', 409)
+  const pack = current ? !!current.pack : input.category === categories.length - 1
+  check(!current?.archived || !input.published, 'Restaurez la fiche avant publication.')
   const name = text(input.name, 120)
   const label = text(input.label, 320)
   const description = text(input.description, 3000)
   const { variants, published, grams } = input
   check(typeof published === 'boolean')
   check(
-    current?.pack ? grams === 0 : Number.isInteger(grams) && grams > 0 && grams <= 29000,
+    pack ? grams === 0 : Number.isInteger(grams) && grams > 0 && grams <= 29000,
     'Poids hors limites (1 à 29 000 g).',
   )
   const existing = current?.variants || []
   check(
     Array.isArray(variants) &&
       variants.length >= Math.max(1, existing.length) &&
-      variants.length <= (current?.pack ? 1 : 50),
+      variants.length <= (pack ? 1 : 50),
     'Configurations invalides.',
   )
   const codes = new Set()
@@ -50,7 +53,7 @@ function saveProduct(db, actor, input) {
     labels.add(label.toLowerCase())
     const weight = v.grams ?? grams
     check(
-      current?.pack ? weight === 0 : Number.isInteger(weight) && weight > 0 && weight <= 29000,
+      pack ? weight === 0 : Number.isInteger(weight) && weight > 0 && weight <= 29000,
       'Poids de configuration invalide.',
     )
     return { code, label, cents: v.cents, grams: weight }
@@ -71,17 +74,16 @@ function saveProduct(db, actor, input) {
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !Object.hasOwn(Object.prototype, slug),
       'Adresse invalide. Utilisez des lettres minuscules, chiffres et tirets.',
     )
-    check(
-      Number.isInteger(input.category) && input.category > 0 && input.category < categories.length - 1,
-    )
+    check(Number.isInteger(input.category) && input.category > 0 && input.category < categories.length)
     check(!db.one('SELECT 1 FROM products WHERE slug=?', slug), 'Adresse déjà utilisée.', 409)
     id = db.run(
-      'INSERT INTO products(slug,name,label,description,category,pack,published) VALUES(?,?,?,?,?,0,?)',
+      'INSERT INTO products(slug,name,label,description,category,pack,published) VALUES(?,?,?,?,?,?,?)',
       slug,
       name,
       label,
       description,
       input.category,
+      Number(pack),
       Number(published),
     ).lastInsertRowid
   }
@@ -104,6 +106,9 @@ function saveProduct(db, actor, input) {
         v.grams,
       )
   }
+  if (pack && (!current || input.parts !== undefined))
+    require('./product-life.cjs').compose(db, id, input.parts)
+  if (input.gallery !== undefined) require('./product-life.cjs').gallery(db, id, input.gallery)
   if (input.tags !== undefined) {
     check(Array.isArray(input.tags) && input.tags.length <= 100)
     if (input.tags.length || current?.tags) {

@@ -16,6 +16,21 @@ const publishedSlugs = new Set()
 async function syncStore() {
   const data = await shopRequest('session')
   externalServices = !!data.external
+  Object.assign(shippingRules, data.rules)
+  Object.assign(paymentRules, data.rules)
+  if (externalServices && !data.bitcoin) paymentRules.bitcoin = false
+  for (const key of ['cash', 'bitcoin']) {
+    const label = $(key + 'Pay').parentElement.querySelector('small')
+    label.textContent = paymentRules[key + 'Rate'] ? '−' + paymentRules[key + 'Rate'] + ' %' : ''
+  }
+  $('feeTip').replaceChildren(
+    'Par colis, emballage compris',
+    document.createElement('br'),
+    'Jusqu’à ' + shippingRules.lightLimit / 1000 + ' kg · ' + format(shippingRules.lightFee),
+    document.createElement('br'),
+    'Au-delà · ' + format(shippingRules.heavyFee),
+  )
+  checkoutFields()
   if (!document.getElementById('shopAdminLink')) {
     const link = document.createElement('a')
     link.id = 'shopAdminLink'
@@ -56,10 +71,12 @@ async function syncStore() {
       model.description = item.description
       model.specs = item.specs || []
       model.weightGrams = item.grams
+      model.parts = item.parts || []
       model.variants = []
     }
     if (item.cableVariant) model.accessory = false
     model.variants.push({
+      parts: item.parts,
       pool: item.pool,
       orderLimit: item.orderLimit,
       id: item.variant,

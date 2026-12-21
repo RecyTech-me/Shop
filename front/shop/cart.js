@@ -119,7 +119,7 @@ function cartRow(x, i) {
   const info = [
     variants.length > 1 ? v.name : '',
     x.accessory ? 'Câble vidéo' : '',
-    p[8] ? 'Ordinateur, écran, clavier et souris' : '',
+    connected && getModel(p).parts?.length ? 'Pack' : p[8] ? 'Ordinateur, écran, clavier et souris' : '',
   ]
     .filter(Boolean)
     .join(' · ')

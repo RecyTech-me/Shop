@@ -12,12 +12,14 @@ function text(value, max, required = true) {
   )
   return value.trim()
 }
-function contact(data, pickup) {
+function contact(data, pickup, walkIn = false) {
   check(data && typeof data === 'object')
   const result = {}
   for (const [key, max] of Object.entries({ firstName: 70, lastName: 70, contactEmail: 200 }))
-    result[key] = text(data[key], max)
-  check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.contactEmail), 'Adresse e-mail invalide.')
+    result[key] = text(data[key] ?? '', max, !walkIn)
+  if (walkIn && !result.firstName && !result.lastName) result.firstName = 'Client sur place'
+  if (!walkIn || result.contactEmail)
+    check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.contactEmail), 'Adresse e-mail invalide.')
   for (const [key, max] of Object.entries({ customerNote: 2000, phone: 40, billName: 140 }))
     result[key] = text(data[key] ?? '', max, false)
   const address = (street, postal, town) => {
@@ -31,9 +33,10 @@ function contact(data, pickup) {
     address('billStreet', 'billPostal', 'billTown')
   return result
 }
-function deadline(method, created) {
+function deadline(method, created, db) {
   if (method === 'cash') return null
-  return created + (method === 'transfer' ? 168 : 1) * hour
+  const rules = require('./shop-rules.cjs').rules(db)
+  return created + (method === 'transfer' ? rules.transferDays * 24 * hour : rules.onlineMinutes * 60000)
 }
 function release(db, id, expired) {
   db.run('UPDATE orders SET cancelled=?,expires=NULL,version=version+1 WHERE id=?', expired ? 2 : 1, id)
@@ -92,6 +95,8 @@ function read(db, row, staff = false) {
     fee: row.fee / 100,
     manualCents: row.promo ? 0 : row.discount,
     promo: row.promo ? { code: row.promo, cents: row.discount } : null,
+    subtotalCents: row.subtotal,
+    savingCents: row.saving,
     totalCents: row.total,
     requests,
   }
@@ -121,10 +126,24 @@ function create(db, owner, input, staffSale = false) {
       !q.code && Number.isSafeInteger(staffDiscount) && staffDiscount > 0 && staffDiscount <= q.subtotal,
       'Remise invalide.',
     )
-    Object.assign(q, totals(q.subtotal, staffDiscount, q.fee, input.method, input.pickup))
+    Object.assign(
+      q,
+      totals(
+        q.subtotal,
+        staffDiscount,
+        q.fee,
+        input.method,
+        input.pickup,
+        require('./shop-rules.cjs').rules(db),
+      ),
+    )
   }
   check(input.expected === q.total, 'Le prix a changé. Vérifiez le panier.', 409)
-  const details = contact(input.contact, input.pickup),
+  const details = contact(
+      input.contact,
+      input.pickup,
+      staffSale && input.immediate === true && input.pickup,
+    ),
     now = db.now(),
     ref = 'RT-' + randomUUID().slice(0, 8).toUpperCase()
   const id = db.run(
@@ -135,7 +154,7 @@ function create(db, owner, input, staffSale = false) {
     input.key,
     fingerprint,
     now,
-    deadline(input.method, now),
+    deadline(input.method, now, db),
     Number(input.pickup),
     JSON.stringify(details),
     JSON.stringify([day(now)]),
@@ -187,6 +206,7 @@ function create(db, owner, input, staffSale = false) {
       check(allocated.changes === count, 'Les articles ne sont plus disponibles.', 409)
     }
   }
+  require('./notifications.cjs').notice(db, id, 'created')
   attempt(db, id, input.method, q.total)
   db.event('customer', 'create', id)
   return read(db, db.one('SELECT * FROM orders WHERE id=?', id))
@@ -237,8 +257,15 @@ function customer(db, row, input) {
       db.run('UPDATE orders SET contact=? WHERE id=?', JSON.stringify(safe), row.id)
     } else if (a === 'resolvePayment') {
       check(row.payment === 'failed', 'Le paiement précédent doit être résolu.', 409)
-      const amounts = totals(row.subtotal, row.discount, row.fee, input.method, row.pickup)
-      const expires = deadline(input.method, row.created)
+      const amounts = totals(
+        row.subtotal,
+        row.discount,
+        row.fee,
+        input.method,
+        row.pickup,
+        require('./shop-rules.cjs').rules(db),
+      )
+      const expires = deadline(input.method, row.created, db)
       check(!expires || expires > db.now(), 'Réservation expirée.', 409)
       db.run(
         "UPDATE orders SET method=?,payment='due',saving=?,total=?,expires=? WHERE id=?",

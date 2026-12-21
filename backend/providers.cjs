@@ -149,11 +149,13 @@ async function sendNext(db, provider) {
   })
   if (!msg) return
   check(/^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(msg.recipient) && !/[\r\n]/.test(msg.subject))
+  const name = require('./notifications.cjs').options(db).fromName
   const result = await provider.transport.sendMail({
-    from: provider.from,
+    from: name ? { name, address: provider.from } : provider.from,
     to: { address: msg.recipient },
     subject: msg.subject,
     text: msg.body,
+    attachments: await require('./order-files.cjs').files(db, msg.id),
   })
   check(result.accepted?.length === 1)
   db.run('UPDATE delivery SET sent=?,lease=NULL WHERE id=? AND lease=?', db.now(), msg.id, lease)

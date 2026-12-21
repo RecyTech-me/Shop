@@ -1,6 +1,6 @@
 const weightLabel = (g) => (g / 1000).toLocaleString('fr-CH', { maximumFractionDigits: 3 }) + ' kg'
 function productWeight(p) {
-  if (p[6] !== 'noel') return getModel(p).weightGrams
+  if (connected || p[6] !== 'noel') return getModel(p).weightGrams
   return bundleParts.reduce((n, [key]) => n + productModels[key].weightGrams, 0)
 }
 const itemVariant = (x) => getVariants(itemProduct(x)).find((v) => v.id === x.variant)
@@ -177,7 +177,15 @@ $('products').addEventListener('click', (e) => {
 })
 function getAvailable(p, v, ignoreLine, totalPool = false) {
   if (connected && !publishedSlugs.has(p[6])) return 0
-  if (p[6] === 'noel')
+  if (connected && v?.parts?.length)
+    return Math.min(
+      ...v.parts.map((c) => {
+        const part = products.find((item) => item[6] === c.product)
+        const variant = part && getVariants(part).find((o) => o.id === c.variant)
+        return variant ? Math.floor(getAvailable(part, variant, ignoreLine) / c.qty) : 0
+      }),
+    )
+  if (!connected && p[6] === 'noel')
     return Math.min(
       ...bundleParts.map(([key, id]) => {
         const part = products.find((item) => item[6] === key)
@@ -187,22 +195,37 @@ function getAvailable(p, v, ignoreLine, totalPool = false) {
         )
       }),
     )
-  const inPack = bundleParts.some(([key, id]) => key === p[6] && id === v.id)
+  const inPack = !connected && bundleParts.some(([key, id]) => key === p[6] && id === v.id)
   const reserved = connected
     ? []
     : [...sessionOrders.values()].filter((o) => !o.cancelled).flatMap((o) => o.lines)
-  const used = cartItems
-    .concat(reserved)
-    .reduce(
-      (n, x) =>
-        n +
-        (x !== ignoreLine &&
-        ((x.product === p[6] && (x.variant === v.id || (v.pool && itemVariant(x)?.pool === v.pool))) ||
-          (inPack && x.product === 'noel'))
-          ? x.quantity
-          : 0),
-      0,
-    )
+  let packUsed = 0,
+    exactUsed = 0
+  if (connected)
+    for (const line of cartItems) {
+      if (line === ignoreLine) continue
+      for (const part of productModels[line.product]?.parts || []) {
+        if (part.product !== p[6]) continue
+        const exact = part.variant === v.id
+        if (exact) exactUsed += part.qty * line.quantity
+        if (exact || (v.pool && getVariants(p).some((a) => a.id === part.variant && a.pool === v.pool)))
+          packUsed += part.qty * line.quantity
+      }
+    }
+  const used =
+    packUsed +
+    cartItems
+      .concat(reserved)
+      .reduce(
+        (n, x) =>
+          n +
+          (x !== ignoreLine &&
+          ((x.product === p[6] && (x.variant === v.id || (v.pool && itemVariant(x)?.pool === v.pool))) ||
+            (inPack && x.product === 'noel'))
+            ? x.quantity
+            : 0),
+        0,
+      )
   if (v.orderLimit && !totalPool) {
     const taken = cartItems.reduce(
       (sum, line) =>
@@ -210,7 +233,7 @@ function getAvailable(p, v, ignoreLine, totalPool = false) {
         (line !== ignoreLine && line.product === p[6] && line.variant === v.id ? line.quantity : 0),
       0,
     )
-    return Math.max(0, Math.min(v.stock - used, v.orderLimit - taken))
+    return Math.max(0, Math.min(v.stock - used, v.orderLimit - taken - exactUsed))
   }
   return Math.max(0, v.stock - used)
 }
@@ -313,12 +336,17 @@ function showProduct(p) {
   $('productPage').hidden = false
   const contents = $('packContents')
   contents.replaceChildren()
-  contents.hidden = !p[8]
-  if (p[8]) {
+  const composition = connected
+    ? (getModel(p).parts || []).map((c) => [c.product, c.variant, c.qty])
+    : p[8]
+      ? bundleParts
+      : []
+  contents.hidden = !composition.length
+  if (composition.length) {
     const heading = document.createElement('h2')
     heading.textContent = 'Contenu du pack'
     contents.append(heading)
-    for (const [key, id] of bundleParts) {
+    for (const [key, id, qty = 1] of composition) {
       const item = products.find((a) => a[6] === key),
         v = getVariants(item).find((v) => v.id === id)
       const link = document.createElement('a')
@@ -330,7 +358,8 @@ function showProduct(p) {
           accessory: false,
           explicit: true,
         })
-      link.textContent = item[0] + (id === 'base' ? '' : ' · ' + v.name) + ' →'
+      link.textContent =
+        (qty > 1 ? qty + ' × ' : '') + item[0] + (id === 'base' ? '' : ' · ' + v.name) + ' →'
       contents.append(link)
     }
   }
