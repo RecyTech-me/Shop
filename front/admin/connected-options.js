@@ -1,6 +1,6 @@
 // Expand a named axis without creating physical inventory. Each existing row keeps
 // its code, orders and units for the first value explicitly chosen by staff.
-function optionGroup(config, variants, addVariant) {
+function optionGroup(config, variants, addVariant, tools) {
   const panel = el('div', '', 'co-panel'),
     fields = el('div', '', 'co-fields'),
     preview = el('div'),
@@ -118,7 +118,7 @@ function optionGroup(config, variants, addVariant) {
     preview,
   )
   config.insertBefore(panel, variants)
-  config.append(
+  tools.append(
     button('Ajouter un groupe', () => {
       panel.hidden = false
       name.focus()

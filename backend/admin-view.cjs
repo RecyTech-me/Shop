@@ -6,7 +6,10 @@ function pages() {
   const admin = (name) => read('../front/admin/' + name)
   const header = admin('header.html')
     .replace('<nav ', '<nav hidden ')
-    .replace('</nav>', '<button class="pref-link" id="logout">Déconnexion</button></nav>')
+    .replace(
+      '</nav>',
+      '<a id="openShop" href="/" target="_blank" rel="noopener" title="Ouvrir la boutique dans un nouvel onglet">Boutique ↗</a><button class="pref-link" id="logout">Déconnexion</button></nav>',
+    )
   const views = [
     admin('dashboard.html'),
     admin('orders.html'),

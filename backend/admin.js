@@ -193,7 +193,8 @@ function productEditor(list, item, pack) {
   })
   const variants = el('div')
   function addVariant(v, generated = false) {
-    const row = el('fieldset', '', 'co-fields')
+    const row = el('fieldset', '', 'co-fields variant-entry')
+    const controls = el('div', '', 'wide variant-actions')
     row.append(el('legend', 'Configuration'))
     const code = field(row, 'Code unique', v?.code ?? (variants.childElementCount ? '' : 'base'), {
       maxLength: 40,
@@ -212,7 +213,7 @@ function productEditor(list, item, pack) {
       step: '0.01',
     })
     if ((!v || generated) && variants.childElementCount)
-      row.append(button('Retirer cette configuration', () => row.remove()))
+      controls.append(button('Retirer cette configuration', () => row.remove()))
     const weight =
       !pack && variants.childElementCount
         ? field(row, 'Poids spécifique en grammes', v?.grams || '', {
@@ -223,7 +224,7 @@ function productEditor(list, item, pack) {
           })
         : null
     if (v?.id && !pack && item.variants.length > 1)
-      row.append(
+      controls.append(
         button(v.archived ? 'Restaurer la configuration' : 'Archiver la configuration', () =>
           changeProduct(
             item,
@@ -234,11 +235,12 @@ function productEditor(list, item, pack) {
         ),
       )
     if (v?.id && !item.published && item.variants.length > 1)
-      row.append(
+      controls.append(
         button('Supprimer la configuration', () =>
           changeProduct(item, 'delete-option', 'Supprimer cette configuration inutilisée ?', v.id),
         ),
       )
+    if (controls.childElementCount) row.append(controls)
     row.setLabel = (value) => (label.value = value)
     row.readVariant = () => ({
       grams: weight?.value ? weight.valueAsNumber : (grams?.valueAsNumber ?? 0),
@@ -248,7 +250,7 @@ function productEditor(list, item, pack) {
     })
     variants.append(row)
   }
-  if (item) item.variants.forEach(addVariant)
+  if (item) item.variants.forEach((v) => addVariant(v))
   else addVariant()
   const specs = el('div')
   function addSpec(key = '', value = '') {
@@ -275,8 +277,12 @@ function productEditor(list, item, pack) {
   gallery.append(thumbs)
   const photoFields = el('div', '', 'co-fields')
   gallery.append(photoFields)
-  if (!pack) config.append(button('Ajouter une configuration', () => addVariant()))
-  if (!pack) optionGroup(config, variants, addVariant)
+  if (!pack) {
+    const tools = el('div', '', 'variant-actions variant-add')
+    tools.append(button('Ajouter une configuration', () => addVariant()))
+    optionGroup(config, variants, addVariant, tools)
+    config.append(tools)
+  }
   const images = field(photoFields, 'Ajouter des photos', '', {
     type: 'file',
     multiple: true,
@@ -375,11 +381,18 @@ function productEditor(list, item, pack) {
       images.files,
     )
   }
-  list.replaceChildren(
-    Object.assign(el('a', '← Tous les produits', 'back-link'), { href: '#produits' }),
-    form,
-  )
-  form.scrollIntoView({ block: 'start' })
+  const links = el('div', '', 'product-links')
+  links.append(Object.assign(el('a', '← Tous les produits', 'back-link'), { href: '#produits' }))
+  if (item?.published)
+    links.append(
+      Object.assign(el('a', 'Voir la fiche en boutique ↗', 'pref-link'), {
+        href: '/#produit/' + encodeURIComponent(item.slug),
+        target: '_blank',
+        rel: 'noopener',
+      }),
+    )
+  list.replaceChildren(links, form)
+  links.scrollIntoView({ block: 'start' })
   name.focus({ preventScroll: true })
 }
 let chosenGroup,
