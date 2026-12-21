@@ -1263,6 +1263,22 @@ main.shell {
   padding: 14px 0 0;
   min-width: 0;
 }
+.product-description {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.product-description p {
+  margin: 0;
+  white-space: pre-line;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.product-description,
+.product-specs {
+  overflow-wrap: anywhere;
+}
+.product-description h2,
 .product-specs h2 {
   font: 800 25px/1.2 var(--heading);
   margin: 0 0 15px;
@@ -1340,6 +1356,7 @@ main.shell {
   .product-specs {
     padding-top: 8px;
   }
+  .product-description h2,
   .product-specs h2 {
     font-size: 23px;
   }

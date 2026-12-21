@@ -80,7 +80,21 @@ test('public landing, origin checks, private sessions, one-time links and logout
   assert.equal((await get('/data/sandbox.sqlite')).status, 404)
 })
 test('Chromium checkout → reload → edit → admin → tracking', async (t) => {
-  const { origin } = await setup(t)
+  const { db, origin } = await setup(t)
+  db.run('CREATE TABLE legacy_records(kind TEXT, id TEXT, data TEXT)')
+  const specs = [
+    { label: 'Processeur', value: '<test> & CPU' },
+    { label: 'Poids', value: '999 kg' },
+  ]
+  db.run(
+    `INSERT INTO legacy_records SELECT 'products', CAST(id AS TEXT), ? FROM products WHERE slug='optiplex7060'`,
+    JSON.stringify({ info_rows_json: JSON.stringify(specs), admin_notes: 'private-note' }),
+  )
+  const listing = await (await fetch(origin + '/api/products')).json()
+  assert.deepEqual(listing.find((p) => p.slug === 'optiplex7060').specs, [
+    ['Processeur', '<test> & CPU'],
+  ])
+  assert(!JSON.stringify(listing).includes('private-note'))
   const { chromium } = require(
     require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
   )
@@ -99,6 +113,10 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
     await page.route('https://**/*', (r) => r.abort())
     try {
       await page.goto(origin + '/#produit/optiplex7060')
+      await page.waitForSelector('#specList dt:has-text("Processeur")')
+      assert.equal(await page.locator('#specList dd').first().textContent(), '<test> & CPU')
+      assert.equal(await page.locator('#specList dt:has-text("Poids")').count(), 1)
+      assert(!(await page.innerText('#specList')).includes('999 kg'))
       await page.click('#addButton')
       await page.click('#pickup')
       await page.click('#orderButton')
@@ -238,6 +256,7 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   await page.goto(url)
   await page.waitForSelector('#detailTitle:has-text("Modèle local")')
   assert.equal(listing.description, 'Test <local>')
+  assert.equal(await page.innerText('#productDescription p'), listing.description)
   assert.equal(await page.locator('#detailType, #detailDescription, #products .type').count(), 0)
   assert(!(await page.innerText('.product-intro')).includes(listing.description))
   await page.click('#addButton')

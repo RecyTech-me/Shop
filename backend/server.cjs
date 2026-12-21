@@ -234,7 +234,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           return {
             external: !!provider,
             bitcoin: !!provider?.bitcoin,
-            stock: [...catalog(db).values()].flatMap((p) =>
+            stock: [...catalog(db, true).values()].flatMap((p) =>
               p.variants.map((v) => ({
                 product: p.slug,
                 photos: p.photos,
@@ -243,6 +243,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
                 category: p.category,
                 config: v.config,
                 description: p.description,
+                specs: p.specs || [],
                 variant: v.code,
                 pool: v.pool,
                 cableVariant: v.cableVariant,

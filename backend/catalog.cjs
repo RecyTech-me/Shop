@@ -2,7 +2,34 @@ const { check } = require('./db.cjs')
 const { quoteDelivery } = require('../front/shared/shipping.js')
 const { categories, products: samples } = require('../front/shared/fixtures.js')
 const day = (ms) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(ms)
-function catalog(db) {
+// Only expose the legacy public specification rows. Other fields include private staff notes.
+function attachSpecs(db, products) {
+  if (!db.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_records'")) return
+  const rows = db.all(`SELECT p.slug, json_extract(r.data,'$.info_rows_json') AS specs
+    FROM products p JOIN legacy_records r ON r.kind='products' AND r.id=CAST(p.id AS TEXT)
+    WHERE p.published`)
+  for (const row of rows) {
+    const product = products.get(row.slug)
+    if (!product || !row.specs) continue
+    let entries
+    try {
+      entries = JSON.parse(row.specs)
+    } catch {
+      continue
+    }
+    if (!Array.isArray(entries)) continue
+    const specs = new Map()
+    for (const entry of entries) {
+      if (typeof entry?.label !== 'string' || typeof entry.value !== 'string') continue
+      const label = entry.label.trim(),
+        value = entry.value.trim()
+      // The active variant supplies the weight, including any optional cable.
+      if (label && value && !/^poids$/i.test(label) && !specs.has(label)) specs.set(label, value)
+    }
+    product.specs = [...specs]
+  }
+}
+function catalog(db, withSpecs = false) {
   const rows = db.all(`SELECT p.*,v.id vid,v.code,v.cents,v.grams,v.label config,
  (SELECT count(*) FROM available WHERE variant=v.id) stock
  FROM products p JOIN variants v ON v.product=p.id WHERE p.published ORDER BY p.id,v.id`)
@@ -48,10 +75,11 @@ function catalog(db) {
       const item = products.get(row.slug)
       if (item) (item.photos ??= []).push('/api/photos/' + row.product + '/' + row.position)
     }
+  if (withSpecs) attachSpecs(db, products)
   return products
 }
 function landing(db, origin) {
-  return [...catalog(db).values()].map((p) => {
+  return [...catalog(db, true).values()].map((p) => {
     const prices = p.variants.map((v) => v.cents)
     const min = (Math.min(...prices) / 100).toFixed(2),
       max = (Math.max(...prices) / 100).toFixed(2)
@@ -64,6 +92,7 @@ function landing(db, origin) {
       name: p.name,
       short_description: p.label,
       description: p.description,
+      specs: p.specs || [],
       price: min,
       regular_price: min,
       price_html: min === max ? '' : 'Dès ' + min + ' CHF',

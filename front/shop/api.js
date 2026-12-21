@@ -54,6 +54,7 @@ async function syncStore() {
         model.extraPhotos = item.photos.slice(1)
       }
       model.description = item.description
+      model.specs = item.specs || []
       model.weightGrams = item.grams
       model.variants = []
     }

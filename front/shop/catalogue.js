@@ -233,6 +233,13 @@ function updatePurchase() {
   $('addButton').disabled = stock === 0
   $('addTotal').hidden = (quantity === 1 && !accessory) || !stock
   $('addTotal').textContent = format(productPrice() * quantity + (accessory ? cablePrice : 0))
+  const selectedSpecs = new Map()
+  if (connected) {
+    for (const option of v.name.split(' · ')) {
+      const match = option.match(/^(.+?)\s*:\s*(.+)$/)
+      if (match) selectedSpecs.set(match[1], match[2])
+    }
+  }
   $('specList').innerHTML = [
     ...getModel(currentProduct).specs,
     [
@@ -247,7 +254,15 @@ function updatePurchase() {
         '<div><dt>' +
         escapeHTML(key) +
         '</dt><dd>' +
-        escapeHTML(key === 'Mémoire vive' ? (/^\d+$/.test(v.id) ? v.id + ' Go' : v.name) : val) +
+        escapeHTML(
+          connected
+            ? selectedSpecs.get(key) || val
+            : key === 'Mémoire vive'
+              ? /^\d+$/.test(v.id)
+                ? v.id + ' Go'
+                : v.name
+              : val,
+        ) +
         '</dd></div>',
     )
     .join('')
@@ -306,6 +321,9 @@ function showProduct(p) {
     }
   }
   $('detailTitle').textContent = p[0]
+  const description = $('productDescription')
+  description.hidden = !model.description?.trim()
+  description.querySelector('p').textContent = model.description || ''
   renderGallery(p)
   $('configuration').hidden = variants.length === 1
   $('variantOptions').innerHTML = variants
