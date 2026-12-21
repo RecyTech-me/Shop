@@ -35,9 +35,9 @@ function accountFields(parent, label, type, value = '') {
 }
 function drawTeam(box) {
   box.replaceChildren()
-  const self = el('details'),
+  const self = el('section', '', 'my-account'),
     fields = el('div', '', 'co-fields')
-  self.append(el('summary', 'Mon compte · ' + data.account), fields)
+  self.append(el('h3', 'Mon compte · ' + data.account), fields)
   const current = accountFields(fields, 'Mot de passe actuel', 'password')
   current.autocomplete = 'current-password'
   const password = accountFields(fields, 'Nouveau mot de passe · 14 caractères minimum', 'password')
@@ -103,6 +103,7 @@ function drawTeam(box) {
       }),
     )
   }
+  box.append(el('h3', 'Membres et autorisations'))
   for (const user of data.team) member(user)
   box.append(button('+ Ajouter un membre', () => member(null)))
 }

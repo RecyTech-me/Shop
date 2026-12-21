@@ -435,15 +435,9 @@ function drawSettings(key) {
         }),
       ),
     )
-    box.append(
-      el(
-        'p',
-        prefs.from
-          ? 'Envoi via ' + prefs.from + ' · SMTP configuré sur le serveur.'
-          : 'Enregistrement local.',
-      ),
-      fields,
-    )
+    box.append(el('p', prefs.from ? 'Envoi via ' + prefs.from : 'Enregistrement local.'), fields)
+    fields.previousElementSibling.id = 'currentSender'
+    if (prefs.smtp) smtpSettings(box, prefs)
   }
   if (id === 'messagerie' && data.rights.includes('templates'))
     box.append(button('Modèles d’e-mails', openTemplates))

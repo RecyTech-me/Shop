@@ -26,7 +26,7 @@ function openStore(file) {
   }
   return database(file)
 }
-function mailTransport(env) {
+function mailTransport(env, servername) {
   const port = Number(env.SMTP_PORT)
   check(
     env.SMTP_HOST &&
@@ -40,6 +40,8 @@ function mailTransport(env) {
   )
   return require('nodemailer').createTransport({
     host: env.SMTP_HOST,
+    servername,
+    greetingTimeout: 15000,
     port,
     secure: ['1', 'true'].includes(env.SMTP_SECURE),
     requireTLS: true,

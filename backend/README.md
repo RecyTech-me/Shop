@@ -116,3 +116,13 @@ Le programme `install-v2.py` est spécifique à l’installation existante de sh
 Le répertoire privé storage/v2-* contient la base V2, la sauvegarde, le lanceur d’origine et des secrets. Ne pas publier ce répertoire. Sauvegarder la nouvelle base avec l’API de sauvegarde SQLite. Avant OPEN, le script tente un retour automatique en cas d’erreur. Après OPEN, ne jamais remettre en ligne l’ancienne base sans rapprocher les nouvelles ventes.
 
 L’entrée /admin sert l’administration V2. Les documents et les anciens dossiers restent accessibles par le serveur historique avec sa propre session. Les modifications de ces dossiers ne changent pas la copie historique V2. Les anciens paniers et sessions ne sont pas repris. Les routes de paiement historiques ne permettent pas de nouvelle vente. La destination Stripe historique reste en place.
+
+### Messagerie de production
+
+Dans Paramètres → Messagerie, seuls les superadmins peuvent tester et modifier le relais SMTP public. Le test ouvre une connexion TLS ou STARTTLS et vérifie l’authentification sans envoyer de message. Un changement de serveur, de port, de protocole ou d’identifiant demande de ressaisir le mot de passe. La vérification ne garantit pas que le fournisseur accepte l’adresse d’expédition.
+
+Le service utilise les paramètres SMTP de `settings.json` jusqu’au premier enregistrement. Il applique ensuite immédiatement les valeurs de `smtp.json`, dans le même répertoire privé, y compris au redémarrage. Ce fichier contient le secret SMTP en clair avec les permissions 0600. Protéger ses sauvegardes comme celles de `settings.json`. Le serveur ne renvoie jamais le mot de passe à l’interface. Les modèles et préférences de notification restent dans SQLite.
+
+### Documents
+
+Les PDF imprimables et les pièces jointes utilisent le même rendu dans `paper.cjs`. Les fichiers de `backend/fonts` sont les versions statiques de DM Sans 400 et Bricolage Grotesque 800 issues des polices de la boutique. Les licences OFL correspondantes sont dans `front/assets`.

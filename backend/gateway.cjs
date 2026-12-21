@@ -73,6 +73,14 @@ function boot(live, folder) {
   load('dotenv').config({ path: path.join(live, '.env'), quiet: true })
   const env = JSON.parse(fs.readFileSync(path.join(folder, 'settings.json'), 'utf8'))
   const provider = services({ ...env, STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY })
+  const smtp = require('./smtp.cjs')
+  const file = path.join(folder, 'smtp.json')
+  provider.smtp = smtp.manage(
+    provider,
+    smtp.readConfig(env, file),
+    file,
+    require('./connected.cjs').mailTransport,
+  )
   const db = openStore(path.join(folder, 'stage.sqlite'))
   const legacy = load('./app').createApp()
   const ready = () => fs.existsSync(path.join(folder, 'OPEN'))

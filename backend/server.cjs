@@ -182,6 +182,21 @@ function start(db, port = 4174, provider = null, gateway = null) {
       check(user, 'Session invalide.', 401)
       user = permissions.access(db, user)
       permissions.checkRoute(user, url)
+      if (post && url === '/api/admin/smtp') {
+        check(user.role === 'superadmin' && provider?.smtp, 'Accès refusé.', 403)
+        limit('smtp:' + admin, 6)
+        await provider.smtp.change(
+          input,
+          () =>
+            session(db, req, 'rt_admin', 'admin') === admin &&
+            !!db.one(
+              "SELECT 1 FROM staff_sessions a JOIN staff s ON s.name=a.name WHERE a.digest=? AND s.role='superadmin'",
+              admin,
+            ),
+        )
+        db.event(user.name, 'smtp-' + input.action, 'messagerie')
+        return json({ smtp: provider.smtp.view() })
+      }
       if (post && url === '/api/admin/staff') {
         limit('staff:' + admin, 6)
         check(!loginPending, 'Réessayez dans quelques secondes.', 429)
@@ -281,7 +296,11 @@ function start(db, port = 4174, provider = null, gateway = null) {
               external: !!provider,
               notifications:
                 user.role === 'superadmin'
-                  ? { ...require('./notifications.cjs').options(db), from: provider?.from }
+                  ? {
+                      ...require('./notifications.cjs').options(db),
+                      from: provider?.from,
+                      smtp: provider?.smtp?.view(),
+                    }
                   : null,
               role: user.role,
               account: user.name,

@@ -49,6 +49,7 @@ function pages() {
       'connected-moves',
       'connected-rules',
       'connected-team',
+      'connected-smtp',
       'connected-sale',
       'connected-products',
       'connected-options',

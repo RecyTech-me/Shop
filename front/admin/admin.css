@@ -903,3 +903,77 @@
     width: 100%;
   }
 }
+.connected-admin details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.connected-admin details > summary::-webkit-details-marker {
+  display: none;
+}
+.connected-admin details > summary::marker {
+  content: '';
+}
+.connected-admin details > summary::after {
+  content: '+';
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--green);
+  font: 700 19px/1 var(--body);
+}
+.connected-admin details[open] > summary::after {
+  content: '−';
+}
+.connected-admin #settingContent :is(.my-account, .smtp-settings) {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+  margin-block: 20px;
+}
+.connected-admin #settingContent .team-user {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.connected-admin #settingContent .smtp-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.connected-admin #settingContent .smtp-actions .pref-link {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.connected-admin #settingContent .smtp-status {
+  color: var(--green);
+  font-weight: 650;
+}
+.connected-admin #settingContent .smtp-error {
+  color: #963d33;
+}
+.connected-admin #settingContent .smtp-settings label {
+  min-width: 0;
+}
+.connected-admin #settingContent .smtp-settings input {
+  width: 100%;
+  min-width: 0;
+}
+.connected-admin #settingContent .smtp-settings .rt-trigger {
+  min-height: 48px;
+}
+@media (max-width: 600px) {
+  .connected-admin #settingContent .smtp-actions button {
+    width: 100%;
+  }
+}
