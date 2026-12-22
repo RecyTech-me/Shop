@@ -1,5 +1,5 @@
 {
-  "name": "recytech-shop-v2",
+  "name": "recytech-shop",
   "private": true,
   "scripts": {
     "start": "npm --prefix backend start",

@@ -1,7 +1,7 @@
 const { check } = require('./db.cjs')
 const { day } = require('./orders.cjs')
 
-// A historical sale has no V2 inventory allocation. Keep the mandatory variant FK
+// A historical sale has no inventory allocation. Keep the mandatory variant FK
 // on an unpublished, non-stock pack, never on a guessed live configuration.
 function importOrders(db, history) {
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='notify_created'"))

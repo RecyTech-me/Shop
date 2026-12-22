@@ -1,4 +1,4 @@
-# V2 Automated Deployment
+# Automated Deployment
 
 The production server polls the public `main` branch every 90 seconds via `shop-v2-update.timer`.
 

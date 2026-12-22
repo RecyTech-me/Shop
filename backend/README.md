@@ -1,4 +1,4 @@
-# RecyTech Shop V2 — Backend
+# RecyTech Shop — Backend
 
 Node.js HTTP server powered by built-in `node:sqlite`, serving the connected storefront, `/admin`, `/association-documents`, PDF generation, Stripe Embedded Checkout, sattle.me Bitcoin payments, and queued SMTP notifications.
 

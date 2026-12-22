@@ -76,6 +76,6 @@ jobs:
           tar -xzf "/tmp/${archive}" -C /tmp gitleaks
           /tmp/gitleaks git --redact --verbose .
 
-      - name: Verify the V2 deployment checks
+      - name: Verify deployment checks
         if: matrix.job == 'verify'
         run: python3 -B -m unittest discover -s production/v2 -p 'test_*.py'

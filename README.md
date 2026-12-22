@@ -1,4 +1,4 @@
-# RecyTech Shop V2
+# RecyTech Shop
 
 Online storefront and administration panel for [RecyTech](https://recytech.me) (French UI for customers and staff), built with a zero-framework frontend and a Node.js + `node:sqlite` backend.
 
@@ -10,7 +10,7 @@ Online storefront and administration panel for [RecyTech](https://recytech.me) (
   - **Bitcoin (Lightning & on-chain)** via **sattle.me** (`@sattleme/checkout`) with automatic server-side status polling.
   - **Bank transfer** and **cash on pickup** with configurable payment discounts.
 - **Admin (`/admin`):** Orders, stock & serial-number tracking, packs, products & photo uploads (automatic WebP conversion), promo campaigns, manual in-person sales, after-sales (returns & warranty), PDF invoices / delivery slips / shipping labels, SMTP & HTML order emails, role-based staff accounts, and private association documents (`/association-documents`).
-- **Auto-deployment:** Verified pushes to `main` are published automatically to `shop.recytech.me` by [production/v2](production/v2/README.md).
+- **Auto-deployment:** Verified pushes to `main` are published automatically to `shop.recytech.me` by [production/v2/publish.py](production/v2/README.md).
 
 ## Local Development
 
@@ -47,4 +47,4 @@ Avoid running multiple test commands concurrently in the same checkout because t
 
 - [Backend & Production Configuration](backend/README.md)
 - [Frontend Architecture & Static Preview](front/README.md)
-- [Automated V2 Deployment](production/v2/README.md)
+- [Automated Deployment](production/v2/README.md)

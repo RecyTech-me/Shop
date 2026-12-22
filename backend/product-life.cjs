@@ -119,7 +119,7 @@ function lifecycle(db, actor, input) {
           exists(db, 'legacy_records') &&
           db.one("SELECT 1 FROM legacy_records WHERE kind='products' AND id=?", String(p.id))
         ),
-      'Seuls les brouillons V2 sans historique sont supprimables.',
+      'Seuls les brouillons sans historique sont supprimables.',
     )
     if (input.action === 'delete-option') {
       check(

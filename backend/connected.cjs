@@ -63,7 +63,7 @@ function services(env) {
     (live || env.SHOP_MODE === 'test') &&
       env.STRIPE_SECRET_KEY?.startsWith(live ? 'sk_live_' : 'sk_test_') &&
       env.STRIPE_V2_WEBHOOK_SECRET?.startsWith('whsec_'),
-    'Configuration Stripe V2 incomplète.',
+    'Configuration Stripe incomplète.',
   )
   const pk = env.STRIPE_PUBLISHABLE_KEY?.trim() || ''
   const publishableKey = pk.startsWith(live ? 'pk_live_' : 'pk_test_') ? pk : null

@@ -220,7 +220,7 @@ test('proxy host, secure cookies and refusal of simulated payments', async (t) =
   assert.equal(db.one('SELECT payment FROM orders').payment, 'due')
 })
 
-test('Cutover gate redirects legacy pages to V2 and only delegates webhooks/static', (t) => {
+test('Gateway redirects legacy pages and only delegates webhooks/static', (t) => {
   const { db } = fixture(t)
   let open = false
   const hits = []
@@ -263,7 +263,7 @@ test('Cutover gate redirects legacy pages to V2 and only delegates webhooks/stat
   assert.equal(gate({ method: 'POST', url: '/webhooks/stripe' }, res), true)
   assert.deepEqual(hits, ['/webhooks/stripe'])
 })
-test('Association documents render in V2 style and require V2 admin session', (t) => {
+test('Association documents render in shop style and require admin session', (t) => {
   const fs = require('node:fs')
   const os = require('node:os')
   const path = require('node:path')

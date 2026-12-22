@@ -1,4 +1,4 @@
-# RecyTech Shop V2 — Frontend
+# RecyTech Shop — Frontend
 
 Zero-framework HTML, CSS, and vanilla JavaScript bundled by `build.cjs` into `front/dist/` (`index.{html,css,js}` and `admin.{html,css,js}`).
 
