@@ -12,6 +12,8 @@ function moveUnits(item, units) {
       v.product === item.product &&
       v.id !== item.id &&
       !v.pool &&
+      !data.products.find((p) => p.id === v.product)?.variants.find((option) => option.id === v.id)
+        ?.archived &&
       v.id !== data.tagOptions.find((t) => t.product === v.product)?.sold,
   )
   if (units.length === 1) type.add(new Option('Corriger le numéro de série', 'serial'))

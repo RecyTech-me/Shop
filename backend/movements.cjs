@@ -58,6 +58,10 @@ function move(db, actor, input) {
         target &&
           target.id !== variant &&
           !pool(target.id) &&
+          !(
+            db.one("SELECT 1 FROM sqlite_master WHERE name='archived_options'") &&
+            db.one('SELECT 1 FROM archived_options WHERE variant=?', target.id)
+          ) &&
           !(source.slug === 'dell-latitude-e5550' && target.code === 'legacy-7'),
         'Configuration indisponible.',
       )

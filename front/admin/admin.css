@@ -985,3 +985,14 @@
   color: #854509;
   font-size: 14px;
 }
+
+.connected-admin #trackTitle {
+  overflow-wrap: anywhere;
+}
+.connected-admin #trackTitle #orderRef {
+  white-space: normal;
+}
+.connected-admin .tag-row .rt-trigger span {
+  white-space: normal;
+  padding-block: 8px;
+}

@@ -109,14 +109,6 @@ Avant bascule, vérifier le retour de Stripe Checkout et la signature du webhook
 
 Le mode externe propose carte, virement et espèces au retrait. Bitcoin dépend de SWISS_BITCOIN_PAY_API_KEY et SWISS_BITCOIN_PAY_WEBHOOK_SECRET. Le prestataire reçoit le chemin `/api/bitcoin/webhook` à la création de la facture. Les remboursements automatiques, la gestion des comptes, les documents et plusieurs fonctions de l’ancienne administration restent à raccorder. L’installation exige une validation serveur distincte. Prévoir une fenêtre sans écritures, une sauvegarde finale, la vérification des volumes et du proxy, puis une réouverture surveillée. En cas de retour arrière après de nouvelles ventes, rapprocher les écritures des deux bases avant la reprise.
 
-### Bascule unique de shop.recytech.me
-
-Le programme `install-v2.py` est spécifique à l’installation existante de shopsite. Son utilisation en tant que recytech sur la version vérifiée crée une destination Stripe réelle, sauvegarde le lanceur, suspend les ventes, copie la base historique, installe la V2 et redémarre le service. Les contrôles de volumes sont ceux de la répétition. Toute nouvelle vente impose de refaire le contrôle et de revoir ces valeurs. Les écritures restent fermées jusqu’à la création du fichier OPEN après les vérifications publiques.
-
-Le répertoire privé storage/v2-* contient la base V2, la sauvegarde, le lanceur d’origine et des secrets. Ne pas publier ce répertoire. Sauvegarder la nouvelle base avec l’API de sauvegarde SQLite. Avant OPEN, le script tente un retour automatique en cas d’erreur. Après OPEN, ne jamais remettre en ligne l’ancienne base sans rapprocher les nouvelles ventes.
-
-L’entrée /admin sert l’administration V2. Les documents et les anciens dossiers restent accessibles par le serveur historique avec sa propre session. Les modifications de ces dossiers ne changent pas la copie historique V2. Les anciens paniers et sessions ne sont pas repris. Les routes de paiement historiques ne permettent pas de nouvelle vente. La destination Stripe historique reste en place.
-
 ### Messagerie de production
 
 Dans Paramètres → Messagerie, seuls les superadmins peuvent tester et modifier le relais SMTP public. Le test ouvre une connexion TLS ou STARTTLS et vérifie l’authentification sans envoyer de message. Un changement de serveur, de port, de protocole ou d’identifiant demande de ressaisir le mot de passe. La vérification ne garantit pas que le fournisseur accepte l’adresse d’expédition.

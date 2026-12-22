@@ -102,6 +102,14 @@ test('inventory movements reject stale changes and protect retired stock', (t) =
     db.transaction(() =>
       stock(db, user.name, { variant: g.id, action: 'move', units: [unit], operation, ...opts }),
     )
+  const target = db.run(
+    "INSERT INTO variants(product,code,label,cents,grams) VALUES(?,'archived-test','Archivée',100,1)",
+    g.product,
+  ).lastInsertRowid
+  db.run('CREATE TABLE archived_options(variant INTEGER PRIMARY KEY REFERENCES variants)')
+  db.run('INSERT INTO archived_options VALUES(?)', target)
+  assert.throws(() => move('transfer', { target }), /Configuration indisponible/)
+  assert.equal(db.one('SELECT variant FROM units WHERE id=?', unit.id).variant, g.id)
   move('serial', { serial: 'REAL-TEST' })
   assert.throws(() => move('exit', { reason: 'Don' }))
   unit.identifier = 'REAL-TEST'

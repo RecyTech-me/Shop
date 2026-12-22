@@ -167,6 +167,37 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
         await recovery.evaluate((token) => (location.hash = 'acces/' + token), code)
         await recovery.waitForSelector('#lookupHeading:has-text("Lien expiré ou invalide")')
         await recovery.close()
+        const incoming = {
+          lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+          method: 'transfer',
+          pickup: false,
+          expected: 4700,
+          key: crypto.randomUUID(),
+          contact: {
+            firstName: 'Client',
+            lastName: 'Test',
+            contactEmail: 'parcel@example.org',
+            street: 'Rue Exemple 1',
+            town: 'Lausanne',
+            postal: '1000',
+          },
+        }
+        const { create } = require('../orders.cjs')
+        const parcelOrder = db.transaction(() => create(db, 'parcel-check', incoming))
+        const longRef = 'RCT-123ABC456DEF7890'
+        db.run("UPDATE orders SET ref=?,parcels='[]' WHERE ref=?", longRef, parcelOrder.ref)
+        await admin.setViewportSize({ width: 320, height: 850 })
+        await admin.reload()
+        await admin.waitForSelector('#adminNav')
+        await admin.goto(origin + '/admin#dossier/' + longRef)
+        await admin.waitForSelector('#orderRef:has-text("' + longRef + '")')
+        assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        await admin.click('#editDispatch')
+        await admin.click('#addParcel')
+        await admin.getByLabel('Colis 1 · Transporteur', { exact: true }).fill('La Poste')
+        await admin.getByLabel('N° de suivi', { exact: true }).fill('AUDIT-123')
+        await admin.click('#dispatchForm .basket-save')
+        await admin.waitForSelector('#dispatchInfo:has-text("AUDIT-123")')
         assert.deepEqual(errors, [])
       } catch (e) {
         console.log('admin', (await admin.innerText('body')).slice(0, 300))
