@@ -67,6 +67,7 @@ function renderPage(groupKey) {
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>RecyTech — ${esc(group.title)}</title>
+<link rel="icon" href="/assets/logo-paper.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/index.css">
 </head><body>
 <header><div class="shell nav" style="height:auto;min-height:76px;padding-block:12px;flex-wrap:wrap;gap:8px 16px">

@@ -71,7 +71,11 @@ ${tail}</body></html>`
   write(
     name + '.html',
     shell(
-      '<link rel="stylesheet" href="' + name + '.css?v=' + ver(style) + '">',
+      '<link rel="icon" href="assets/logo-paper.svg" type="image/svg+xml"><link rel="stylesheet" href="' +
+        name +
+        '.css?v=' +
+        ver(style) +
+        '">',
       '<script src="' + name + '.js?v=' + ver(bundle) + '"></script>',
     ),
   )
@@ -86,7 +90,15 @@ ${tail}</body></html>`
       '">'
     write(
       name + '-portable.html',
-      shell('<style>' + cssText + '</style>', '<script>' + js + '</script>', meta, embed(content)),
+      shell(
+        embed('<link rel="icon" href="assets/logo-paper.svg" type="image/svg+xml">') +
+          '<style>' +
+          cssText +
+          '</style>',
+        '<script>' + js + '</script>',
+        meta,
+        embed(content),
+      ),
     )
   }
 }
