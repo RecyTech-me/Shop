@@ -55,7 +55,7 @@ async function checkout(db, provider, owner, ref) {
   const session = await provider.stripe.checkout.sessions.create(
     {
       mode: 'payment',
-      payment_method_types: ['card'],
+      allowed_payment_method_types: ['card'],
       client_reference_id: ref,
       expires_at: Math.floor(row.expires / 1000),
       success_url: back,
@@ -71,7 +71,7 @@ async function checkout(db, provider, owner, ref) {
         },
       ],
     },
-    { idempotencyKey: 'recytech-v2-' + ref + '-' + row.attempt },
+    { idempotencyKey: 'recytech-v2-session-' + ref + '-' + row.attempt },
   )
   check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
   db.run('UPDATE checkout SET session=?,url=? WHERE attempt=?', session.id, session.url, row.attempt)

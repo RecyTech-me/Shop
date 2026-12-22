@@ -15,6 +15,8 @@ const provider = {
     checkout: {
       sessions: {
         create: async (params, options) => {
+          assert.equal(params.payment_method_types, undefined)
+          assert.deepEqual(params.allowed_payment_method_types, ['card'])
           assert.equal(params.line_items[0].price_data.unit_amount, 3500)
           assert.ok(options.idempotencyKey.includes(params.client_reference_id))
           return { id: 'cs_test', url: 'https://checkout.stripe.com/test' }
