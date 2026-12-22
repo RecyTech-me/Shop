@@ -1,4 +1,3 @@
-// Browser demo adapter. Keep private contact data in memory only.
 const sessionOrders = new Map()
 const cartKey = 'recytech.shop.cart.2'
 function saveBasket() {

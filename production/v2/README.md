@@ -1,9 +1,16 @@
-# Déploiement de la boutique V2
+# V2 Automated Deployment
 
-Le serveur vérifie la branche publique main toutes les 90 secondes. Le service shop-v2-update ne publie que le commit de tête après le succès du workflow CI déclenché par un push et de son job verify. Une PR, une autre branche, un test échoué ou une réponse GitHub indisponible ne déclenchent aucune bascule. Le serveur lit GitHub sans clé privée. La clé du catalogue historique reste limitée à son ancienne tâche.
+The production server polls the public `main` branch every 90 seconds via `shop-v2-update.timer`.
 
-Le programme installé dans /usr/local/lib/recytech-v2 appartient à root. Il s’exécute sous le compte recytech. Il construit le frontend et installe les dépendances backend verrouillées sans scripts npm. Il conserve le chemin de la base existante et les réglages de paiement. Il ne lance jamais la migration initiale. Les évolutions du schéma doivent rester compatibles avec la version précédente pour permettre un retour du code.
+## How It Works
 
-Après le redémarrage, vérifier le champ release de /healthz, la page d’accueil, la liste des produits et l’administration. Une erreur de contrôle entraîne une tentative de restauration du lanceur précédent. Un commit marqué FAILED reste bloqué jusqu’à une nouvelle révision. Les quatre dernières versions sont conservées. Pour corriger une régression applicative après ouverture, pousser un correctif ou un revert sur main. Ne pas restaurer une ancienne base par-dessus les ventes.
+1. `publish.py` (installed at `/usr/local/lib/recytech-v2`, owned by `root`, executed as `recytech`) checks `refs/heads/main`.
+2. It only deploys a commit after the `push`-triggered `.github/workflows/ci.yml` workflow and its `verify` job have succeeded.
+3. It checks out the commit into a clean release directory, runs `npm ci --prefix backend --omit=dev --ignore-scripts` and `front/build.cjs`, swaps the `server.js` launcher atomically, restarts `shopsite`, and verifies `/healthz`, `/`, `/admin`, and `/api/products`.
+4. If verification fails, it marks the release `FAILED` and automatically rolls back to the previous launcher. The last 4 releases are retained.
 
-Les journaux sont disponibles avec `journalctl -u shop-v2-update.service`. Le minuteur peut être suspendu avec `systemctl disable --now shop-v2-update.timer`. La modification du minuteur ou du programme de publication lui-même nécessite une réinstallation par un administrateur du serveur. Les mises à jour de la boutique n’en ont pas besoin.
+## Operations
+
+- View logs: `journalctl -u shop-v2-update.service`
+- Pause auto-updates: `systemctl disable --now shop-v2-update.timer`
+- Database schema changes must remain backward-compatible with the previous release so rollbacks stay safe.

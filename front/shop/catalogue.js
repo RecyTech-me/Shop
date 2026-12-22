@@ -254,7 +254,6 @@ function listingProduct(p) {
   card[5] = prices.size > 1
   return card
 }
-// Illustrative catalogue specifications, in grams. Replace with the actual product records.
 function productPrice() {
   return getVariants(currentProduct)[selectedVariant].price
 }

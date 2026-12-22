@@ -1,37 +1,50 @@
 # RecyTech Shop V2
 
-Boutique et administration locales en français, avec un backend Node.js et SQLite. La [publication automatique de la V2](production/v2/README.md) suit les validations de la branche `main`. La boutique historique est conservée dans `legacy-shop-2`. La première archive reste dans `legacy-shop`.
+Online storefront and administration panel for [RecyTech](https://recytech.me) (French UI for customers and staff), built with a zero-framework frontend and a Node.js + `node:sqlite` backend.
 
-## Démarrage local
+## Features
 
-Utiliser Node.js 24. Depuis la racine, lancer `npm start` puis ouvrir [la boutique](http://127.0.0.1:4174/). La première ouverture initialise des données fictives. Pour configurer un mot de passe admin local, suivre le [guide backend](backend/README.md). Aucun prestataire de paiement ou d’e-mail n’est appelé.
+- **Storefront:** Product catalog, featured highlights, configurable variants and per-product/per-pack add-ons, multi-parcel Swiss Post shipping quotes, promo codes, cart, checkout, and order tracking.
+- **Payments:**
+  - **Stripe Embedded Checkout** (`@stripe/stripe-js`, API `2026-12-16.endive`) with verified webhook reconciliation.
+  - **Bitcoin (Lightning & on-chain)** via **sattle.me** (`@sattleme/checkout`) with automatic server-side status polling.
+  - **Bank transfer** and **cash on pickup** with configurable payment discounts.
+- **Admin (`/admin`):** Orders, stock & serial-number tracking, packs, products & photo uploads (automatic WebP conversion), promo campaigns, manual in-person sales, after-sales (returns & warranty), PDF invoices / delivery slips / shipping labels, SMTP & HTML order emails, role-based staff accounts, and private association documents (`/association-documents`).
+- **Auto-deployment:** Verified pushes to `main` are published automatically to `shop.recytech.me` by [production/v2](production/v2/README.md).
 
-## Tests
+## Local Development
+
+Requires **Node.js 22.23+ or 24**.
 
 ```sh
 npm ci --prefix front --ignore-scripts
 npm ci --prefix backend --ignore-scripts
+npm start
+```
+
+Open `http://127.0.0.1:4174/` (storefront) or `http://127.0.0.1:4174/admin` (admin). Local mode uses an isolated SQLite sandbox (`backend/data/sandbox.sqlite`, ignored by Git) and never calls external payment or SMTP providers. See [backend/README.md](backend/README.md) to set a local admin password.
+
+## Testing
+
+```sh
 (cd front && npx playwright install chromium)
 npm test
 ```
 
-Pour une modification locale, choisir le contrôle pertinent depuis la racine.
+Targeted suites:
 
-| Commande | Portée |
+| Command | Scope |
 | --- | --- |
-| `npm test -- orders` | Maquette des commandes. Remplacer `orders` par le nom d’un autre fichier `front/tests/admin/test-*.cjs` sans préfixe ni extension. |
-| `npm test -- backend` | SQLite, API, interface connectée et migrations |
-| `npm test -- browser` | Cinq largeurs d’écran, sécurité et cas limites |
-| `npm test -- admin` | Toutes les suites de la maquette admin |
-| `npm test` | Tous les groupes en une seule compilation locale |
+| `npm test -- backend` | SQLite, API, Stripe/sattle.me/SMTP providers, permissions, and connected admin |
+| `npm test -- browser` | Storefront across 5 viewports, CSP/security, and edge cases |
+| `npm test -- admin` | Standalone admin UI regression suite |
+| `npm test -- orders` | Single admin test file (`front/tests/admin/test-<name>.cjs`) |
+| `npm test` | All suites in a single local build |
 
-Pour une modification des commandes connectées, exécuter le groupe backend. Éviter de lancer plusieurs commandes de test simultanément dans la même copie du projet car elles écrivent dans `front/dist`. GitHub Actions utilise trois environnements isolés et exige le succès des trois groupes, des audits et des contrôles de publication.
+Avoid running multiple test commands concurrently in the same checkout because they write to `front/dist`.
 
-## Repères
+## Documentation
 
-- [Serveur connecté, stock, sauvegardes et migration hors ligne](backend/README.md)
-- [Prévisualisation statique indépendante](front/README.md)
-- [Audit de la maquette](front/AUDIT.md)
-- [Cadrage initial](docs/shop-v2.md)
-
-Les sauvegardes, données personnelles, photos importées et secrets restent hors du dépôt. La migration produit une base de contrôle séparée.
+- [Backend & Production Configuration](backend/README.md)
+- [Frontend Architecture & Static Preview](front/README.md)
+- [Automated V2 Deployment](production/v2/README.md)
