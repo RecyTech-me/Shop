@@ -225,58 +225,138 @@
   line-height: 1.45;
   margin: 14px 0;
 }
-.shop-admin-strip[hidden],
+.shop-admin-nav[hidden],
+.shop-admin-menu-wrap[hidden],
+.shop-admin-menu[hidden],
 .product-admin-actions[hidden],
 .admin-edit-btn[hidden],
 .admin-stock-link[hidden] {
   display: none;
 }
-.shop-admin-strip {
-  background: var(--tint);
-  border-bottom: 1px solid #c5ddbb;
-}
-.shop-admin-inner {
+.shop-admin-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 50px;
-  padding-block: 4px;
+  gap: 6px;
+  margin-left: auto;
+  font-weight: 650;
 }
-#shopAdminNav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-  flex: 1;
-  min-width: 0;
-}
-#shopAdminNav a,
-.shop-admin-logout {
+.shop-admin-nav a,
+.shop-admin-nav .shop-admin-logout {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 13px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 24px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
   color: var(--ink);
 }
-#shopAdminNav a:hover,
-.shop-admin-logout:hover {
-  background: #d3e9c5;
+.shop-admin-nav a:hover,
+.shop-admin-nav .shop-admin-logout:hover {
   color: var(--green);
 }
-#shopAdminNav a[aria-current='page'] {
-  background: var(--green);
-  color: white;
+.shop-admin-nav a[aria-current='page'] {
+  color: var(--green);
+  background: var(--tint);
 }
-.shop-admin-logout {
-  color: var(--muted);
-  flex: none;
-  margin-left: auto;
+.shop-admin-nav .shop-admin-logout {
+  color: var(--green);
+}
+.shop-admin-menu-wrap {
+  display: none;
+  position: relative;
+}
+.shop-admin-toggle {
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--tint);
+  border-color: #b9d7ab;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  gap: 5px;
+}
+.shop-admin-toggle svg {
+  width: 15px;
+  height: 15px;
+}
+.shop-admin-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.shop-admin-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  min-width: 200px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 10px 28px #102f241f;
+  display: grid;
+  gap: 2px;
+}
+.shop-admin-menu a,
+.shop-admin-menu .shop-admin-logout {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+}
+.shop-admin-menu a:hover,
+.shop-admin-menu .shop-admin-logout:hover {
+  background: #f3faf2;
+  color: var(--green);
+}
+.shop-admin-menu a[aria-current='page'] {
+  background: var(--tint);
+  color: var(--green);
+}
+.shop-admin-menu .shop-admin-logout {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  padding-top: 4px;
+  color: var(--green);
+}
+@media (max-width: 1180px) {
+  .shop-admin-nav {
+    display: none;
+  }
+  .shop-admin-menu-wrap:not([hidden]) {
+    display: block;
+  }
+}
+@media (max-width: 400px) {
+  body.has-shop-admin .cart .cartlabel {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  body.has-shop-admin .nav {
+    gap: 6px;
+  }
+  body.has-shop-admin .brand {
+    font-size: 22px;
+    gap: 4px;
+  }
+  body.has-shop-admin .brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .shop-admin-toggle {
+    padding: 0 10px;
+    font-size: 12px;
+  }
 }
 .product-topbar {
   display: flex;
@@ -333,28 +413,6 @@
   text-decoration: underline;
 }
 @media (max-width: 760px) {
-  .shop-admin-inner {
-    gap: 4px;
-    flex-wrap: nowrap;
-  }
-  #shopAdminNav {
-    flex: 1;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-right: 22px;
-    scroll-padding-inline: 12px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
-  }
-  #shopAdminNav::-webkit-scrollbar {
-    display: none;
-  }
-  #shopAdminNav a,
-  .shop-admin-logout {
-    flex: none;
-    padding: 0 10px;
-  }
   .product-topbar {
     margin-bottom: 12px;
   }

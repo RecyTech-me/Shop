@@ -15,14 +15,27 @@ let externalServices = false,
   stripePublishableKey = '',
   adminSession = null
 const publishedSlugs = new Set()
+const adminGearSvg =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2h5l.7 3 2 .9 2.7-1.2 2.5 4.2-2.3 2v2.2l2.3 2-2.5 4.2-2.7-1.2-2 .9-.7 3h-5l-.7-3-2-.9-2.7 1.2-2.5-4.2 2.3-2v-2.2l-2.3-2 2.5-4.2 2.7 1.2 2-.9z"/><circle cx="12" cy="12" r="3.6"/></svg>'
+function closeAdminMenu() {
+  const menu = $('shopAdminMenu'),
+    toggle = $('shopAdminToggle')
+  if (menu) menu.hidden = true
+  if (toggle) toggle.setAttribute('aria-expanded', 'false')
+}
 function renderAdminBar() {
-  const bar = $('shopAdminBar')
   const nav = $('shopAdminNav')
+  const wrap = $('shopAdminMenuWrap')
+  const menu = $('shopAdminMenu')
   const footerLink = $('shopAdminLink')
-  if (!bar || !nav) return
+  if (!nav || !wrap || !menu) return
+  closeAdminMenu()
+  document.body.classList.toggle('has-shop-admin', !!adminSession)
   if (!adminSession) {
-    bar.hidden = true
+    nav.hidden = true
+    wrap.hidden = true
     nav.replaceChildren()
+    menu.replaceChildren()
     if (footerLink) footerLink.hidden = false
     if (typeof currentProduct !== 'undefined' && currentProduct) updateProductAdmin(currentProduct)
     return
@@ -34,15 +47,11 @@ function renderAdminBar() {
     ['Produits', '/admin#produits', rights.includes('catalog')],
     ['Stock', '/admin#stock', rights.includes('catalog')],
     ['Promos', '/admin#promos', rights.includes('promotions')],
-    ['Paramètres', '/admin#parametres', true],
+    ['Paramètres', '/admin#parametres', true, false, true],
     ['Boutique', '#catalogue', true, true],
-  ]
-  const logout = document.createElement('button')
-  logout.type = 'button'
-  logout.id = 'shopAdminLogout'
-  logout.className = 'shop-admin-logout'
-  logout.textContent = 'Déconnexion'
-  logout.onclick = async () => {
+  ].filter(([, , allowed]) => allowed)
+  const doLogout = async () => {
+    closeAdminMenu()
     try {
       await fetch('/api/admin/logout', {
         method: 'POST',
@@ -53,22 +62,49 @@ function renderAdminBar() {
     adminSession = null
     renderAdminBar()
   }
-  nav.replaceChildren(
-    ...items
-      .filter(([, , allowed]) => allowed)
-      .map(([label, href, , current]) => {
-        const a = document.createElement('a')
-        a.href = href
-        a.textContent = label
-        if (current) a.setAttribute('aria-current', 'page')
-        return a
-      }),
-    logout,
-  )
-  bar.hidden = false
+  const makeLink = ([label, href, , current, iconOnly], compact) => {
+    const a = document.createElement('a')
+    a.href = href
+    if (iconOnly && !compact) {
+      a.innerHTML = adminGearSvg
+      a.setAttribute('aria-label', label)
+      a.title = label
+    } else {
+      a.textContent = label
+    }
+    if (current) a.setAttribute('aria-current', 'page')
+    if (compact) a.onclick = closeAdminMenu
+    return a
+  }
+  const makeLogout = (id) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    if (id) b.id = id
+    b.className = 'shop-admin-logout'
+    b.textContent = 'Déconnexion'
+    b.onclick = doLogout
+    return b
+  }
+  nav.replaceChildren(...items.map((item) => makeLink(item, false)), makeLogout('shopAdminLogout'))
+  menu.replaceChildren(...items.map((item) => makeLink(item, true)), makeLogout())
+  nav.hidden = false
+  wrap.hidden = false
   if (footerLink) footerLink.hidden = true
   if (typeof currentProduct !== 'undefined' && currentProduct) updateProductAdmin(currentProduct)
 }
+$('shopAdminToggle')?.addEventListener('click', (e) => {
+  e.stopPropagation()
+  const menu = $('shopAdminMenu')
+  const open = menu.hidden
+  menu.hidden = !open
+  $('shopAdminToggle').setAttribute('aria-expanded', String(open))
+})
+document.addEventListener('click', (e) => {
+  if (!$('shopAdminMenuWrap')?.contains(e.target)) closeAdminMenu()
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAdminMenu()
+})
 async function syncStore() {
   const data = await shopRequest('session')
   adminSession = data.admin || null

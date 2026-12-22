@@ -368,7 +368,7 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   await page.waitForSelector('#statsMethod + .rt-trigger')
   await page.click('#openShop')
   await page.waitForSelector('#products')
-  await page.waitForSelector('#shopAdminBar:not([hidden])')
+  await page.waitForSelector('body.has-shop-admin')
   await page.goto(url)
   await page.waitForSelector('#detailTitle:has-text("Modèle local")')
   await page.waitForSelector('#editProductLink:not([hidden])')
