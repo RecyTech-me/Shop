@@ -30,8 +30,9 @@ function notice(db, id, kind) {
     prenom: contact.firstName,
     nom: contact.lastName,
     total: (row.total / 100).toFixed(2) + ' CHF',
+    lien: 'https://shop.recytech.me/#suivi/' + encodeURIComponent(row.ref),
   }
-  const fill = (s) => s.replace(/\{(commande|prenom|nom|total)\}/g, (_, key) => values[key] || '')
+  const fill = (s) => s.replace(/\{(commande|prenom|nom|total|lien)\}/g, (_, key) => values[key] || '')
   const model = (k) =>
     db.one("SELECT 1 FROM sqlite_master WHERE name='message_templates'") &&
     db.one('SELECT subject,body FROM message_templates WHERE kind=?', k)
@@ -47,6 +48,9 @@ function notice(db, id, kind) {
       fill(template.body),
       msg.id,
     )
+  } else if (msg) {
+    const body = require('./email-layout.cjs').formatOrderBody(db, id, kind)
+    if (body) db.run('UPDATE mail SET body=? WHERE id=?', body, msg.id)
   }
   if (kind === 'created') {
     const email = options(db).notifyEmail

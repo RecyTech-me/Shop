@@ -166,12 +166,16 @@ test('SMTP lease, retry and recovery link', async (t) => {
   tick(310000)
   await Promise.all([sendNext(db, service), sendNext(db, service)])
   assert.equal(sent.length, 1)
+  assert.match(sent[0].text, /Suivre ma commande/)
+  assert.match(sent[0].html, /#suivi\//)
+  assert.match(sent[0].html, /RecyTech/)
   db.run(
     "INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(1,'request',?,'test@example.org','link','')",
     db.now(),
   )
   await sendNext(db, service)
   assert.match(sent[1].text, /#acces\//)
+  assert.match(sent[1].html, /Accéder à ma commande/)
   assert.equal(db.one('SELECT count(*) n FROM tickets').n, 1)
 })
 test('proxy host, secure cookies and refusal of simulated payments', async (t) => {

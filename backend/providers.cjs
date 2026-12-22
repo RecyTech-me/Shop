@@ -186,6 +186,7 @@ async function sendNext(db, provider) {
     to: { address: msg.recipient },
     subject: msg.subject,
     text: msg.body,
+    html: require('./email-layout.cjs').renderHtml(db, msg, provider.origin),
     attachments: await require('./order-files.cjs').files(db, msg.id),
   })
   check(result.accepted?.length === 1)
