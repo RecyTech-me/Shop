@@ -361,6 +361,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
                 category: p.category,
                 pack: !!p.pack,
                 featured: !!p.featured,
+                addons: p.addons || [],
                 config: v.config,
                 description: p.description,
                 specs: p.specs || [],

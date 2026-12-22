@@ -39,7 +39,7 @@ function checkoutLine(x) {
   const p = itemProduct(x)
   const options = [
     !p || getVariants(p).length > 1 ? x.configuration : '',
-    x.accessory ? 'Câble vidéo' : '',
+    ...addonLabels(x),
   ].filter(Boolean)
   return (
     '<div class="co-item"><div class="basket-image" aria-hidden="true">' +

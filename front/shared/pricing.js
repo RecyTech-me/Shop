@@ -1,5 +1,19 @@
 const cablePrice = 5
+function addonLabels(x) {
+  if (Array.isArray(x.addons)) return x.addons.map((a) => (typeof a === 'string' ? a : a.label))
+  return x.accessory ? ['Câble vidéo'] : []
+}
+function addonKey(x) {
+  return addonLabels(x)
+    .map((s) => s.toLowerCase())
+    .sort()
+    .join('|')
+}
 function lineTotal(x) {
+  if (Array.isArray(x.addons)) {
+    const extra = x.addons.reduce((s, a) => s + (a.cents || 0), 0)
+    return ((Math.round(x.unit * 100) + extra) * x.quantity) / 100
+  }
   return x.unit * x.quantity + (x.accessory ? cablePrice : 0)
 }
 const promoToday = () =>

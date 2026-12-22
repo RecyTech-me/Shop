@@ -279,12 +279,56 @@ function productEditor(list, item, pack) {
     specs.append(row)
   }
   for (const [k, v] of item?.specs || []) addSpec(k, v)
+  const addons = el('div')
+  function addAddon(labelText = '', cents = '') {
+    const row = el('div', '', 'co-fields spec-edit')
+    const opt = field(row, 'Option', labelText, { maxLength: 80, placeholder: 'Ex. Câble vidéo' }),
+      cost = field(
+        row,
+        'Prix en CHF',
+        cents === '' || cents == null ? '' : (cents / 100).toFixed(2),
+        { type: 'number', min: '0', max: '99999', step: '0.01' },
+      )
+    opt.parentElement.className = cost.parentElement.className = ''
+    row.readAddon = () => ({ label: opt.value, cents: Math.round(cost.valueAsNumber * 100) })
+    row.append(button('Retirer', () => row.remove()))
+    addons.append(row)
+  }
+  const initialAddons =
+    item?.addons ?? (!pack && [3, 5].includes(item?.category) ? [{ label: 'Câble vidéo', cents: 500 }] : [])
+  for (const a of initialAddons) addAddon(a.label, a.cents)
+  const addonTools = el('div', '', 'variant-actions')
+  addonTools.append(button('Ajouter une option', () => addAddon()))
+  if (pack) {
+    addonTools.append(
+      button('Importer les options des composants', () => {
+        const currentLabels = new Set(
+          [...addons.children].map((r) => r.querySelector('input').value.trim().toLowerCase()),
+        )
+        for (const c of parts?.() || []) {
+          const prod = data.products.find((p) => p.variants.some((v) => v.id === c.part))
+          if (!prod) continue
+          const list =
+            prod.addons ?? ([3, 5].includes(prod.category) ? [{ label: 'Câble vidéo', cents: 500 }] : [])
+          for (const a of list) {
+            if (!currentLabels.has(a.label.toLowerCase())) {
+              currentLabels.add(a.label.toLowerCase())
+              addAddon(a.label, a.cents)
+            }
+          }
+        }
+      }),
+    )
+  }
   general.append(
     el('h2', item?.name || 'Informations'),
     fields,
     el('h2', 'Caractéristiques'),
     specs,
     button('Ajouter une caractéristique', () => addSpec()),
+    el('h2', 'Options / Accessoires'),
+    addons,
+    addonTools,
   )
   config.append(el('h2', 'Configurations'), variants)
   gallery.append(el('h2', 'Photos'))
@@ -387,6 +431,7 @@ function productEditor(list, item, pack) {
         parts: parts?.(),
         revision: item?.revision,
         specs: [...specs.children].map((r) => r.readSpec()),
+        addons: [...addons.children].map((r) => r.readAddon()),
         name: name.value,
         label: label.value,
         description: description.value,

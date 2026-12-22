@@ -142,7 +142,8 @@ document.addEventListener('click', (e) => {
 let currentProduct = null,
   selectedVariant = 0,
   quantity = 1,
-  accessory = false
+  accessory = false,
+  selectedAddons = []
 const cartItems = [],
   choices = new Map()
 let listingY = 0,
@@ -273,8 +274,13 @@ function updatePurchase() {
   $('decreaseQty').disabled = quantity <= 1
   $('increaseQty').disabled = quantity >= stock
   $('addButton').disabled = stock === 0
-  $('addTotal').hidden = (quantity === 1 && !accessory) || !stock
-  $('addTotal').textContent = format(productPrice() * quantity + (accessory ? cablePrice : 0))
+  const extraPerUnit = connected ? selectedAddons.reduce((s, a) => s + a.cents, 0) / 100 : 0
+  $('addTotal').hidden = (quantity === 1 && !accessory && !selectedAddons.length) || !stock
+  $('addTotal').textContent = format(
+    connected
+      ? (productPrice() + extraPerUnit) * quantity
+      : productPrice() * quantity + (accessory ? cablePrice : 0),
+  )
   const selectedSpecs = new Map()
   if (connected) {
     for (const option of v.name.split(' · ')) {
@@ -313,7 +319,12 @@ function updatePurchase() {
       ? 'Indisponible'
       : format(variant.price)
   }
-  choices.set(currentProduct[6], { selectedVariant, quantity, accessory })
+  choices.set(currentProduct[6], {
+    selectedVariant,
+    quantity,
+    accessory,
+    addons: selectedAddons.map((a) => a.label),
+  })
 }
 function showProduct(p) {
   currentProduct = p
@@ -323,6 +334,9 @@ function showProduct(p) {
   accessory = saved?.accessory ?? false
   const model = getModel(p),
     variants = getVariants(p)
+  selectedAddons = connected
+    ? (model.addons || []).filter((a) => saved?.addons?.includes(a.label))
+    : []
   const match = variants.findIndex((v) => getAvailable(p, v) > 0 && priceMatches(v))
   if (!saved?.explicit && match >= 0 && !priceMatches(variants[selectedVariant])) {
     selectedVariant = match
@@ -406,8 +420,29 @@ function showProduct(p) {
     : p[2] === 1
       ? 'Chargeur fourni'
       : 'Câble d’alimentation fourni'
-  $('accessoryField').hidden = !model.accessory
-  $('videoCable').checked = accessory
+  if (connected) {
+    const list = model.addons || []
+    $('accessoryField').hidden = !list.length
+    $('addonOptions').innerHTML = list
+      .map((a, i) => {
+        const checked = selectedAddons.some((s) => s.label === a.label)
+        return (
+          '<label class="accessory-option"><input type="checkbox" data-addon-index="' +
+          i +
+          '" ' +
+          (checked ? 'checked' : '') +
+          '><span>' +
+          escapeHTML(a.label) +
+          '</span><strong>+ ' +
+          format(a.cents / 100) +
+          '</strong></label>'
+        )
+      })
+      .join('')
+  } else {
+    $('accessoryField').hidden = !model.accessory
+    $('videoCable').checked = accessory
+  }
   updatePurchase()
 }
 $('variantOptions').addEventListener('change', (e) => {
@@ -417,8 +452,16 @@ $('variantOptions').addEventListener('change', (e) => {
     updatePurchase()
   }
 })
-$('videoCable').addEventListener('change', (e) => {
-  accessory = getModel(currentProduct).accessory && e.target.checked
+$('addonOptions').addEventListener('change', (e) => {
+  if (connected) {
+    const list = getModel(currentProduct).addons || []
+    selectedAddons = [...$('addonOptions').querySelectorAll('input:checked')]
+      .map((el) => list[Number(el.dataset.addonIndex)])
+      .filter(Boolean)
+    accessory = selectedAddons.length > 0
+  } else {
+    accessory = getModel(currentProduct).accessory && e.target.checked
+  }
   updatePurchase()
 })
 $('decreaseQty').addEventListener('click', () => {

@@ -260,7 +260,10 @@ function beginAction(id) {
       '<label>Article<select id="supportItem"></select></label><label>Motif<textarea id="supportReason" rows="3" required maxlength="1000"></textarea></label>'
     order.lines.forEach((x, i) =>
       $('supportItem').add(
-        new Option(x.name + ' · ' + x.configuration + (x.accessory ? ' · Câble vidéo' : ''), i),
+        new Option(
+          [x.name, x.configuration, ...addonLabels(x)].filter(Boolean).join(' · '),
+          i,
+        ),
       ),
     )
     $('saveAction').textContent = connected ? 'Envoyer la demande' : 'Simuler la demande'

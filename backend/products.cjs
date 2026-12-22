@@ -144,6 +144,25 @@ function saveProduct(db, actor, input) {
     if (input.featured) db.run('INSERT OR IGNORE INTO featured_products VALUES(?)', id)
     else db.run('DELETE FROM featured_products WHERE product=?', id)
   }
+  if (input.addons !== undefined) {
+    check(Array.isArray(input.addons) && input.addons.length <= 20, 'Options invalides.')
+    const seen = new Set()
+    const addons = input.addons.map((row) => {
+      check(row && typeof row === 'object')
+      const label = text(row.label, 80)
+      check(
+        Number.isSafeInteger(row.cents) && row.cents >= 0 && row.cents <= 9999900,
+        'Prix d’option invalide.',
+      )
+      check(!seen.has(label.toLowerCase()), 'Option en double.')
+      seen.add(label.toLowerCase())
+      return { label, cents: row.cents }
+    })
+    db.run(
+      'CREATE TABLE IF NOT EXISTS product_addons(product INTEGER PRIMARY KEY REFERENCES products,addons TEXT NOT NULL CHECK(json_valid(addons))) STRICT',
+    )
+    db.run('INSERT OR REPLACE INTO product_addons VALUES(?,?)', id, JSON.stringify(addons))
+  }
   db.event(actor, current ? 'edit-product' : 'create-product', id)
   if (published !== Boolean(current?.published)) db.event(actor, published ? 'publish' : 'unpublish', id)
   return id

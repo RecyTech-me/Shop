@@ -159,6 +159,13 @@
 #checkoutForm .co-address .wide {
   min-width: 0;
 }
+#addonOptions {
+  display: grid;
+  gap: 8px;
+}
+#editLine .accessory-option + .accessory-option {
+  margin-top: 8px;
+}
 #catalogueStatus {
   margin: 12px 0;
 }

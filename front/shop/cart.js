@@ -72,7 +72,7 @@ const basketCode = promoControl(
 let editing = -1
 function mergeLine(line) {
   const found = cartItems.find(
-    (x) => x.product === line.product && x.variant === line.variant && x.accessory === line.accessory,
+    (x) => x.product === line.product && x.variant === line.variant && addonKey(x) === addonKey(line),
   )
   if (found) found.quantity += line.quantity
   else cartItems.push(line)
@@ -105,11 +105,29 @@ function editor(x, i) {
             .join('') +
           '</div></fieldset>'
         : ''
-  const cable = getModel(p).accessory
-    ? '<label class="accessory-option"><input type="checkbox" id="cartCable" ' +
-      (x.accessory ? 'checked' : '') +
-      '><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label>'
-    : ''
+  const modelAddons = getModel(p).addons || []
+  const cable = connected
+    ? modelAddons
+        .map((a, idx) => {
+          const checked = addonLabels(x).some((lbl) => lbl.toLowerCase() === a.label.toLowerCase())
+          return (
+            '<label class="accessory-option"><input type="checkbox" data-cart-addon="' +
+            idx +
+            '" ' +
+            (checked ? 'checked' : '') +
+            '><span>' +
+            escapeHTML(a.label) +
+            '</span><strong>+ ' +
+            format(a.cents / 100) +
+            '</strong></label>'
+          )
+        })
+        .join('')
+    : getModel(p).accessory
+      ? '<label class="accessory-option"><input type="checkbox" id="cartCable" ' +
+        (x.accessory ? 'checked' : '') +
+        '><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label>'
+      : ''
   return (
     '<div class="basket-editor" id="editLine">' +
     options +
@@ -127,7 +145,7 @@ function cartRow(x, i) {
     variants = getVariants(p)
   const info = [
     variants.length > 1 ? v.name : '',
-    x.accessory ? 'Câble vidéo' : '',
+    ...addonLabels(x),
     connected && getModel(p).parts?.length ? 'Pack' : p[8] ? 'Ordinateur, écran, clavier et souris' : '',
   ]
     .filter(Boolean)
@@ -245,10 +263,15 @@ function changeLine(i, action, id, cable) {
   if (action === 'save') {
     const next = getVariants(p).find((opt) => opt.id === id)
     if (!next || getAvailable(p, next, x) < x.quantity) return
-    const updated = makeLine(p, next, !!cable && !!getModel(p).accessory, x.quantity)
+    const updated = makeLine(
+      p,
+      next,
+      Array.isArray(cable) ? cable : !!cable && !!getModel(p).accessory,
+      x.quantity,
+    )
     cartItems.splice(i, 1)
     const duplicate = cartItems.some(
-      (y) => y.product === x.product && y.variant === next.id && y.accessory === updated.accessory,
+      (y) => y.product === x.product && y.variant === next.id && addonKey(y) === addonKey(updated),
     )
     if (duplicate) i = mergeLine(updated)
     else cartItems.splice(i, 0, updated)
@@ -256,6 +279,7 @@ function changeLine(i, action, id, cable) {
       selectedVariant: getVariants(p).findIndex((opt) => opt.id === id),
       quantity: 1,
       accessory: updated.accessory,
+      addons: addonLabels(updated),
     })
     editing = -1
     focus = 'edit'
@@ -273,7 +297,7 @@ $('addButton').addEventListener('click', () => {
   const p = currentProduct,
     v = getVariants(p)[selectedVariant]
   if (quantity > getAvailable(p, v)) return
-  mergeLine(makeLine(p, v, accessory, quantity))
+  mergeLine(makeLine(p, v, connected ? selectedAddons.slice() : accessory, quantity))
   updateCart()
   location.hash = 'panier'
 })
@@ -291,6 +315,12 @@ $('cartItems').addEventListener('click', (e) => {
       $('cartConfiguration')?.dataset.variant ||
       $('cartItems').querySelector('input[name="cartVariant"]:checked')?.value ||
       cartItems[i].variant
-    changeLine(i, action, id, $('cartCable')?.checked)
+    const p = itemProduct(cartItems[i])
+    const addonSelection = connected
+      ? [...$('cartItems').querySelectorAll('input[data-cart-addon]:checked')]
+          .map((el) => (getModel(p).addons || [])[Number(el.dataset.cartAddon)])
+          .filter(Boolean)
+      : $('cartCable')?.checked
+    changeLine(i, action, id, addonSelection)
   } else changeLine(i, action)
 })

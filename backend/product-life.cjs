@@ -14,6 +14,9 @@ function annotate(db, items) {
   if (exists(db, 'featured_products'))
     for (const { product } of db.all('SELECT product FROM featured_products'))
       if (items.has(product)) items.get(product).featured = true
+  if (exists(db, 'product_addons'))
+    for (const { product, addons } of db.all('SELECT product,addons FROM product_addons'))
+      if (items.has(product)) items.get(product).addons = JSON.parse(addons)
   if (exists(db, 'product_photos'))
     for (const photo of db.all('SELECT * FROM product_photos ORDER BY position'))
       (items.get(photo.product).gallery ??= []).push({
@@ -138,6 +141,7 @@ function lifecycle(db, actor, input) {
         'product_photos',
         'archived_products',
         'featured_products',
+        'product_addons',
         'product_specs',
         'product_tags',
       ])

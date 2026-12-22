@@ -106,7 +106,12 @@ function renderPaper(invoice) {
   for (const x of o.lines) {
     const config = x.configuration === 'Configuration standard' ? '' : x.configuration
     addLine(x.name, config, x.quantity, x.unit * x.quantity)
-    if (x.accessory) addLine('Câble vidéo', x.name, 1, cablePrice)
+    if (x.addons?.length) {
+      for (const a of x.addons) {
+        const qty = x.addonCents && x.addons.length === 1 && x.addonCents === a.cents ? 1 : x.quantity
+        addLine(a.label, x.name, qty, (a.cents / 100) * qty)
+      }
+    } else if (x.accessory) addLine('Câble vidéo', x.name, 1, cablePrice)
   }
   if (invoice) {
     function sum(label, value) {

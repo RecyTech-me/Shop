@@ -19,7 +19,19 @@ function orderSnapshot(db, saleId) {
   const row = db.one('SELECT * FROM orders WHERE id=?', saleId)
   if (!row) return null
   const contact = JSON.parse(row.contact)
-  const lines = db.all('SELECT name,label,unit,quantity,addon FROM lines WHERE sale=? ORDER BY id', saleId)
+  const lines = db.all('SELECT id,name,label,unit,quantity,addon FROM lines WHERE sale=? ORDER BY id', saleId)
+  const hasAddons = !!db.one("SELECT 1 FROM sqlite_master WHERE name='line_addons'")
+  const addonMap = hasAddons
+    ? new Map(
+        db
+          .all('SELECT la.line,la.addons FROM line_addons la JOIN lines l ON l.id=la.line WHERE l.sale=?', saleId)
+          .map((x) => [x.line, JSON.parse(x.addons)]),
+      )
+    : new Map()
+  for (const l of lines) {
+    const saved = addonMap.get(l.id)
+    l.addons = saved || (l.addon ? [{ label: 'Câble vidéo', cents: l.addon }] : [])
+  }
   return { row, contact, lines }
 }
 
@@ -44,9 +56,10 @@ function formatOrderBody(db, saleId, kind, origin = DEFAULT_ORIGIN) {
         l.quantity +
         ' × ' +
         l.name +
-        (l.label ? ' (' + l.label + ')' : '') +
+        (l.label && l.label !== 'Configuration standard' ? ' (' + l.label + ')' : '') +
+        (l.addons.length ? ' + ' + l.addons.map((a) => a.label).join(', ') : '') +
         ' — ' +
-        chf((l.unit + l.addon) * l.quantity),
+        chf(l.unit * l.quantity + l.addon),
     ),
   ]
   if (row.discount) parts.push('Code promo : −' + chf(row.discount))
@@ -99,9 +112,15 @@ function renderHtml(db, msg, origin = DEFAULT_ORIGIN) {
       .map(
         (l) =>
           '<tr><td style="padding:8px 0;border-bottom:1px solid #e7ece4;color:#243227;font-size:14px">' +
-          esc(l.quantity + ' × ' + l.name + (l.label ? ' · ' + l.label : '')) +
+          esc(
+            l.quantity +
+              ' × ' +
+              l.name +
+              (l.label && l.label !== 'Configuration standard' ? ' · ' + l.label : '') +
+              (l.addons.length ? ' (+ ' + l.addons.map((a) => a.label).join(', ') + ')' : ''),
+          ) +
           '</td><td align="right" style="padding:8px 0;border-bottom:1px solid #e7ece4;color:#243227;font-size:14px;white-space:nowrap">' +
-          esc(chf((l.unit + l.addon) * l.quantity)) +
+          esc(chf(l.unit * l.quantity + l.addon)) +
           '</td></tr>',
       )
       .join('')

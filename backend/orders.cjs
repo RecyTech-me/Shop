@@ -65,6 +65,17 @@ function read(db, row, staff = false) {
   const contact = JSON.parse(row.contact)
   const { legacyLines, legacyPromo, legacyMethod, ...info } = contact
   const requests = []
+  const hasLineAddons = !!db.one("SELECT 1 FROM sqlite_master WHERE name='line_addons'")
+  const lineAddons = hasLineAddons
+    ? new Map(
+        db
+          .all(
+            'SELECT la.line,la.addons FROM line_addons la JOIN lines l ON l.id=la.line WHERE l.sale=?',
+            row.id,
+          )
+          .map((x) => [x.line, JSON.parse(x.addons)]),
+      )
+    : new Map()
   lines.forEach((line, index) => {
     for (const r of db.all('SELECT id,kind type,reason,status FROM claims WHERE line=?', line.id))
       requests.push({ ...r, index, kind: r.type === 'askReturn' ? 'Retour' : 'Garantie' })
@@ -75,13 +86,16 @@ function read(db, row, staff = false) {
           line.id,
         )
         .map((u) => u.identifier)
+    const savedAddons = lineAddons.get(line.id)
     delete line.id
     line.unit /= 100
     if (legacyLines) {
       Object.assign(line, legacyLines[index])
       line.unit = line.amount / 100 / line.quantity
     }
-    line.accessory = !!line.addon
+    line.addons = savedAddons || (line.addon ? [{ label: 'Câble vidéo', cents: line.addon }] : [])
+    line.addonCents = line.addon || 0
+    line.accessory = line.addons.length > 0
     delete line.addon
   })
   return {
@@ -173,7 +187,7 @@ function create(db, owner, input, staffSale = false) {
     q.saving,
     q.total,
   ).lastInsertRowid
-  for (const [index, { v, quantity, addon, parts }] of q.lines.entries()) {
+  for (const [index, { v, quantity, addon, addons, parts }] of q.lines.entries()) {
     const serials = staffSale ? (input.lines[index].serials ?? []) : []
     check(
       Array.isArray(serials) && serials.length <= quantity && (!serials.length || (!v.pack && !v.pool)),
@@ -189,6 +203,12 @@ function create(db, owner, input, staffSale = false) {
       quantity,
       addon,
     ).lastInsertRowid
+    if (addons?.length) {
+      db.run(
+        'CREATE TABLE IF NOT EXISTS line_addons(line INTEGER PRIMARY KEY REFERENCES lines,addons TEXT NOT NULL CHECK(json_valid(addons))) STRICT',
+      )
+      db.run('INSERT INTO line_addons VALUES(?,?)', line, JSON.stringify(addons))
+    }
     for (const { item, qty } of parts) {
       for (const serial of serials) {
         check(

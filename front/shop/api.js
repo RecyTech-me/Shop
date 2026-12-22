@@ -76,9 +76,14 @@ async function syncStore() {
       model.parts = item.parts || []
       model.pack = !!item.pack
       model.featured = !!item.featured
+      model.addons = item.addons || []
+      model.accessory = model.addons.length > 0
       model.variants = []
     }
-    if (item.cableVariant) model.accessory = false
+    if (item.cableVariant) {
+      model.addons = []
+      model.accessory = false
+    }
     model.variants.push({
       parts: item.parts,
       pool: item.pool,
@@ -105,11 +110,12 @@ async function submitConnected() {
     method,
     pickup,
     contact: Object.fromEntries(fields.map((key) => [key, $(key).value.trim()])),
-    lines: cartItems.map(({ product, variant, quantity, accessory }) => ({
+    lines: cartItems.map(({ product, variant, quantity, accessory, addons }) => ({
       product,
       variant,
       quantity,
       accessory: !!accessory,
+      ...(Array.isArray(addons) ? { addons: addons.map((a) => a.label) } : {}),
     })),
     code: basketCode.current?.code,
     expected: Math.round(

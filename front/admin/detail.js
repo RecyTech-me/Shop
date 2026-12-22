@@ -84,7 +84,7 @@ function manualOrderLines(o) {
         [
           'Qté ' + line.quantity,
           line.configuration === 'Configuration standard' ? '' : line.configuration,
-          line.accessory ? 'Câble vidéo' : '',
+          ...addonLabels(line),
         ]
           .filter(Boolean)
           .join(' · '),

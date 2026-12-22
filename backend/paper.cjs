@@ -170,7 +170,12 @@ async function pdf({ order: o, issuer: i, subtotal, saving }, invoice, label = n
       l.quantity,
       l.amount ?? Math.round(l.unit * 100) * l.quantity,
     )
-    if (l.accessory) article('Câble vidéo', l.name, 1, 500)
+    if (l.addons?.length) {
+      for (const a of l.addons) {
+        const qty = l.addonCents && l.addons.length === 1 && l.addonCents === a.cents ? 1 : l.quantity
+        article(a.label, l.name, qty, a.cents * qty)
+      }
+    } else if (l.accessory) article('Câble vidéo', l.name, 1, 500)
   }
   if (invoice) {
     const rows = [['Sous-total', subtotal]]

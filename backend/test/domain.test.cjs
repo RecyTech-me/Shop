@@ -337,3 +337,87 @@ test('featured products pin to the top of the catalog and clear cleanly on unfea
   db.transaction(() => lifecycle(db, 'admin', { action: 'delete', id: draft.id, revision: draft.revision }))
   assert.equal(db.one('SELECT 1 FROM featured_products WHERE product=?', draftId), undefined)
 })
+
+test('universal product and pack add-ons price per unit and persist snapshots', (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const { productList, saveProduct } = require('../products.cjs')
+  const { read } = require('../orders.cjs')
+  const kb = productList(db).find((p) => p.slug === 'keyboard')
+  db.transaction(() =>
+    saveProduct(db, 'admin', {
+      id: kb.id,
+      revision: kb.revision,
+      name: kb.name,
+      label: kb.label,
+      description: kb.description,
+      grams: kb.variants[0].grams,
+      published: true,
+      addons: [{ label: 'Repose-poignet', cents: 100 }],
+      variants: kb.variants.map((v) => ({
+        code: v.code,
+        label: v.label,
+        cents: v.cents,
+        grams: v.grams,
+      })),
+    }),
+  )
+  const pack = productList(db).find((p) => p.slug === 'noel')
+  db.transaction(() =>
+    saveProduct(db, 'admin', {
+      id: pack.id,
+      revision: pack.revision,
+      name: pack.name,
+      label: pack.label,
+      description: pack.description,
+      grams: 0,
+      published: true,
+      parts: pack.parts,
+      addons: [
+        { label: 'Câble vidéo', cents: 500 },
+        { label: 'Repose-poignet', cents: 100 },
+      ],
+      variants: pack.variants.map((v) => ({
+        code: v.code,
+        label: v.label,
+        cents: v.cents,
+        grams: 0,
+      })),
+    }),
+  )
+  assert.deepEqual(catalog(db).get('keyboard').addons, [{ label: 'Repose-poignet', cents: 100 }])
+  assert.equal(catalog(db).get('noel').addons.length, 2)
+  const order = db.transaction(() =>
+    create(db, 'alice', {
+      lines: [
+        { product: 'keyboard', variant: 'base', quantity: 2, addons: ['Repose-poignet'] },
+        { product: 'noel', variant: 'base', quantity: 1, addons: ['Câble vidéo', 'Repose-poignet'] },
+      ],
+      method: 'transfer',
+      pickup: true,
+      expected: (1000 + 100) * 2 + (8000 + 500 + 100),
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Test', lastName: 'Addons', contactEmail: 'addons@example.org' },
+    }),
+  )
+  assert.equal(order.totalCents, 10800)
+  assert.deepEqual(order.lines[0].addons, [{ label: 'Repose-poignet', cents: 100 }])
+  assert.deepEqual(order.lines[1].addons, [
+    { label: 'Câble vidéo', cents: 500 },
+    { label: 'Repose-poignet', cents: 100 },
+  ])
+  assert.throws(() =>
+    db.transaction(() =>
+      create(db, 'bob', {
+        lines: [{ product: 'keyboard', variant: 'base', quantity: 1, addons: ['Inexistant'] }],
+        method: 'transfer',
+        pickup: true,
+        expected: 1000,
+        key: crypto.randomUUID(),
+        contact: { firstName: 'Test', lastName: 'Bad', contactEmail: 'bad@example.org' },
+      }),
+    ),
+  )
+  const saved = read(db, db.one('SELECT * FROM orders WHERE ref=?', order.ref))
+  assert.equal(saved.lines[0].addonCents, 200)
+})

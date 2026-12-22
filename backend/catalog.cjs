@@ -99,6 +99,15 @@ function catalog(db, withSpecs = false) {
     }
   }
   if (withSpecs) attachSpecs(db, products)
+  const addonRows = db.one("SELECT 1 FROM sqlite_master WHERE name='product_addons'")
+    ? new Map(db.all('SELECT product,addons FROM product_addons').map((x) => [x.product, JSON.parse(x.addons)]))
+    : new Map()
+  for (const product of products.values()) {
+    if (addonRows.has(product.id)) product.addons = addonRows.get(product.id)
+    else if (!product.pack && !product.variants[0]?.cableVariant && [3, 5].includes(product.category))
+      product.addons = [{ label: 'Câble vidéo', cents: 500 }]
+    else product.addons = []
+  }
   const featured = db.one("SELECT 1 FROM sqlite_master WHERE name='featured_products'")
     ? new Set(db.all('SELECT product FROM featured_products').map((x) => x.product))
     : new Set()
@@ -219,15 +228,38 @@ function quote(db, input) {
         Number.isSafeInteger(l.quantity) &&
         l.quantity >= 1 &&
         l.quantity <= 999 &&
-        typeof l.accessory === 'boolean',
+        (l.accessory === undefined || typeof l.accessory === 'boolean') &&
+        (l.addons === undefined || Array.isArray(l.addons)),
     )
-    const v = products.get(l.product)?.variants.find((v) => v.code === l.variant)
+    const product = products.get(l.product)
+    const v = product?.variants.find((v) => v.code === l.variant)
     check(v && v.stock >= l.quantity, 'Article indisponible.', 409)
-    const key = v.vid + '-' + l.accessory
+    let selectedAddons = []
+    let addon = 0
+    if (Array.isArray(l.addons)) {
+      const allowed = new Map((product.addons || []).map((a) => [a.label.toLowerCase(), a]))
+      const picked = new Set()
+      for (const raw of l.addons) {
+        check(typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 80, 'Option indisponible.')
+        const key = raw.trim().toLowerCase()
+        check(allowed.has(key) && !picked.has(key), 'Option indisponible.')
+        picked.add(key)
+        selectedAddons.push(allowed.get(key))
+      }
+      addon = selectedAddons.reduce((sum, a) => sum + a.cents, 0) * l.quantity
+    } else if (l.accessory) {
+      check(!v.cableVariant && [3, 5].includes(v.category), 'Option indisponible.')
+      selectedAddons = [{ label: 'Câble vidéo', cents: 500 }]
+      addon = 500
+    }
+    const addonKey = selectedAddons
+      .map((a) => a.label.toLowerCase())
+      .sort()
+      .join('|')
+    const key = v.vid + '-' + addonKey
     check(!keys.has(key), 'Regroupez les lignes identiques.')
     keys.add(key)
-    check(!l.accessory || (!v.cableVariant && [3, 5].includes(v.category)), 'Option indisponible.')
-    const addon = l.accessory ? 500 : 0
+    const hasCable = selectedAddons.some((a) => /c[aâ]ble/i.test(a.label))
     const parts = v.pack ? v.parts : [{ item: v, qty: 1 }]
     const weights = []
     for (const { item, qty } of parts) {
@@ -244,7 +276,8 @@ function quote(db, input) {
     return {
       v,
       quantity: l.quantity,
-      accessory: l.accessory,
+      accessory: hasCable,
+      addons: selectedAddons,
       addon,
       amount: v.cents * l.quantity + addon,
       parts,

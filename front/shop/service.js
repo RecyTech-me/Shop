@@ -7,10 +7,11 @@ function saveBasket() {
       sessionStorage.removeItem(cartKey)
       return
     }
-    const lines = cartItems.map(({ product, variant, accessory, quantity }) => ({
+    const lines = cartItems.map(({ product, variant, accessory, addons, quantity }) => ({
       product,
       variant,
       accessory,
+      ...(Array.isArray(addons) ? { addons: addons.map((a) => a.label) } : {}),
       quantity,
     }))
     sessionStorage.setItem(
@@ -45,8 +46,16 @@ function restoreBasket() {
     }
     const quantity = Math.min(getAvailable(p, v), stored.quantity)
     if (quantity !== stored.quantity) changed = true
-    if (quantity)
-      mergeLine(makeLine(p, v, stored.accessory === true && !!getModel(p).accessory, quantity))
+    if (quantity) {
+      const addonArg = connected
+        ? Array.isArray(stored.addons)
+          ? stored.addons
+          : stored.accessory === true
+            ? ['Câble vidéo']
+            : []
+        : stored.accessory === true && !!getModel(p).accessory
+      mergeLine(makeLine(p, v, addonArg, quantity))
+    }
   }
   if (data.pickup === true) $('pickup').checked = true
   if (data.code && typeof data.code === 'string' && data.code.length <= 100 && cartItems.length) {
