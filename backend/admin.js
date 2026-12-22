@@ -455,10 +455,8 @@ function productEditor(list, item, pack) {
   links.append(Object.assign(el('a', '← Tous les produits', 'back-link'), { href: '#produits' }))
   if (item?.published)
     links.append(
-      Object.assign(el('a', 'Voir la fiche en boutique ↗', 'pref-link'), {
+      Object.assign(el('a', 'Voir la fiche en boutique →', 'pref-link'), {
         href: '/#produit/' + encodeURIComponent(item.slug),
-        target: '_blank',
-        rel: 'noopener',
       }),
     )
   list.replaceChildren(links, form)

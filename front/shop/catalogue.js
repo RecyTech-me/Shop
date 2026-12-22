@@ -326,8 +326,23 @@ function updatePurchase() {
     addons: selectedAddons.map((a) => a.label),
   })
 }
+function updateProductAdmin(p) {
+  const box = $('productAdminActions')
+  if (!box) return
+  const canCatalog = !!(connected && adminSession?.rights?.includes('catalog'))
+  const canStock = canCatalog && !isPack(p)
+  box.hidden = !canCatalog
+  if (!canCatalog) return
+  const edit = $('editProductLink')
+  edit.textContent = isPack(p) ? 'Modifier le pack' : 'Modifier le produit'
+  edit.href = '/admin#produits/' + encodeURIComponent(p[6])
+  const stock = $('manageStockLink')
+  stock.hidden = !canStock
+  stock.href = '/admin#stock/' + encodeURIComponent(p[6])
+}
 function showProduct(p) {
   currentProduct = p
+  updateProductAdmin(p)
   const saved = choices.get(p[6])
   selectedVariant = saved?.selectedVariant ?? 0
   quantity = saved?.quantity ?? 1

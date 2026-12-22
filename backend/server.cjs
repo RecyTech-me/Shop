@@ -343,7 +343,22 @@ function start(db, port = 4174, provider = null, gateway = null) {
             db.run("INSERT INTO sessions VALUES(?,'customer',?)", owner, db.now() + 86400000)
             cookie('rt_customer', secret, 86400)
           }
+          let adminInfo = null
+          const adminDigest = session(db, req, 'rt_admin', 'admin')
+          if (adminDigest) {
+            const staffUser = staffMode
+              ? db.one(
+                  'SELECT s.name,s.role FROM staff s JOIN staff_sessions a ON a.name=s.name WHERE a.digest=?',
+                  adminDigest,
+                )
+              : { name: 'admin', role: 'superadmin' }
+            if (staffUser) {
+              const access = permissions.access(db, staffUser)
+              if (!access.paused) adminInfo = { rights: access.rights }
+            }
+          }
           return {
+            admin: adminInfo,
             external: !!provider,
             bitcoin: !!provider?.bitcoin,
             stripeKey: provider?.publishableKey || null,

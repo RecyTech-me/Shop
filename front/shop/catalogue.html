@@ -6,7 +6,7 @@
 <p id="priceError" role="alert"></p><div class="catalogue" id="products"></div>
 </main>
 <main class="shell" id="productPage" hidden>
-<a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a>
+<div class="product-topbar"><a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a><div class="product-admin-actions" id="productAdminActions" hidden><a id="editProductLink" class="admin-edit-btn" href="/admin#produits">Modifier le produit</a><a id="manageStockLink" class="admin-stock-link" href="/admin#stock">Gérer le stock</a></div></div>
 <div class="product-layout">
   <div class="product-intro"><h1 id="detailTitle" tabindex="-1"></h1><span class="product-price" id="unitPrice"></span></div>
   <div class="gallery"><button class="product-visual" type="button" aria-label="Agrandir la photo" id="detailVisual"></button><div id="thumbnails" aria-label="Photos du produit" role="group"></div></div>

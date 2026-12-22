@@ -12,10 +12,66 @@ async function shopRequest(path, input) {
   return data
 }
 let externalServices = false,
-  stripePublishableKey = ''
+  stripePublishableKey = '',
+  adminSession = null
 const publishedSlugs = new Set()
+function renderAdminBar() {
+  const bar = $('shopAdminBar')
+  const nav = $('shopAdminNav')
+  const footerLink = $('shopAdminLink')
+  if (!bar || !nav) return
+  if (!adminSession) {
+    bar.hidden = true
+    nav.replaceChildren()
+    if (footerLink) footerLink.hidden = false
+    if (typeof currentProduct !== 'undefined' && currentProduct) updateProductAdmin(currentProduct)
+    return
+  }
+  const rights = adminSession.rights || []
+  const items = [
+    ['Accueil', '/admin#accueil', true],
+    ['Commandes', '/admin#commandes', rights.includes('orders')],
+    ['Produits', '/admin#produits', rights.includes('catalog')],
+    ['Stock', '/admin#stock', rights.includes('catalog')],
+    ['Promos', '/admin#promos', rights.includes('promotions')],
+    ['Paramètres', '/admin#parametres', true],
+    ['Boutique', '#catalogue', true, true],
+  ]
+  const logout = document.createElement('button')
+  logout.type = 'button'
+  logout.id = 'shopAdminLogout'
+  logout.className = 'shop-admin-logout'
+  logout.textContent = 'Déconnexion'
+  logout.onclick = async () => {
+    try {
+      await fetch('/api/admin/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+    } catch {}
+    adminSession = null
+    renderAdminBar()
+  }
+  nav.replaceChildren(
+    ...items
+      .filter(([, , allowed]) => allowed)
+      .map(([label, href, , current]) => {
+        const a = document.createElement('a')
+        a.href = href
+        a.textContent = label
+        if (current) a.setAttribute('aria-current', 'page')
+        return a
+      }),
+    logout,
+  )
+  bar.hidden = false
+  if (footerLink) footerLink.hidden = true
+  if (typeof currentProduct !== 'undefined' && currentProduct) updateProductAdmin(currentProduct)
+}
 async function syncStore() {
   const data = await shopRequest('session')
+  adminSession = data.admin || null
   externalServices = !!data.external
   stripePublishableKey = data.stripeKey || ''
   Object.assign(shippingRules, data.rules)
@@ -40,6 +96,7 @@ async function syncStore() {
     link.textContent = 'Administration'
     document.querySelector('.site-footer nav').append(link)
   }
+  renderAdminBar()
   if (externalServices && !data.bitcoin)
     $('bitcoinPay').disabled = $('bitcoinPay').parentElement.hidden = true
   sessionOrders.clear()
