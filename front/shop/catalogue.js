@@ -1,4 +1,6 @@
 const weightLabel = (g) => (g / 1000).toLocaleString('fr-CH', { maximumFractionDigits: 3 }) + ' kg'
+const isFeatured = (p) => !!(connected ? getModel(p).featured : p[8])
+const isPack = (p) => !!(connected ? getModel(p).pack : p[8])
 function productWeight(p) {
   if (connected || p[6] !== 'noel') return getModel(p).weightGrams
   return bundleParts.reduce((n, [key]) => n + productModels[key].weightGrams, 0)
@@ -39,6 +41,7 @@ function render() {
         ).includes(query)),
   )
   const sort = sortOrder
+  if (sort === 'default') matches.sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)))
   if (sort === 'priceUp') matches.sort((a, b) => a[3] - b[3])
   if (sort === 'priceDown') matches.sort((a, b) => b[3] - a[3])
   if (sort === 'name') matches.sort((a, b) => a[0].localeCompare(b[0], 'fr'))
@@ -65,11 +68,13 @@ function render() {
     matches
       .map(
         (p) =>
-          '<a class="product ' +
-          (p[8] ? 'seasonal' : '') +
+          '<a class="product' +
+          (isFeatured(p) ? ' seasonal' : '') +
+          (isPack(p) ? ' pack-card' : '') +
           '" href="#produit/' +
           escapeHTML(p[6]) +
           '"><div class="photo">' +
+          (connected && isFeatured(p) ? '<span class="pack-badge">À la une</span>' : '') +
           photo(p) +
           '</div><div class="details"><h2 class="title">' +
           escapeHTML(p[0]) +

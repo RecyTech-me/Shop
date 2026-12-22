@@ -347,6 +347,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
                 name: p.name,
                 label: p.label,
                 category: p.category,
+                pack: !!p.pack,
+                featured: !!p.featured,
                 config: v.config,
                 description: p.description,
                 specs: p.specs || [],

@@ -74,6 +74,8 @@ async function syncStore() {
       model.specs = item.specs || []
       model.weightGrams = item.grams
       model.parts = item.parts || []
+      model.pack = !!item.pack
+      model.featured = !!item.featured
       model.variants = []
     }
     if (item.cableVariant) model.accessory = false

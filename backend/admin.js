@@ -336,6 +336,9 @@ function productEditor(list, item, pack) {
   const publish = el('label', 'Publier dans la boutique', 'co-check')
   const published = Object.assign(el('input'), { type: 'checkbox', checked: !!item?.published })
   publish.prepend(published)
+  const feature = el('label', 'Mettre en avant dans le catalogue', 'co-check')
+  const featured = Object.assign(el('input'), { type: 'checkbox', checked: !!item?.featured })
+  feature.prepend(featured)
   const publicationHeading = el('div', '', 'publication-heading')
   publicationHeading.append(el('h2', 'Publication'))
   if (item && !item.pack)
@@ -345,6 +348,7 @@ function productEditor(list, item, pack) {
   publishPanel.append(
     publicationHeading,
     publish,
+    feature,
     el(
       'p',
       'Sans stock, la fiche publiée reste absente de la liste. Ajoutez les exemplaires dans Stock.',
@@ -391,6 +395,7 @@ function productEditor(list, item, pack) {
         category: Number(category.value),
         grams: baseWeight(),
         published: published.checked,
+        featured: featured.checked,
         variants: Array.from(variants.children, (row) => row.readVariant()),
       },
       false,

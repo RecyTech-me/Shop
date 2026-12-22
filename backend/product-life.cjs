@@ -11,6 +11,9 @@ function annotate(db, items) {
   if (exists(db, 'archived_products'))
     for (const { product } of db.all('SELECT product FROM archived_products'))
       items.get(product).archived = true
+  if (exists(db, 'featured_products'))
+    for (const { product } of db.all('SELECT product FROM featured_products'))
+      if (items.has(product)) items.get(product).featured = true
   if (exists(db, 'product_photos'))
     for (const photo of db.all('SELECT * FROM product_photos ORDER BY position'))
       (items.get(photo.product).gallery ??= []).push({
@@ -131,7 +134,13 @@ function lifecycle(db, actor, input) {
         'Historique ou stock existant. Archivez la fiche.',
       )
       db.run('DELETE FROM components WHERE pack IN (SELECT id FROM variants WHERE product=?)', p.id)
-      for (const table of ['product_photos', 'archived_products', 'product_specs', 'product_tags'])
+      for (const table of [
+        'product_photos',
+        'archived_products',
+        'featured_products',
+        'product_specs',
+        'product_tags',
+      ])
         if (exists(db, table)) db.run('DELETE FROM ' + table + ' WHERE product=?', p.id)
       if (exists(db, 'archived_options'))
         db.run(

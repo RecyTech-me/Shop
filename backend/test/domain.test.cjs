@@ -268,3 +268,72 @@ test('blocking components changes pack availability without deleting units', (t)
     assert.equal(available(db, 'noel'), action === 'block' ? 0 : before)
   }
 })
+
+test('featured products pin to the top of the catalog and clear cleanly on unfeature or delete', (t) => {
+  const db = database(':memory:')
+  t.after(() => db.close())
+  const { productList, saveProduct } = require('../products.cjs')
+  const { landing } = require('../catalog.cjs')
+  const { lifecycle } = require('../product-life.cjs')
+  const target = productList(db).find((p) => p.slug === 'hp240c')
+  assert.notEqual([...catalog(db).keys()][0], 'hp240c')
+  db.transaction(() =>
+    saveProduct(db, 'admin', {
+      id: target.id,
+      revision: target.revision,
+      name: target.name,
+      label: target.label,
+      description: target.description,
+      grams: target.variants[0].grams,
+      published: true,
+      featured: true,
+      variants: target.variants.map((v) => ({
+        code: v.code,
+        label: v.label,
+        cents: v.cents,
+        grams: v.grams,
+      })),
+    }),
+  )
+  assert.equal([...catalog(db).keys()][0], 'hp240c')
+  assert.equal(catalog(db).get('hp240c').featured, true)
+  assert.equal(landing(db, 'https://example.org')[0].featured, true)
+  const updated = productList(db).find((p) => p.slug === 'hp240c')
+  assert.equal(updated.featured, true)
+  db.transaction(() =>
+    saveProduct(db, 'admin', {
+      id: updated.id,
+      revision: updated.revision,
+      name: updated.name,
+      label: updated.label,
+      description: updated.description,
+      grams: updated.variants[0].grams,
+      published: true,
+      featured: false,
+      variants: updated.variants.map((v) => ({
+        code: v.code,
+        label: v.label,
+        cents: v.cents,
+        grams: v.grams,
+      })),
+    }),
+  )
+  assert.equal(catalog(db).get('hp240c').featured, false)
+  const draftId = db.transaction(() =>
+    saveProduct(db, 'admin', {
+      slug: 'featured-draft',
+      name: 'Featured Draft',
+      label: 'Draft',
+      description: 'Test',
+      category: 1,
+      grams: 1000,
+      published: false,
+      featured: true,
+      variants: [{ code: 'base', label: 'Standard', cents: 1500, grams: 1000 }],
+    }),
+  )
+  const draft = productList(db).find((p) => p.id === draftId)
+  assert.equal(draft.featured, true)
+  db.transaction(() => lifecycle(db, 'admin', { action: 'delete', id: draft.id, revision: draft.revision }))
+  assert.equal(db.one('SELECT 1 FROM featured_products WHERE product=?', draftId), undefined)
+})

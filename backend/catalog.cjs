@@ -99,7 +99,14 @@ function catalog(db, withSpecs = false) {
     }
   }
   if (withSpecs) attachSpecs(db, products)
-  return products
+  const featured = db.one("SELECT 1 FROM sqlite_master WHERE name='featured_products'")
+    ? new Set(db.all('SELECT product FROM featured_products').map((x) => x.product))
+    : new Set()
+  for (const product of products.values()) product.featured = featured.has(product.id)
+  if (!featured.size) return products
+  return new Map(
+    [...products.entries()].sort(([, a], [, b]) => Number(b.featured) - Number(a.featured)),
+  )
 }
 function landing(db, origin) {
   return [...catalog(db, true).values()].map((p) => {
@@ -130,7 +137,7 @@ function landing(db, origin) {
         quantity: qty,
         selected_options: item.code === 'base' ? [] : [item.config],
       })),
-      featured: !!p.pack,
+      featured: !!p.featured,
       stock_quantity: stock,
       stock_status: stock ? 'instock' : 'outofstock',
       status: 'publish',

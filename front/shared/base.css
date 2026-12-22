@@ -1055,6 +1055,19 @@ main.shell {
   background: var(--tint);
   padding: 0;
 }
+.product-visual.pack-visual {
+  padding: 0;
+  aspect-ratio: auto;
+  min-height: 0;
+  background: #f4f9f0;
+}
+.product-visual.pack-visual img {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  display: block;
+}
 .product-intro {
   grid-area: intro;
   min-width: 0;
@@ -1403,8 +1416,16 @@ main.shell {
   filter: brightness(1.19) saturate(0.78);
   mix-blend-mode: multiply;
 }
-.catalogue .seasonal .photo {
+.catalogue .seasonal .photo,
+.catalogue .pack-card .photo {
   padding: 0;
+  position: relative;
+}
+.catalogue .pack-card .photo {
+  background: #f4f9f0;
+}
+.catalogue .seasonal.pack-card .photo {
+  background: #e3f2d8;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .product:hover .framed {
@@ -1446,7 +1467,8 @@ main.shell {
   .catalogue .photo {
     padding: 16px;
   }
-  .catalogue .seasonal .photo {
+  .catalogue .seasonal .photo,
+  .catalogue .pack-card .photo {
     padding: 0;
   }
   .catalogue .stock,

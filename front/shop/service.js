@@ -197,7 +197,8 @@ function paintPhoto(box) {
 function selectPhoto(index) {
   photoIndex = (index + photos.length) % photos.length
   const current = photos[photoIndex]
-  $('detailVisual').classList.toggle('seasonal', !!current[8])
+  $('detailVisual').classList.toggle('seasonal', !current.image && isFeatured(current))
+  $('detailVisual').classList.toggle('pack-visual', !current.image && isPack(current))
   $('detailVisual').setAttribute('aria-label', 'Agrandir · ' + current[0])
   paintPhoto($('detailVisual'))
   ;[...$('thumbnails').children].forEach((b, i) =>
@@ -208,7 +209,7 @@ function selectPhoto(index) {
 function renderGallery(p) {
   const strip = $('thumbnails')
   strip.replaceChildren()
-  const keys = p[8] ? bundleParts.map(([key]) => key) : getModel(p).gallery || []
+  const keys = !connected && p[8] ? bundleParts.map(([key]) => key) : getModel(p).gallery || []
   photos = [p, ...keys.map((key) => products.find((item) => item[6] === key)).filter(Boolean)]
   for (const [i, url] of (getModel(p).extraPhotos || []).entries()) {
     if (!Object.values(originalPhotos).includes(url) && !/^\/api\/photos\/\d+\/\d+$/.test(url)) continue

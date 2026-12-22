@@ -136,6 +136,14 @@ function saveProduct(db, actor, input) {
     )
     db.run('INSERT OR REPLACE INTO product_specs VALUES(?,?)', id, JSON.stringify(specs))
   }
+  if (input.featured !== undefined) {
+    check(typeof input.featured === 'boolean')
+    db.run(
+      'CREATE TABLE IF NOT EXISTS featured_products(product INTEGER PRIMARY KEY REFERENCES products) STRICT',
+    )
+    if (input.featured) db.run('INSERT OR IGNORE INTO featured_products VALUES(?)', id)
+    else db.run('DELETE FROM featured_products WHERE product=?', id)
+  }
   db.event(actor, current ? 'edit-product' : 'create-product', id)
   if (published !== Boolean(current?.published)) db.event(actor, published ? 'publish' : 'unpublish', id)
   return id
