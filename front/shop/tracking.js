@@ -30,7 +30,19 @@ function captureOrder() {
 function showOrder() {
   currentProduct = null
   editing = -1
-  for (const id of ['checkout', 'cartPage', 'listing', 'productPage']) $(id).hidden = true
+  let copyTimer
+$('copyRef')?.addEventListener('click', async () => {
+  if (!order?.ref || !navigator.clipboard?.writeText) return
+  try {
+    await navigator.clipboard.writeText(order.ref)
+    $('copyRef').textContent = 'Référence copiée'
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
+    }, 2000)
+  } catch {}
+})
+for (const id of ['checkout', 'cartPage', 'listing', 'productPage']) $(id).hidden = true
   $('tracking').hidden = false
   renderOrder()
   transitionTo($('tracking'))
@@ -146,6 +158,11 @@ function renderOrder(message = '') {
   if (!$('transferInfo').hidden) {
     $('transferAmount').textContent = 'À verser à RecyTech · ' + format(orderAmounts(method).total)
     $('transferRef').textContent = 'Indiquez ' + order.ref + ' comme référence du virement.'
+    const copy = $('copyRef')
+    if (copy) {
+      copy.hidden = !navigator.clipboard?.writeText
+      copy.textContent = 'Copier la référence'
+    }
     $('bankRequest').href =
       'mailto:contact@recytech.me?subject=' +
       encodeURIComponent('Coordonnées bancaires pour la commande ' + order.ref)
@@ -271,6 +288,18 @@ function beginAction(id) {
   $('actionTitle').focus()
   $('trackForm').scrollIntoView?.({ block: 'nearest' })
 }
+let copyTimer
+$('copyRef')?.addEventListener('click', async () => {
+  if (!order?.ref || !navigator.clipboard?.writeText) return
+  try {
+    await navigator.clipboard.writeText(order.ref)
+    $('copyRef').textContent = 'Référence copiée'
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
+    }, 2000)
+  } catch {}
+})
 for (const id of [
   'editContact',
   'editDelivery',

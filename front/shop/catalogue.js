@@ -74,9 +74,10 @@ function render() {
           '" href="#produit/' +
           escapeHTML(p[6]) +
           '"><div class="photo">' +
-          (connected && isFeatured(p) ? '<span class="pack-badge">À la une</span>' : '') +
           photo(p) +
-          '</div><div class="details"><h2 class="title">' +
+          '</div><div class="details">' +
+          (connected && isFeatured(p) ? '<span class="featured-pill">À la une</span>' : '') +
+          '<h2 class="title">' +
           escapeHTML(p[0]) +
           '</h2><div class="bottom"><div><div class="priceblock">' +
           (p[5] ? '<span class="from">Dès</span>' : '') +
@@ -375,7 +376,10 @@ function showProduct(p) {
           explicit: true,
         })
       link.textContent =
-        (qty > 1 ? qty + ' × ' : '') + item[0] + (id === 'base' ? '' : ' · ' + v.name) + ' →'
+        (qty > 1 ? qty + ' × ' : '') +
+        item[0] +
+        (id === 'base' || !v || v.name === 'Configuration standard' ? '' : ' · ' + v.name) +
+        ' →'
       contents.append(link)
     }
   }
@@ -414,7 +418,7 @@ function showProduct(p) {
       )
       .join('')
   $('includedPower').hidden = p[2] === 4
-  $('powerLabel').textContent = p[8]
+  $('powerLabel').textContent = isPack(p)
     ? 'Câbles d’alimentation fournis'
     : p[2] === 1
       ? 'Chargeur fourni'

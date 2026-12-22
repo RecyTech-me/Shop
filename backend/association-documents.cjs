@@ -30,8 +30,10 @@ function renderPage(groupKey) {
   const group = GROUPS[groupKey]
   const items = group.documents
     .map(
-      ([file, label]) =>
-        '<li style="padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
+      ([file, label], i) =>
+        '<li style="padding:14px 0;' +
+        (i ? 'border-top:1px solid var(--line);' : '') +
+        'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
         '<span>' +
         esc(label) +
         '</span>' +
@@ -67,21 +69,21 @@ function renderPage(groupKey) {
 <title>RecyTech — ${esc(group.title)}</title>
 <link rel="stylesheet" href="/index.css">
 </head><body>
-<header class="site-header"><div class="shell header-inner">
+<header><div class="shell nav" style="height:auto;min-height:76px;padding-block:12px;flex-wrap:wrap;gap:8px 16px">
 <a class="brand" href="/#catalogue"><img src="/assets/logo-footer.svg" alt="">RecyTech</a>
-<nav class="header-actions" aria-label="Navigation">
-<a class="pref-link" href="/admin">Administration</a>
-<a class="pref-link" href="/">Boutique</a>
+<nav class="header-right" aria-label="Navigation" style="gap:4px 12px;flex-wrap:wrap">
+<a href="/admin" style="display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;color:var(--green)">Administration</a>
+<a href="/" style="display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;color:var(--green)">Boutique</a>
 </nav></div></header>
-<main id="main" class="shell" style="padding:32px 0 64px">
-<a class="back-link" href="/admin">← Retour à l’administration</a>
-<h1 style="margin:12px 0 8px">${esc(group.title)}</h1>
+<main id="main" class="shell" style="padding:28px 0 64px">
+<a class="back-link" href="/admin" style="display:inline-flex;align-items:center;min-height:44px">← Retour à l’administration</a>
+<h1 style="margin:8px 0 8px;font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-1.2px">${esc(group.title)}</h1>
 <p style="color:var(--muted);margin:0 0 20px">Espace privé · Association RecyTech</p>
 <nav style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px" aria-label="Catégories de documents">${nav}
 <a class="chip" href="https://recytech.me/documents/statutes/statuts-recytech.pdf" target="_blank" rel="noopener">Statuts (publics) ↗</a>
 <a class="chip" href="https://recytech.me/documents/" target="_blank" rel="noopener">Site recytech.me ↗</a>
 </nav>
-<section class="co-panel">
+<section class="co-panel" style="padding-block:12px">
 <ul style="list-style:none;margin:0;padding:0">${items}</ul>
 </section>
 </main></body></html>`

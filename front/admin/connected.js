@@ -224,8 +224,10 @@ function draw() {
         ? 'commandes'
         : page
   for (const a of $('adminNav').querySelectorAll('a')) {
-    if (a.hash === '#' + tab) a.setAttribute('aria-current', 'page')
-    else a.removeAttribute('aria-current')
+    if (a.hash === '#' + tab) {
+      a.setAttribute('aria-current', 'page')
+      a.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    } else a.removeAttribute('aria-current')
   }
   const list = $('results')
   list.replaceChildren()
@@ -252,6 +254,7 @@ function draw() {
   if (section === 'settings') return drawSettings(key)
   if (section === 'sale') return openSale()
   if (page === 'produits' && (product || key === 'nouveau' || key === 'nouveau-pack')) {
+    $('refresh').hidden = true
     $('title').textContent = product
       ? 'Modifier la fiche'
       : key === 'nouveau-pack'
@@ -260,6 +263,7 @@ function draw() {
     return productEditor(list, product, key === 'nouveau-pack' || !!product?.pack)
   }
   if (page === 'stock' && product) {
+    $('refresh').hidden = false
     $('title').textContent = product.name
     return renderUnits(list, product)
   }

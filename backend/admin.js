@@ -172,7 +172,8 @@ function productEditor(list, item, pack) {
     if (i && (pack || i < data.categories.length - 1)) category.add(new Option(title, i))
   })
   category.value = item?.category ?? (pack ? data.categories.length - 1 : 1)
-  const parts = pack ? packEditor(general, item) : null
+  const packBox = pack ? el('div', '', 'pack-section') : null
+  const parts = pack ? packEditor(packBox, item) : null
   const grams = pack
     ? null
     : field(fields, 'Poids en grammes (facultatif)', item?.variants[0].grams || '', {
@@ -323,6 +324,7 @@ function productEditor(list, item, pack) {
   general.append(
     el('h2', item?.name || 'Informations'),
     fields,
+    ...(packBox ? [packBox] : []),
     el('h2', 'Caractéristiques'),
     specs,
     button('Ajouter une caractéristique', () => addSpec()),
@@ -395,7 +397,9 @@ function productEditor(list, item, pack) {
     feature,
     el(
       'p',
-      'Sans stock, la fiche publiée reste absente de la liste. Ajoutez les exemplaires dans Stock.',
+      pack
+        ? 'Le stock du pack dépend automatiquement des exemplaires disponibles de ses composants.'
+        : 'Sans stock, la fiche publiée reste absente de la liste. Ajoutez les exemplaires dans Stock.',
     ),
     el('button', 'Enregistrer', 'basket-save'),
     button('Annuler', () => (location.hash = 'produits')),
@@ -565,12 +569,14 @@ function inventoryUnits(item, row) {
   return apply
 }
 function renderUnits(list, product) {
+  const links = el('div', '', 'product-links')
   const back = el('a', '← Retour au stock', 'back-link')
   back.href = '#stock'
-  list.append(
+  links.append(
     back,
-    Object.assign(el('a', 'Gérer le produit →', 'editCatalog'), { href: '#produits/' + product.slug }),
+    Object.assign(el('a', 'Gérer le produit →', 'pref-link'), { href: '#produits/' + product.slug }),
   )
+  list.append(links)
   const layout = el('div', '', 'inventory-layout'),
     rail = el('aside', '', 'variant-rail'),
     choices = el('div'),
@@ -581,11 +587,15 @@ function renderUnits(list, product) {
   const groups = data.stock.filter((item) => item.product === product.id)
   const tags = data.tagOptions.find((x) => x.product === product.id)
   if (tags) tagEditor(list, tags, groups)
-  const search = Object.assign(el('input'), { type: 'search', value: stockQuery })
-  const title = el('label', 'Produit, configuration, identifiant ou commande', 'wide')
-  title.append(search)
-  const filters = el('div', '', 'co-fields')
-  filters.append(title)
+  const search = Object.assign(el('input'), {
+    type: 'search',
+    value: stockQuery,
+    placeholder: 'Configuration, identifiant ou commande',
+  })
+  search.setAttribute('aria-label', 'Filtrer par produit, configuration, identifiant ou commande')
+  const filters = el('label', '', 'find-order stock-detail-search')
+  filters.innerHTML = '<svg aria-hidden="true"><use href="#search"/></svg>'
+  filters.append(search)
   const empty = el('p', 'Aucun exemplaire ou produit trouvé.')
   list.append(filters, empty, layout)
   const rows = []

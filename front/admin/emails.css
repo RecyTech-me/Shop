@@ -170,13 +170,6 @@
   .mail-choice {
     width: 100%;
   }
-  #adminNav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  #adminNav a {
-    white-space: nowrap;
-  }
   .mail-grid {
     margin-top: 16px;
     gap: 16px;
@@ -189,10 +182,6 @@
   }
 }
 @media (max-width: 440px) {
-  #adminNav a {
-    font-size: 12px;
-    padding: 0 3px;
-  }
   .mail-insert,
   #mailScenario {
     width: 100%;

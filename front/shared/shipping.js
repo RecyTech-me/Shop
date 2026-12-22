@@ -23,7 +23,10 @@ function quoteDelivery(lines, rules = shippingRules) {
           units.push(variant?.grams ?? model?.weightGrams)
         }
     }
-    if (line.accessory) units.push(rules.cable)
+    const hasCable = Array.isArray(line.addons)
+      ? line.addons.some((a) => /c[aâ]ble/i.test(typeof a === 'string' ? a : a.label))
+      : !!line.accessory
+    if (hasCable) units.push(rules.cable)
   }
   if (units.some((g) => !Number.isSafeInteger(g) || g < 0 || g + rules.packaging > rules.limit))
     return null

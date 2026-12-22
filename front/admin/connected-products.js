@@ -1,7 +1,7 @@
 function packEditor(parent, item) {
   const rows = el('div')
   function add(c) {
-    const row = el('div', '', 'co-fields'),
+    const row = el('div', '', 'co-fields pack-row'),
       select = el('select'),
       qty = Object.assign(el('input'), {
         type: 'number',
@@ -18,7 +18,7 @@ function packEditor(parent, item) {
       ['Composant', select],
       ['Quantité', qty],
     ]) {
-      const label = el('label', text, 'wide')
+      const label = el('label', text)
       label.append(input)
       row.append(label)
     }

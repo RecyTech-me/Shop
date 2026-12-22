@@ -103,7 +103,7 @@
   color: var(--green);
   min-height: 44px;
 }
-#tracking button:hover:not(.basket-save) {
+#tracking button:hover:not(.basket-save):not(.transfer-copy) {
   text-decoration: underline;
 }
 #paymentBadge {
@@ -353,6 +353,28 @@
 }
 #transferInfo p {
   margin: 6px 0;
+}
+.transfer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.transfer-copy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--green);
+  font: 700 14px var(--body);
+}
+.transfer-copy:hover {
+  background: var(--tint);
+  border-color: var(--green);
 }
 #bankRequest {
   display: inline-flex;

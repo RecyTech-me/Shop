@@ -209,14 +209,26 @@ a.stock-row:focus-visible {
     padding-top: 20px;
   }
   #adminNav {
-    gap: 3px;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
   }
-  #adminNav a {
+  #adminNav a,
+  #adminNav button {
     font-size: 13px;
-    padding: 0 9px;
+    padding: 0 10px;
+    min-height: 40px;
   }
   #stockFilters {
     margin: 16px 0;
+    padding-right: 24px;
+    scrollbar-width: none;
+    scroll-padding-inline: 12px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+  #stockFilters::-webkit-scrollbar {
+    display: none;
   }
   .stock-head {
     display: none;
@@ -267,18 +279,15 @@ a.stock-row:focus-visible {
 }
 @media (max-width: 400px) {
   header:has(#adminNav) .nav {
-    gap: 4px;
+    gap: 6px;
   }
   header:has(#adminNav) .brand {
-    font-size: 22px;
-    gap: 3px;
+    font-size: 24px;
+    gap: 5px;
   }
   header:has(#adminNav) .brand img {
-    width: 29px;
-    height: 29px;
-  }
-  #adminNav a {
-    padding: 0 6px;
+    width: 32px;
+    height: 32px;
   }
 }
 .stock-tools,
@@ -781,14 +790,16 @@ a.stock-row:focus-visible {
     padding: 16px;
   }
   #stockOptions {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    max-height: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+    gap: 9px;
+    max-height: 260px;
+    overflow-y: auto;
     margin: 12px 0;
   }
   #stockOptions button {
-    flex: 0 0 min(215px, 85%);
+    min-width: 0;
+    width: 100%;
   }
   .variant-rail .group-tools {
     display: flex;

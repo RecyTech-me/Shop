@@ -221,20 +221,81 @@
 /* Connected administration */
 .connected-admin #adminNav {
   display: flex;
-  gap: 12px 20px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
   font-weight: 650;
 }
 .connected-admin #adminNav a[aria-current='page'] {
   color: var(--green);
-  text-decoration: underline;
-  text-underline-offset: 6px;
+  background: var(--tint);
+  text-decoration: none;
 }
 .connected-admin .nav {
   height: auto;
   flex-wrap: wrap;
-  padding-block: 18px;
+  padding-block: 14px;
+  gap: 10px 16px;
+}
+.connected-admin #workspace .orders-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.connected-admin #workspace .orders-top h1 {
+  margin: 0;
+}
+.connected-admin .stock-detail-search {
+  width: min(100%, 460px);
+  margin: 16px 0 8px;
+}
+.connected-admin .stock-detail-search input {
+  background: white;
+  border: 0;
+  font: 500 16px var(--body);
+  min-width: 0;
+  width: 100%;
+  outline: none;
+  min-height: 48px;
+  color: var(--ink);
+}
+.connected-admin .stock-detail-search input::placeholder {
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .connected-admin .nav {
+    padding-block: 10px 6px;
+    gap: 6px;
+  }
+  .connected-admin #adminNav {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 2px 24px 4px 0;
+    scroll-padding-inline: 12px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+  .connected-admin #adminNav::-webkit-scrollbar {
+    display: none;
+  }
+  .connected-admin #adminNav a,
+  .connected-admin #adminNav button {
+    flex: none;
+    white-space: nowrap;
+    padding: 0 12px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .connected-admin .stock-detail-search {
+    width: 100%;
+  }
 }
 .connected-admin #workspace #results > .co-panel {
   margin-block: 16px;
@@ -258,9 +319,6 @@
 }
 .connected-admin #results .inventory-layout {
   margin-top: 24px;
-}
-.connected-admin #results .editCatalog {
-  float: right;
 }
 .connected-admin #mailHistory details {
   border-top: 1px solid var(--line);
@@ -362,12 +420,38 @@
   background: white;
   max-width: 100%;
 }
+.connected-admin #saleRows .sale-row-item {
+  padding-block: 10px;
+}
+.connected-admin #saleRows .sale-row-item + .sale-row-item {
+  border-top: 1px solid var(--line);
+}
 .connected-admin #saleRows .co-heading {
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 12px;
+  margin: 0;
+}
+.connected-admin #saleRows .co-heading button:before {
+  display: none;
 }
 .connected-admin #saleRows .co-heading span {
   flex: 1 1 190px;
+}
+.connected-admin #saleRows .sale-addons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 4px;
+}
+.connected-admin #saleRows .sale-addons .co-check {
+  margin-top: 0;
+  min-height: 40px;
+  gap: 8px;
+}
+.connected-admin #saleRows .sale-addons strong {
+  color: var(--green);
+  font-size: 13px;
+  white-space: nowrap;
 }
 .tag-panel h2,
 .tag-panel h3 {
@@ -535,10 +619,21 @@
   gap: 12px;
   margin-bottom: 16px;
 }
-.connected-admin #productEditor .spec-edit label {
+.connected-admin #productEditor .pack-section {
+  margin-top: 24px;
+}
+.connected-admin #productEditor .pack-row {
+  grid-template-columns: minmax(0, 1fr) 96px auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.connected-admin #productEditor .spec-edit label,
+.connected-admin #productEditor .pack-row label {
   min-width: 0;
 }
-.connected-admin #productEditor .spec-edit button {
+.connected-admin #productEditor .spec-edit button,
+.connected-admin #productEditor .pack-row button {
   min-height: 48px;
 }
 .connected-admin #productEditor .publish-actions {
@@ -566,7 +661,8 @@
   cursor: default;
 }
 .connected-admin #productEditor .admin-gallery > div > button,
-.connected-admin #productEditor .spec-edit button {
+.connected-admin #productEditor .spec-edit button,
+.connected-admin #productEditor .pack-row button {
   color: #963d33;
 }
 .connected-admin #productEditor .admin-gallery .pref-link {
@@ -582,6 +678,18 @@
     gap: 8px;
   }
   .connected-admin #productEditor .spec-edit button {
+    justify-self: end;
+  }
+  .connected-admin #productEditor .pack-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 12px;
+    border-bottom: 1px solid #cbd9c7;
+    gap: 8px 12px;
+  }
+  .connected-admin #productEditor .pack-row > label:first-child {
+    grid-column: 1 / -1;
+  }
+  .connected-admin #productEditor .pack-row button {
     justify-self: end;
   }
   .connected-admin #catalogAdmin .stock-tools > a {

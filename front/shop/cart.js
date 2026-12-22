@@ -205,7 +205,9 @@ function cartRow(x, i) {
     '<div class="basket-amount"><strong>' +
     format(lineTotal(x)) +
     '</strong>' +
-    (x.quantity > 1 && !x.accessory ? '<small>' + format(x.unit) + ' / unité</small>' : '') +
+    (x.quantity > 1 && (Array.isArray(x.addons) || !x.accessory)
+      ? '<small>' + format(lineTotal(x) / x.quantity) + ' / unité</small>'
+      : '') +
     '</div>' +
     (editing === i ? editor(x, i) : '') +
     '</article>'

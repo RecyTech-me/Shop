@@ -207,3 +207,52 @@ test('historical orders survive restart without checkout, new stock allocations 
   assert.throws(() => db.transaction(() => importOrders(db, [{ ...old, id: 52 }])))
   assert.equal(view().orders.length, 1)
 })
+
+test('staff manual sale records per-unit universal add-ons', (t) => {
+  const db = setup(t)
+  const { saveProduct, productList } = require('../products.cjs')
+  const kb = productList(db).find((p) => p.slug === 'keyboard')
+  db.transaction(() => {
+    saveProduct(db, user.name, {
+      id: kb.id,
+      revision: kb.revision,
+      name: kb.name,
+      label: kb.label,
+      description: kb.description,
+      grams: kb.variants[0].grams,
+      published: true,
+      addons: [{ label: 'Repose-poignet', cents: 100 }],
+      variants: kb.variants.map((v) => ({ code: v.code, label: v.label, cents: v.cents, grams: v.grams })),
+    })
+  })
+  const ref = db.transaction(() =>
+    sale(db, user, {
+      lines: [
+        {
+          product: 'hp240c',
+          variant: 'base',
+          quantity: 2,
+          accessory: true,
+          addons: ['Câble vidéo'],
+        },
+        {
+          product: 'keyboard',
+          variant: 'base',
+          quantity: 2,
+          accessory: false,
+          addons: ['Repose-poignet'],
+        },
+      ],
+      method: 'transfer',
+      contact: { firstName: 'Test', lastName: 'Addons', contactEmail: 'addons@example.org' },
+      key: crypto.randomUUID(),
+      pickup: true,
+      immediate: false,
+      paid: false,
+      expected: (3500 + 500) * 2 + (kb.variants[0].cents + 100) * 2,
+    }),
+  )
+  const order = dashboard(db).orders.find((o) => o.ref === ref)
+  assert.deepEqual(order.lines[0].addons, [{ label: 'Câble vidéo', cents: 500 }])
+  assert.deepEqual(order.lines[1].addons, [{ label: 'Repose-poignet', cents: 100 }])
+})

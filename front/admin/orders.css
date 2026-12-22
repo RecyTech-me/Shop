@@ -239,9 +239,15 @@ a.order-row:focus-visible {
   #orderFilters {
     flex-wrap: nowrap;
     overflow-x: auto;
-    padding: 4px;
+    padding: 4px 24px 4px 4px;
     margin: 12px -4px;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    scroll-padding-inline: 12px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+  #orderFilters::-webkit-scrollbar {
+    display: none;
   }
   #orderFilters button {
     flex: none;

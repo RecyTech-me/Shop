@@ -157,16 +157,6 @@
   }
 }
 @media (max-width: 620px) {
-  #adminNav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    overflow: visible;
-  }
-  #adminNav a {
-    font-size: 13px;
-    padding: 0 3px;
-  }
   #dashboard .orders-top h1 {
     font-size: clamp(29px, 8vw, 36px);
   }

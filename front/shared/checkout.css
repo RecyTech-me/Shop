@@ -412,3 +412,22 @@
     margin-bottom: 4px;
   }
 }
+@media (max-width: 480px) {
+  .co-panel h2,
+  .co-side h2 {
+    font-size: 19px;
+  }
+  .co-heading {
+    gap: 2px 10px;
+  }
+  .co-heading :is(a, button) {
+    white-space: nowrap;
+    flex: none;
+  }
+}
+@media (max-width: 360px) {
+  .co-panel h2,
+  .co-side h2 {
+    font-size: 17px;
+  }
+}

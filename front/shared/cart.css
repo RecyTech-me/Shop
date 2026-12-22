@@ -603,13 +603,9 @@
   color: var(--green);
 }
 .basket-info h2 a {
-  position: relative;
   display: inline-block;
-}
-.basket-info h2 a:after {
-  content: '';
-  position: absolute;
-  inset: -10px 0 -9px;
+  padding: 11px 0;
+  margin: -11px 0;
 }
 .basket-item .quantity button {
   min-width: 44px;

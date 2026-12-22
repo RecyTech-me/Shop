@@ -45,7 +45,7 @@ $('saleSearch').onkeydown = (e) => {
 }
 $('saleContact').querySelector('summary').textContent = 'Coordonnées'
 for (const id of ['saleFirst', 'saleLast', 'saleEmail']) $(id).required = true
-$('saleSearch').placeholder = 'Produit, configuration ou Service Tag'
+$('saleSearch').placeholder = 'Produit, config ou n° série'
 $('saleSearch').setAttribute('aria-label', 'Rechercher un produit')
 for (const b of $('saleModes').children) {
   b.onclick = () => setSaleMode(b.dataset.mode !== 'ship', b.dataset.mode === 'now')
@@ -95,6 +95,13 @@ function saleHitsList() {
             ?.identifier
         const name = item.name + ' · ' + v.label
         if (!limit || (!serial && !normalizeSearch(name).includes(term))) continue
+        const availableAddons =
+          item.addons ??
+          (!item.pack &&
+          !item.variants.some((x) => /c[aâ]ble vid[eé]o/i.test(x.label)) &&
+          [3, 5].includes(item.category)
+            ? [{ label: 'Câble vidéo', cents: 500 }]
+            : [])
         const hit = button(
           '',
           () => {
@@ -116,6 +123,9 @@ function saleHitsList() {
                 quantity: 1,
                 limit,
                 serials: serial ? [serial] : [],
+                availableAddons,
+                addons: [],
+                accessory: false,
               })
             else if (serial && line.serials.includes(serial))
               $('saleStatus').textContent = 'Exemplaire déjà ajouté.'
@@ -153,6 +163,7 @@ function renderSale() {
   const rows = $('saleRows')
   rows.replaceChildren()
   for (const l of saleItems) {
+    const itemBox = el('div', '', 'sale-row-item')
     const row = el('div', '', 'co-heading')
     const add = button('+', () => {
       l.quantity++
@@ -168,9 +179,32 @@ function renderSale() {
       }),
       el('b', l.quantity),
       add,
-      el('b', format(l.unit * l.quantity)),
+      el('b', format(lineTotal(l))),
     )
-    rows.append(row)
+    itemBox.append(row)
+    if (l.availableAddons?.length) {
+      const box = el('div', '', 'sale-addons')
+      for (const opt of l.availableAddons) {
+        const lbl = el('label', '', 'co-check')
+        const cb = Object.assign(el('input'), {
+          type: 'checkbox',
+          checked: l.addons.some((a) => a.label === opt.label),
+        })
+        cb.onchange = () => {
+          if (cb.checked) {
+            if (!l.addons.some((a) => a.label === opt.label)) l.addons.push(opt)
+          } else {
+            l.addons = l.addons.filter((a) => a.label !== opt.label)
+          }
+          l.accessory = l.addons.some((a) => /c[aâ]ble/i.test(a.label))
+          renderSale()
+        }
+        lbl.append(cb, el('span', opt.label), el('strong', '+ ' + money(opt.cents)))
+        box.append(lbl)
+      }
+      itemBox.append(box)
+    }
+    rows.append(itemBox)
   }
   const pickup = $('saleAddress').disabled
   const fee = pickup ? 0 : quoteDelivery(saleItems)?.fee
@@ -242,12 +276,13 @@ $('saleForm').onsubmit = (e) => {
     paid: value('Paid') === 'paid',
     pickup: $('saleAddress').disabled,
     expected: renderSale(),
-    lines: saleItems.map(({ product, variant, quantity, serials }) => ({
+    lines: saleItems.map(({ product, variant, quantity, serials, addons = [] }) => ({
       serials,
       product,
       variant,
       quantity,
-      accessory: false,
+      accessory: addons.some((a) => /c[aâ]ble/i.test(a.label)),
+      addons: addons.map((a) => a.label),
     })),
   })
 }
