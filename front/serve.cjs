@@ -1,7 +1,8 @@
 // Static, loopback-only preview. Never serve the repository or a directory listing.
 const http = require('node:http'),
   fs = require('node:fs'),
-  path = require('node:path')
+  path = require('node:path'),
+  crypto = require('node:crypto')
 const root = path.join(__dirname, 'dist')
 const mime = {
   html: 'text/html; charset=utf-8',
@@ -67,9 +68,27 @@ function serve(port = 4173, app = null, publicHost = null, stripe = false) {
           if (app && file === 'index.html') {
             data = Buffer.from(data.toString().replace('<html lang=', '<html data-connected lang='))
           }
+          const ext = file.split('.').pop()
+          const extra = {}
+          if (ext !== 'html') {
+            const hash = crypto.createHash('sha256').update(data).digest('hex')
+            const etag = '"' + hash.slice(0, 16) + '"'
+            const versioned = new URLSearchParams(req.url.split('?')[1] || '').get('v') === hash.slice(0, 10)
+            extra.ETag = etag
+            extra['Cache-Control'] = file.startsWith('assets/')
+              ? 'public, max-age=86400'
+              : versioned
+                ? 'public, max-age=31536000, immutable'
+                : 'public, no-cache'
+            if (req.headers['if-none-match'] === etag) {
+              res.writeHead(304, { ...responseHeaders, ...extra })
+              return res.end()
+            }
+          }
           res.writeHead(200, {
             ...responseHeaders,
-            'Content-Type': mime[file.split('.').pop()],
+            ...extra,
+            'Content-Type': mime[ext],
             'Content-Length': data.length,
           })
           res.end(req.method === 'HEAD' ? undefined : data)

@@ -5,6 +5,8 @@ const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').repla
 const policy = require('./policy.cjs')
 const hash = (text) =>
   "'sha256-" + require('node:crypto').createHash('sha256').update(text).digest('base64') + "'"
+const ver = (text) =>
+  require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0, 10)
 const output = path.join(__dirname, 'dist')
 fs.mkdirSync(output, { recursive: true })
 const write = (file, text) => fs.writeFileSync(path.join(output, file), text)
@@ -68,7 +70,10 @@ ${tail}</body></html>`
   write(name + '.js', bundle)
   write(
     name + '.html',
-    shell('<link rel="stylesheet" href="' + name + '.css">', '<script src="' + name + '.js"></script>'),
+    shell(
+      '<link rel="stylesheet" href="' + name + '.css?v=' + ver(style) + '">',
+      '<script src="' + name + '.js?v=' + ver(bundle) + '"></script>',
+    ),
   )
   if (process.argv.includes('--portable')) {
     const js = embed(bundle),

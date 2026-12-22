@@ -1,5 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const crypto = require('node:crypto')
+const ver = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 10)
 function pages() {
   const read = (file) => fs.readFileSync(path.resolve(__dirname, file), 'utf8')
   const shared = (name) => read('../front/shared/' + name)
@@ -61,6 +63,12 @@ function pages() {
     ].map((name) => admin(name + '.js')),
     "if(document.documentElement.dataset.session==='false')lock();else api('dashboard')",
   ].join('\n;\n')
-  return { '/admin': html, '/admin.html': html, '/admin.js': js }
+  const cssPath = path.resolve(__dirname, '../front/dist/admin.css')
+  const cssVer = fs.existsSync(cssPath) ? '?v=' + ver(fs.readFileSync(cssPath)) : ''
+  const jsVer = '?v=' + ver(js)
+  const versionedHtml = html
+    .replace('href="/admin.css"', 'href="/admin.css' + cssVer + '"')
+    .replace('src="/admin.js"', 'src="/admin.js' + jsVer + '"')
+  return { '/admin': versionedHtml, '/admin.html': versionedHtml, '/admin.js': js }
 }
 module.exports = { pages }

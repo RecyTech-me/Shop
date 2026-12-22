@@ -93,18 +93,37 @@ function start(db, port = 4174, provider = null, gateway = null) {
       return
     if (Object.hasOwn(pages, url)) {
       check(req.method === 'GET' || req.method === 'HEAD', 'Méthode invalide.', 405)
+      if (url.endsWith('.js')) {
+        const bodyJs = pages[url]
+        const hash = digest(bodyJs)
+        const etag = '"' + hash.slice(0, 16) + '"'
+        const versioned = new URLSearchParams(req.url.split('?')[1] || '').get('v') === hash.slice(0, 10)
+        const cache = {
+          ETag: etag,
+          'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'public, no-cache',
+        }
+        if (req.headers['if-none-match'] === etag) {
+          res.writeHead(304, { ...headers, ...cache })
+          return res.end()
+        }
+        res.writeHead(200, {
+          ...headers,
+          ...cache,
+          'Content-Type': 'text/javascript; charset=utf-8',
+        })
+        return res.end(req.method === 'HEAD' ? undefined : bodyJs)
+      }
       res.writeHead(200, {
         ...headers,
-        'Content-Type': url.endsWith('.js')
-          ? 'text/javascript; charset=utf-8'
-          : 'text/html; charset=utf-8',
+        'Content-Type': 'text/html; charset=utf-8',
       })
-      if (url.endsWith('.js')) return res.end(pages[url])
       const active = !!session(db, req, 'rt_admin', 'admin')
       return res.end(
-        pages[url]
-          .toString()
-          .replace('<html ', '<html data-session="' + active + '" data-staff="' + staffMode + '" '),
+        req.method === 'HEAD'
+          ? undefined
+          : pages[url]
+              .toString()
+              .replace('<html ', '<html data-session="' + active + '" data-staff="' + staffMode + '" '),
       )
     }
     if (['/api/products', '/wp-json/wc/v3/products'].includes(url)) {
@@ -138,18 +157,28 @@ function start(db, port = 4174, provider = null, gateway = null) {
         404,
       )
       const image = db.one(
-        `SELECT m.mime,m.content FROM product_photos f JOIN legacy_media m ON m.url=f.url
+        `SELECT m.mime,m.sha256,m.content FROM product_photos f JOIN legacy_media m ON m.url=f.url
         JOIN products p ON p.id=f.product WHERE p.published AND f.product=? AND f.position=?`,
         photo[1],
         photo[2],
       )
       check(image?.content, 'Image introuvable.', 404)
+      const etag = '"' + (image.sha256 || digest(image.content)).slice(0, 16) + '"'
+      const cache = {
+        ETag: etag,
+        'Cache-Control': 'public, max-age=300',
+        'Cross-Origin-Resource-Policy': 'cross-origin',
+      }
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { ...headers, ...cache })
+        return res.end()
+      }
       res.writeHead(200, {
         ...headers,
+        ...cache,
         'Content-Type': image.mime,
-        'Cross-Origin-Resource-Policy': 'cross-origin',
       })
-      return res.end(image.content)
+      return res.end(req.method === 'HEAD' ? undefined : image.content)
     }
     if (url.startsWith('/products/')) {
       const slug = url.slice(10)
