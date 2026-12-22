@@ -226,6 +226,11 @@
   flex-wrap: wrap;
   font-weight: 650;
 }
+.connected-admin #adminNav #logout {
+  padding: 0 15px;
+  min-height: 44px;
+  border-radius: 24px;
+}
 .connected-admin #adminNav a[aria-current='page'] {
   color: var(--green);
   background: var(--tint);
