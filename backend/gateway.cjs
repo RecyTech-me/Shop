@@ -74,6 +74,7 @@ function boot(live, folder) {
     ...env,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
+    SATTLEME_INTEGRATION_KEY: process.env.SATTLEME_INTEGRATION_KEY,
   })
   provider.documentsDir = path.resolve(
     process.env.ASSOCIATION_DOCUMENTS_PATH || path.join(live, 'private-documents'),

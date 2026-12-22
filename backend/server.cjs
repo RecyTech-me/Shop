@@ -325,7 +325,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
                   : [],
               reviews: provider
                 ? db.all(
-                    "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating')",
+                    "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating') UNION ALL SELECT o.ref,'sattle.me '||s.attempt FROM sattleme_invoices s JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale WHERE s.state='review'",
                   )
                 : [],
             },
@@ -512,6 +512,22 @@ function start(db, port = 4174, provider = null, gateway = null) {
     }, 2500)
     worker.unref()
     server.on('close', () => clearInterval(worker))
+    if (provider.bitcoin?.kind === 'sattleme') {
+      let polling = false
+      const btcPoller = setInterval(async () => {
+        if (polling) return
+        polling = true
+        try {
+          await bitcoin.pollPending(db, provider.bitcoin)
+        } catch {
+          console.error('Vérification Bitcoin différée.')
+        } finally {
+          polling = false
+        }
+      }, 5000)
+      btcPoller.unref()
+      server.on('close', () => clearInterval(btcPoller))
+    }
   }
   let stopped = false
   server.once('close', () => {

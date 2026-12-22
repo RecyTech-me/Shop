@@ -3,6 +3,11 @@ const { operate } = require('./admin.cjs')
 const { createSwissBitcoinPayService, mapSwissBitcoinPayStatus } = require('./swiss-bitcoin-pay.cjs')
 
 function configure(env, origin) {
+  const sattleKey = env.SATTLEME_INTEGRATION_KEY?.trim()
+  if (sattleKey) {
+    check(sattleKey.startsWith('sattleme_ck_'), 'Clé sattle.me invalide.')
+    return { kind: 'sattleme', key: sattleKey, origin, client: null }
+  }
   const apiKey = env.SWISS_BITCOIN_PAY_API_KEY,
     webhookSecret = env.SWISS_BITCOIN_PAY_WEBHOOK_SECRET
   if (!apiKey && !webhookSecret) return null
@@ -14,14 +19,141 @@ function configure(env, origin) {
       apiUrl.startsWith('https://'),
     'Configuration Bitcoin incomplète.',
   )
-  return createSwissBitcoinPayService({ apiKey, webhookSecret, apiUrl, baseUrl: () => origin })
+  return {
+    kind: 'sbp',
+    ...createSwissBitcoinPayService({ apiKey, webhookSecret, apiUrl, baseUrl: () => origin }),
+  }
 }
 function prepare(db) {
   db.run(
     `CREATE TABLE IF NOT EXISTS bitcoin_invoices(attempt INTEGER PRIMARY KEY REFERENCES attempts,invoice TEXT UNIQUE,url TEXT,state TEXT NOT NULL) STRICT`,
   )
+  db.run(
+    `CREATE TABLE IF NOT EXISTS sattleme_invoices(attempt INTEGER PRIMARY KEY REFERENCES attempts,ref TEXT NOT NULL,invoice TEXT NOT NULL CHECK(json_valid(invoice)),url TEXT NOT NULL,state TEXT NOT NULL) STRICT`,
+  )
+}
+async function sattleClient(service) {
+  if (service.client) return service.client
+  const mod = await import('@sattleme/checkout')
+  service.mod = mod
+  service.client = new mod.Sattleme({ key: service.key })
+  return service.client
+}
+async function checkoutSattleme(db, service, owner, ref) {
+  const order = db.transaction(() => {
+    const row = db.one(
+      `SELECT o.*,a.id attempt,s.url,s.state FROM orders o JOIN attempts a ON a.sale=o.id AND a.state='due'
+      LEFT JOIN sattleme_invoices s ON s.attempt=a.id
+      WHERE o.owner=? AND o.ref=? AND o.cancelled=0 AND o.method='bitcoin' AND o.payment='due'`,
+      owner,
+      ref,
+    )
+    check(row && row.expires > db.now(), 'Réservation indisponible.', 409)
+    if (row.url && row.state === 'open') return row
+    check(row.expires - db.now() > 65000, 'Délai de paiement trop court.', 409)
+    return row
+  })
+  if (order.url && order.state === 'open') return { url: order.url }
+  const client = await sattleClient(service)
+  const mod = service.mod || {}
+  const redirectUrl = service.origin + '/#suivi/' + encodeURIComponent(ref)
+  const durationSeconds = Math.min(3600, Math.max(60, Math.floor((order.expires - db.now()) / 1000)))
+  let invoice, checkoutUrl
+  try {
+    invoice = await client.createInvoice({
+      ref,
+      fiat: { amount: (order.total / 100).toFixed(2), currency: 'CHF' },
+      durationSeconds,
+      note: 'Commande ' + ref,
+      checkout: true,
+      redirectUrl,
+    })
+    checkoutUrl = invoice.checkoutUrl
+  } catch (error) {
+    if (mod.InvoicePendingError && error instanceof mod.InvoicePendingError && error.checkoutUrl) {
+      invoice = error.invoice
+      checkoutUrl = error.checkoutUrl
+    } else if (mod.OrderPaidError && error instanceof mod.OrderPaidError) {
+      db.transaction(() => {
+        const current = db.one('SELECT * FROM orders WHERE id=?', order.id)
+        if (current && current.payment === 'due' && !current.cancelled) {
+          operate(db, 'bitcoin', { ref, version: current.version, action: 'paid' })
+          db.event('bitcoin', 'paid', order.id)
+        }
+      })
+      return { url: redirectUrl }
+    } else {
+      check(false, 'Création de facture Bitcoin interrompue. Réessayez.', 502)
+    }
+  }
+  check(typeof checkoutUrl === 'string' && checkoutUrl.startsWith('https://'), 'Paiement Bitcoin indisponible.', 502)
+  db.run(
+    "INSERT OR REPLACE INTO sattleme_invoices(attempt,ref,invoice,url,state) VALUES(?,?,?,?,'open')",
+    order.attempt,
+    ref,
+    JSON.stringify(invoice),
+    checkoutUrl,
+  )
+  check(
+    db.one("SELECT 1 FROM orders WHERE id=? AND cancelled=0 AND expires>? AND payment='due'", order.id, db.now()),
+    'Réservation indisponible.',
+    409,
+  )
+  return { url: checkoutUrl }
+}
+async function pollPending(db, service) {
+  if (service?.kind !== 'sattleme') return
+  if (!db.one("SELECT 1 FROM sqlite_master WHERE name='sattleme_invoices'")) return
+  const rows = db.all(
+    `SELECT s.attempt,s.ref,s.invoice,o.id sale FROM sattleme_invoices s
+     JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale
+     WHERE s.state='open'`,
+  )
+  if (!rows.length) return
+  const client = await sattleClient(service)
+  for (const row of rows) {
+    let status
+    try {
+      status = await client.getStatus(JSON.parse(row.invoice))
+    } catch {
+      continue
+    }
+    if (status.state !== 'paid' && status.state !== 'expired') continue
+    db.transaction(() => {
+      const current = db.one(
+        `SELECT o.*,a.state attemptState,s.state invoiceState FROM sattleme_invoices s
+         JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale WHERE s.attempt=?`,
+        row.attempt,
+      )
+      if (!current || current.invoiceState !== 'open') return
+      let decision = 'review'
+      if (status.state === 'paid') {
+        if (
+          current.attemptState === 'due' &&
+          current.method === 'bitcoin' &&
+          !current.cancelled &&
+          current.expires > db.now()
+        ) {
+          operate(db, 'bitcoin', { ref: current.ref, version: current.version, action: 'paid' })
+          decision = 'paid'
+        }
+      } else if (status.state === 'expired') {
+        if (status.received && status.received !== '0') {
+          decision = 'review'
+        } else if (current.attemptState === 'due' && !current.cancelled && current.payment === 'due') {
+          operate(db, 'bitcoin', { ref: current.ref, version: current.version, action: 'failed' })
+          decision = 'failed'
+        } else {
+          decision = 'expired'
+        }
+      }
+      db.run('UPDATE sattleme_invoices SET state=? WHERE attempt=?', decision, row.attempt)
+      db.event('bitcoin', decision, current.id)
+    })
+  }
 }
 async function checkout(db, service, owner, ref) {
+  if (service.kind === 'sattleme') return checkoutSattleme(db, service, owner, ref)
   const order = db.transaction(() => {
     const row = db.one(
       `SELECT o.*,a.id attempt,b.url,b.state FROM orders o JOIN attempts a ON a.sale=o.id AND a.state='due'
@@ -76,6 +208,7 @@ async function checkout(db, service, owner, ref) {
   return { url: invoice.checkoutUrl }
 }
 async function webhook(db, service, headers, raw) {
+  if (service.kind === 'sattleme') return
   check(service.verifyWebhook({ headers, body: raw }), 'Notification invalide.', 403)
   let data
   try {
@@ -117,4 +250,4 @@ async function webhook(db, service, headers, raw) {
     db.event('bitcoin', decision, row.id)
   })
 }
-module.exports = { configure, prepare, checkout, webhook }
+module.exports = { configure, prepare, checkout, webhook, pollPending }

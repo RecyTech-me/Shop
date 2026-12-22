@@ -345,3 +345,45 @@ test('Association documents render in V2 style and require V2 admin session', (t
   assert.equal(pdf.headers['Content-Type'], 'application/pdf')
   assert.equal(run('/association-documents/committee/..%2F..%2F.env', true).status, 404)
 })
+test('sattle.me creates checkout link, reuses open invoice and settles via polling', async (t) => {
+  const bitcoin = require('../bitcoin.cjs')
+  const db = database(':memory:')
+  t.after(() => db.close())
+  prepare(db)
+  bitcoin.prepare(db)
+  const { ref } = db.transaction(() =>
+    create(db, 'alice', {
+      lines: [{ product: 'hp240c', quantity: 1, variant: 'base', accessory: false }],
+      method: 'bitcoin',
+      pickup: true,
+      expected: 3150,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Test', lastName: 'Sattle', contactEmail: 'sattle@example.org' },
+    }),
+  )
+  const service = bitcoin.configure({ SATTLEME_INTEGRATION_KEY: 'sattleme_ck_test123' }, provider.origin)
+  assert.equal(service.kind, 'sattleme')
+  let created = 0,
+    state = 'open'
+  service.client = {
+    createInvoice: async (opts) => {
+      created++
+      assert.equal(opts.ref, ref)
+      assert.deepEqual(opts.fiat, { amount: '31.50', currency: 'CHF' })
+      assert.equal(opts.checkout, true)
+      assert.equal(opts.redirectUrl, provider.origin + '/#suivi/' + ref)
+      return { ref, sats: '45000', checkoutUrl: 'https://sattle.me/pay#c.test' }
+    },
+    getStatus: async () => ({ state, method: 'lightning', preimage: '00'.repeat(32) }),
+  }
+  const first = await bitcoin.checkout(db, service, 'alice', ref)
+  assert.deepEqual(first, { url: 'https://sattle.me/pay#c.test' })
+  assert.deepEqual(await bitcoin.checkout(db, service, 'alice', ref), first)
+  assert.equal(created, 1)
+  await bitcoin.pollPending(db, service)
+  assert.equal(db.one('SELECT payment FROM orders WHERE ref=?', ref).payment, 'due')
+  state = 'paid'
+  await bitcoin.pollPending(db, service)
+  assert.equal(db.one('SELECT payment FROM orders WHERE ref=?', ref).payment, 'paid')
+  assert.equal(db.one('SELECT state FROM sattleme_invoices WHERE ref=?', ref).state, 'paid')
+})

@@ -360,7 +360,7 @@ function drawSettings(key) {
           'Carte bancaire · Stripe',
           'Virement bancaire',
           'Espèces au retrait',
-          ...(data.bitcoin ? ['Bitcoin · Swiss Bitcoin Pay'] : []),
+          ...(data.bitcoin ? ['Bitcoin · sattle.me'] : []),
         ]
       : ['Paiements locaux'],
     reservations: ['Les réservations en cours conservent leur échéance.'],
