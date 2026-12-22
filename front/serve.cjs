@@ -21,11 +21,17 @@ const headers = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': require('./policy.cjs')(),
 }
-function serve(port = 4173, app = null, publicHost = null) {
+function serve(port = 4173, app = null, publicHost = null, stripe = false) {
   const responseHeaders = app
     ? {
         ...headers,
-        'Content-Security-Policy': require('./policy.cjs')(undefined, undefined, false, true),
+        ...(stripe
+          ? {
+              'Permissions-Policy':
+                'camera=(self), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://checkout.stripe.com")',
+            }
+          : {}),
+        'Content-Security-Policy': require('./policy.cjs')(undefined, undefined, false, true, stripe),
       }
     : headers
   const server = http

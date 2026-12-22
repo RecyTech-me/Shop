@@ -34,13 +34,13 @@ function prepareNotices(db) {
 async function checkout(db, provider, owner, ref) {
   const row = db.transaction(() => {
     const r = db.one(
-      `SELECT o.*,a.id attempt,c.url FROM orders o JOIN attempts a ON a.sale=o.id AND a.state='due'
+      `SELECT o.*,a.id attempt,c.session,c.url FROM orders o JOIN attempts a ON a.sale=o.id AND a.state='due'
       LEFT JOIN checkout c ON c.attempt=a.id WHERE o.owner=? AND o.ref=? AND o.method='card' AND o.payment='due' AND o.cancelled=0`,
       owner,
       ref,
     )
     check(r && r.expires > db.now(), 'Réservation indisponible.', 409)
-    if (!r.url) {
+    if (!r.url && !r.session) {
       check(
         r.expires - db.now() > 1810000,
         'Délai de paiement trop court. Annulez puis renouvelez la commande.',
@@ -51,30 +51,59 @@ async function checkout(db, provider, owner, ref) {
     return r
   })
   if (row.url) return { url: row.url }
-  const back = provider.origin + '/#suivi/' + ref
-  const session = await provider.stripe.checkout.sessions.create(
-    {
-      mode: 'payment',
-      allowed_payment_method_types: ['card'],
-      client_reference_id: ref,
-      expires_at: Math.floor(row.expires / 1000),
-      success_url: back,
-      cancel_url: back,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: 'chf',
-            unit_amount: row.total,
-            product_data: { name: 'RecyTech · ' + ref },
-          },
-        },
-      ],
-    },
-    { idempotencyKey: 'recytech-v2-session-' + ref + '-' + row.attempt },
+  const embedded = !!provider.publishableKey
+  if (row.session && embedded) {
+    const existing = await provider.stripe.checkout.sessions.retrieve(row.session)
+    if (existing.status === 'complete') return { complete: true }
+    if (existing.status === 'open' && existing.client_secret) {
+      return { clientSecret: existing.client_secret }
+    }
+  }
+  check(
+    row.expires - db.now() > 1810000,
+    'Délai de paiement trop court. Annulez puis renouvelez la commande.',
+    409,
   )
-  check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
-  db.run('UPDATE checkout SET session=?,url=? WHERE attempt=?', session.id, session.url, row.attempt)
+  const back = provider.origin + '/#suivi/' + ref
+  let email
+  try {
+    email = JSON.parse(row.contact).contactEmail || undefined
+  } catch {}
+  const params = {
+    mode: 'payment',
+    allowed_payment_method_types: ['card'],
+    client_reference_id: ref,
+    expires_at: Math.floor(row.expires / 1000),
+    locale: 'fr',
+    ...(email ? { customer_email: email } : {}),
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: 'chf',
+          unit_amount: row.total,
+          product_data: { name: 'RecyTech · ' + ref },
+        },
+      },
+    ],
+    ...(embedded
+      ? { ui_mode: 'embedded_page', return_url: back, redirect_on_completion: 'if_required' }
+      : { success_url: back, cancel_url: back }),
+  }
+  const session = await provider.stripe.checkout.sessions.create(params, {
+    idempotencyKey: 'recytech-v2-' + (embedded ? 'embedded-' : 'session-') + ref + '-' + row.attempt,
+  })
+  if (embedded) {
+    check(
+      typeof session.client_secret === 'string' && session.client_secret.includes('_secret_'),
+      'Paiement indisponible.',
+      502,
+    )
+    db.run('UPDATE checkout SET session=?,url=NULL WHERE attempt=?', session.id, row.attempt)
+  } else {
+    check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
+    db.run('UPDATE checkout SET session=?,url=? WHERE attempt=?', session.id, session.url, row.attempt)
+  }
   check(
     db.one(
       "SELECT 1 FROM orders WHERE id=? AND cancelled=0 AND payment='due' AND expires>?",
@@ -84,7 +113,7 @@ async function checkout(db, provider, owner, ref) {
     'Réservation indisponible.',
     409,
   )
-  return { url: session.url }
+  return embedded ? { clientSecret: session.client_secret } : { url: session.url }
 }
 function webhook(db, provider, raw, signature) {
   let event

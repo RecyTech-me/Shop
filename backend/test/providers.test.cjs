@@ -82,6 +82,53 @@ test('Stripe checks owner, signature, amount and idempotency', async (t) => {
   assert.equal(db.one("SELECT count(*) n FROM stripe_events WHERE decision='paid'").n, 1)
   assert.equal(db.one('SELECT count(*) n FROM mail').n, 2)
 })
+test('Stripe embedded checkout creates, reuses and settles embedded_page sessions', async (t) => {
+  const { db, ref, event } = fixture(t)
+  let created = 0,
+    status = 'open'
+  const embeddedProvider = {
+    ...provider,
+    publishableKey: 'pk_test_embedded',
+    stripe: {
+      webhooks: stripe.webhooks,
+      checkout: {
+        sessions: {
+          create: async (params, options) => {
+            created++
+            assert.equal(params.ui_mode, 'embedded_page')
+            assert.equal(params.redirect_on_completion, 'if_required')
+            assert.equal(params.return_url, 'https://example.org/#suivi/' + ref)
+            assert.equal(params.success_url, undefined)
+            assert.equal(params.cancel_url, undefined)
+            assert.equal(params.payment_method_types, undefined)
+            assert.deepEqual(params.allowed_payment_method_types, ['card'])
+            assert.equal(params.customer_email, 'test@example.org')
+            assert.ok(options.idempotencyKey.includes(ref))
+            return { id: 'cs_test', client_secret: 'cs_test_secret_123' }
+          },
+          retrieve: async (id) => {
+            assert.equal(id, 'cs_test')
+            return { id, status, client_secret: 'cs_test_secret_123' }
+          },
+        },
+      },
+    },
+  }
+  const first = await checkout(db, embeddedProvider, 'alice', ref)
+  assert.deepEqual(first, { clientSecret: 'cs_test_secret_123' })
+  assert.equal(db.one('SELECT url FROM checkout').url, null)
+  const second = await checkout(db, embeddedProvider, 'alice', ref)
+  assert.deepEqual(second, { clientSecret: 'cs_test_secret_123' })
+  assert.equal(created, 1)
+  status = 'complete'
+  assert.deepEqual(await checkout(db, embeddedProvider, 'alice', ref), { complete: true })
+  event('embedded-paid')
+  assert.equal(db.one('SELECT payment FROM orders').payment, 'paid')
+  const policy = require('../../front/policy.cjs')
+  assert.doesNotMatch(policy(), /stripe\.com/)
+  assert.match(policy(undefined, undefined, false, true, true), /https:\/\/js\.stripe\.com/)
+  assert.match(policy(undefined, undefined, false, true, true), /frame-src .*stripe\.com/)
+})
 test('Late payments require review without reclaiming stock', async (t) => {
   const { db, ref, event, tick } = fixture(t)
   await checkout(db, provider, 'alice', ref)

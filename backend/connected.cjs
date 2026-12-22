@@ -65,6 +65,8 @@ function services(env) {
       env.STRIPE_V2_WEBHOOK_SECRET?.startsWith('whsec_'),
     'Configuration Stripe V2 incomplète.',
   )
+  const pk = env.STRIPE_PUBLISHABLE_KEY?.trim() || ''
+  const publishableKey = pk.startsWith(live ? 'pk_live_' : 'pk_test_') ? pk : null
   const transport = mailTransport(env)
   return {
     origin,
@@ -73,6 +75,7 @@ function services(env) {
     transport,
     from: env.SMTP_FROM_EMAIL,
     stripe: new (require('stripe'))(env.STRIPE_SECRET_KEY, { timeout: 15000 }),
+    publishableKey,
     secret: env.STRIPE_V2_WEBHOOK_SECRET,
   }
 }

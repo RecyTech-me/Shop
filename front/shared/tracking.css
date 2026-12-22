@@ -367,3 +367,22 @@
   border-radius: 12px;
   background: var(--tint);
 }
+#stripeWidget {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  background: white;
+  overflow: hidden;
+}
+#stripeWidget .stripe-loading {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  #stripeWidget {
+    padding: 8px;
+  }
+}

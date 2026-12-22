@@ -2,6 +2,7 @@ function route(initial = false) {
   lookupTask?.abort()
   checkoutAttempt++
   const slug = location.hash.slice(1) || 'catalogue'
+  if (!slug.startsWith('suivi/')) clearStripeWidget()
   if ($('photoZoom').open) $('photoZoom').close()
   for (const page of document.querySelectorAll('main')) page.hidden = true
   currentProduct = null

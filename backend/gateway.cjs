@@ -72,7 +72,11 @@ function boot(live, folder) {
   const load = require('node:module').createRequire(path.join(live, 'server.js'))
   load('dotenv').config({ path: path.join(live, '.env'), quiet: true })
   const env = JSON.parse(fs.readFileSync(path.join(folder, 'settings.json'), 'utf8'))
-  const provider = services({ ...env, STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY })
+  const provider = services({
+    ...env,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
+  })
   const smtp = require('./smtp.cjs')
   const file = path.join(folder, 'smtp.json')
   provider.smtp = smtp.manage(

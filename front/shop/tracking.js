@@ -72,22 +72,38 @@ function renderOrder(message = '') {
               : stage === 1
                 ? 'Nous préparons vos articles pour l’envoi.'
                 : 'Votre commande est en route.'
-  $('payCard').textContent = method === 'bitcoin' ? 'Payer en bitcoin' : 'Payer par carte'
-  $('payCard').hidden = !(
+  const canEmbed =
     externalServices &&
+    !!stripePublishableKey &&
     !cancelled &&
+    !order.expired &&
     payment === 'due' &&
-    ['card', 'bitcoin'].includes(method)
-  )
+    method === 'card'
+  $('payCard').textContent = method === 'bitcoin' ? 'Payer en bitcoin' : 'Payer par carte'
+  if (canEmbed) {
+    $('payCard').hidden = true
+  } else {
+    clearStripeWidget()
+    $('payCard').hidden = !(
+      externalServices &&
+      !cancelled &&
+      !order.expired &&
+      payment === 'due' &&
+      ['card', 'bitcoin'].includes(method)
+    )
+  }
   if (order.expired) {
     $('orderState').textContent = 'Réservation expirée'
     $('orderNote').textContent = 'Les articles sont de nouveau disponibles à la vente.'
   } else if (connected && !cancelled && payment === 'due' && ['card', 'bitcoin'].includes(method)) {
     $('orderState').textContent = 'Paiement en attente'
     $('orderNote').textContent = externalServices
-      ? 'Le statut sera actualisé après confirmation du paiement.'
+      ? canEmbed
+        ? 'Complétez le règlement par carte ci-dessous.'
+        : 'Le statut sera actualisé après confirmation du paiement.'
       : 'Paiement local en attente de confirmation. Aucun débit réel.'
   }
+  if (canEmbed) mountStripeWidget(order)
   $('resolvePayment').hidden = !canPay()
   $('editContact').hidden = $('cancelOrder').hidden = !canEdit()
   $('editDelivery').hidden = pickup || !canEdit()
@@ -304,10 +320,133 @@ $('trackForm').addEventListener('submit', (e) => {
   $('trackTitle').focus()
   window.scrollTo(0, 0)
 })
+let stripeScriptPromise = null,
+  stripeClient = null,
+  stripeClientKey = '',
+  stripeEmbedded = null,
+  stripeEmbeddedRef = '',
+  stripeMountSeq = 0,
+  stripePollTimer = null
+function clearStripeWidget() {
+  stripeMountSeq++
+  if (stripePollTimer) {
+    clearTimeout(stripePollTimer)
+    stripePollTimer = null
+  }
+  if (stripeEmbedded) {
+    try {
+      stripeEmbedded.destroy()
+    } catch {}
+    stripeEmbedded = null
+    stripeEmbeddedRef = ''
+  }
+  const box = $('stripeWidget')
+  if (box) {
+    box.hidden = true
+    box.replaceChildren()
+  }
+}
+function loadStripeClient(key) {
+  if (stripeClient && stripeClientKey === key) return Promise.resolve(stripeClient)
+  const ready =
+    typeof window.Stripe === 'function'
+      ? Promise.resolve()
+      : (stripeScriptPromise ||= new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+          script.src = 'https://js.stripe.com/v3/'
+          script.onload = resolve
+          script.onerror = () => {
+            stripeScriptPromise = null
+            reject(Error('Impossible de charger Stripe.'))
+          }
+          document.head.append(script)
+        }))
+  return ready.then(() => {
+    if (typeof window.Stripe !== 'function') throw Error('Impossible de charger Stripe.')
+    stripeClient = window.Stripe(key, { locale: 'fr' })
+    stripeClientKey = key
+    return stripeClient
+  })
+}
+function pollStripePaid(ref, attempt = 0) {
+  clearStripeWidget()
+  const seq = stripeMountSeq
+  $('orderNote').textContent = 'Paiement confirmé. Mise à jour de votre commande…'
+  stripePollTimer = setTimeout(async () => {
+    if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
+    try {
+      await syncStore()
+      const updated = sessionOrders.get(ref)
+      if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
+      if (updated && updated.payment === 'paid') {
+        order = updated
+        renderOrder('Paiement confirmé.')
+        render()
+        return
+      }
+    } catch {}
+    if (attempt < 8) pollStripePaid(ref, attempt + 1)
+    else $('orderNote').textContent = 'Paiement reçu. Rechargez la page dans un instant.'
+  }, attempt === 0 ? 600 : 1200)
+}
+async function mountStripeWidget(current) {
+  if (stripeEmbedded && stripeEmbeddedRef === current.ref) return
+  clearStripeWidget()
+  const seq = ++stripeMountSeq
+  const box = $('stripeWidget')
+  const loading = document.createElement('p')
+  loading.className = 'stripe-loading'
+  loading.textContent = 'Chargement du paiement sécurisé…'
+  box.replaceChildren(loading)
+  box.hidden = false
+  try {
+    const data = await shopRequest('checkout', { ref: current.ref })
+    if (seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref) return
+    if (data.complete) {
+      pollStripePaid(current.ref)
+      return
+    }
+    if (data.url) {
+      clearStripeWidget()
+      $('payCard').hidden = false
+      return
+    }
+    if (typeof data.clientSecret !== 'string' || !data.clientSecret.includes('_secret_'))
+      throw Error('Lien de paiement invalide.')
+    const stripe = await loadStripeClient(stripePublishableKey)
+    if (seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref) return
+    const init = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout
+    if (typeof init !== 'function') throw Error('Paiement intégré indisponible.')
+    const instance = await init.call(stripe, {
+      fetchClientSecret: async () => data.clientSecret,
+      onComplete: () => pollStripePaid(current.ref),
+    })
+    if (seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref) {
+      try {
+        instance.destroy()
+      } catch {}
+      return
+    }
+    stripeEmbedded = instance
+    stripeEmbeddedRef = current.ref
+    box.replaceChildren()
+    instance.mount('#stripeWidget')
+  } catch (error) {
+    if (seq !== stripeMountSeq) return
+    clearStripeWidget()
+    $('orderNote').textContent = error.message
+    $('payCard').hidden = false
+  }
+}
 $('payCard').onclick = async () => {
+  const current = order
+  if (current.method === 'card' && stripePublishableKey) {
+    $('payCard').hidden = true
+    mountStripeWidget(current)
+    return
+  }
   $('payCard').disabled = true
   try {
-    const current = order
     const { url } = await shopRequest('checkout', { ref: current.ref })
     if (current !== order || location.hash !== '#suivi/' + current.ref) return
     if (

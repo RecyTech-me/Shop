@@ -338,6 +338,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           return {
             external: !!provider,
             bitcoin: !!provider?.bitcoin,
+            stripeKey: provider?.publishableKey || null,
             rules: require('./shop-rules.cjs').rules(db),
             stock: [...catalog(db, true).values()].flatMap((p) =>
               p.variants.map((v) => ({
@@ -477,6 +478,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       return true
     },
     secure ? new URL(provider.origin).host : null,
+    !!provider?.publishableKey,
   )
   if (provider) {
     let sending = false

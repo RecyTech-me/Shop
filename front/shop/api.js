@@ -11,11 +11,13 @@ async function shopRequest(path, input) {
   if (!response.ok) throw Error(data.error || 'Service indisponible.')
   return data
 }
-let externalServices = false
+let externalServices = false,
+  stripePublishableKey = ''
 const publishedSlugs = new Set()
 async function syncStore() {
   const data = await shopRequest('session')
   externalServices = !!data.external
+  stripePublishableKey = data.stripeKey || ''
   Object.assign(shippingRules, data.rules)
   Object.assign(paymentRules, data.rules)
   if (externalServices && !data.bitcoin) paymentRules.bitcoin = false
