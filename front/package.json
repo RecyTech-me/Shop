@@ -8,7 +8,7 @@
     "format": "prettier --write \"*.cjs\" \"{shop,admin,shared}/**/*.{js,css}\" \"tests/**/*.cjs\""
   },
   "devDependencies": {
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "jsdom": "31.3.0",
     "prettier": "3.10.3"
   },
