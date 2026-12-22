@@ -277,14 +277,12 @@ function updatePurchase() {
       if (match) selectedSpecs.set(match[1], match[2])
     }
   }
+  const grams = v.parts?.some((part) => part.grams === 0)
+    ? 0
+    : (v.grams ?? productWeight(currentProduct))
   $('specList').innerHTML = [
     ...getModel(currentProduct).specs,
-    [
-      'Poids',
-      (v.grams || productWeight(currentProduct)) > 0
-        ? weightLabel(v.grams || productWeight(currentProduct))
-        : 'À confirmer',
-    ],
+    ['Poids', grams > 0 ? weightLabel(grams) : 'À confirmer'],
   ]
     .map(
       ([key, val]) =>
@@ -430,7 +428,7 @@ function updateDock() {
   const slot = $('buySlot'),
     button = $('addButton')
   const rect = slot.getBoundingClientRect()
-  const dock = innerWidth <= 720 && rect.width > 0 && (rect.bottom > innerHeight - 8 || rect.top < 0)
+  const dock = innerWidth <= 720 && rect.width > 0 && rect.bottom < 0
   if (dock) slot.style.minHeight = button.offsetHeight + 'px'
   else slot.style.minHeight = ''
   slot.classList.toggle('docked', dock)

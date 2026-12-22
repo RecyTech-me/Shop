@@ -155,6 +155,18 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
         await page.waitForSelector('#orderState:has-text("En préparation")')
         assert(await page.isHidden('#cancelOrder'))
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+        const code = db.transaction(() => issue(db, page.url().split('/').at(-1), 'demo@example.org'))
+        assert.ok(code)
+        const recovery = await browser.newPage()
+        await recovery.goto(origin + '/#suivi')
+        await recovery.waitForSelector('#lookup')
+        // Continue in the already open shop, then try the same single-use link again.
+        await recovery.evaluate((token) => (location.hash = 'acces/' + token), code)
+        await recovery.waitForSelector('#tracking:visible')
+        assert.equal(await recovery.innerText('#orderRef'), ref)
+        await recovery.evaluate((token) => (location.hash = 'acces/' + token), code)
+        await recovery.waitForSelector('#lookupHeading:has-text("Lien expiré ou invalide")')
+        await recovery.close()
         assert.deepEqual(errors, [])
       } catch (e) {
         console.log('admin', (await admin.innerText('body')).slice(0, 300))

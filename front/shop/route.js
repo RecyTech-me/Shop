@@ -55,9 +55,25 @@ function route(initial = false) {
     if (!$('listing').hidden) window.scrollTo(0, target)
   })
 }
+async function redeemAccessLink(hash) {
+  history.replaceState(null, '', '#suivi')
+  let destination = '#suivi/invalide'
+  try {
+    const { ref } = await shopRequest('exchange', { key: hash.slice(7) })
+    await syncStore()
+    destination = '#suivi/' + ref
+  } catch {
+    // The lookup page can request a replacement for an invalid or used link.
+  }
+  if (location.hash === '#suivi') history.replaceState(null, '', destination)
+}
 function initializeShop() {
   window.addEventListener('hashchange', async () => {
-    const hash = location.hash
+    let hash = location.hash
+    if (connected && hash.startsWith('#acces/')) {
+      await redeemAccessLink(hash)
+      hash = location.hash
+    }
     if (connected && (hash === '#suivi' || hash.startsWith('#suivi/'))) {
       try {
         await syncStore()
@@ -76,19 +92,10 @@ function initializeShop() {
   setPageTitle()
 }
 async function openConnected() {
-  const link = location.hash.startsWith('#acces/') ? location.hash.slice(7) : null
-  if (link) history.replaceState(null, '', '#suivi')
+  const accessHash = location.hash.startsWith('#acces/') ? location.hash : null
   try {
     await syncStore()
-    if (link) {
-      try {
-        const { ref } = await shopRequest('exchange', { key: link })
-        await syncStore()
-        history.replaceState(null, '', '#suivi/' + ref)
-      } catch {
-        history.replaceState(null, '', '#suivi/invalide')
-      }
-    }
+    if (accessHash && location.hash === accessHash) await redeemAccessLink(accessHash)
     initializeShop()
   } catch {
     showInfo('indisponible')

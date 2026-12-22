@@ -142,7 +142,14 @@ async function changeConnected() {
     sessionOrders.set(record.ref, changed)
     if (order === record && location.hash === '#suivi/' + record.ref) {
       order = changed
-      renderOrder('Modifications enregistrées.')
+      const message =
+        {
+          cancelOrder: 'Commande annulée.',
+          resolvePayment: 'Mode de paiement mis à jour.',
+          askReturn: 'Demande de retour enregistrée.',
+          askWarranty: 'Demande de garantie enregistrée.',
+        }[change.action] || 'Modifications enregistrées.'
+      renderOrder(message)
     }
     await syncStore()
     render()

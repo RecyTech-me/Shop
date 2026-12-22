@@ -232,8 +232,9 @@ function beginAction(id) {
         radio.parentElement.removeAttribute('id')
         radio.disabled = radio.parentElement.hidden = !order.pickup || paymentRules.cash === false
       }
-      radio.checked = radio.value === order.method
+      radio.checked = !radio.disabled && radio.value === order.method
     }
+    if (!methods.querySelector(':checked')) methods.querySelector('input:not(:disabled)').checked = true
     fields.append(methods)
     methods.addEventListener('change', paymentPreview)
     paymentPreview()
@@ -246,7 +247,7 @@ function beginAction(id) {
         new Option(x.name + ' · ' + x.configuration + (x.accessory ? ' · Câble vidéo' : ''), i),
       ),
     )
-    $('saveAction').textContent = 'Simuler la demande'
+    $('saveAction').textContent = connected ? 'Envoyer la demande' : 'Simuler la demande'
   }
   $('actionTitle').focus()
   $('trackForm').scrollIntoView?.({ block: 'nearest' })
