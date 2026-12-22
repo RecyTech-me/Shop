@@ -257,7 +257,7 @@ test('Bitcoin verifies invoice, rejects forged callbacks and never creates two i
   assert.equal(db.one('SELECT payment FROM orders').payment, 'paid')
   assert.equal(db.one('SELECT count(*) n FROM mail').n, 2)
 })
-test('Cutover gate blocks writes and only delegates historical routes', (t) => {
+test('Cutover gate redirects legacy pages to V2 and only delegates webhooks/static', (t) => {
   const { db } = fixture(t)
   let open = false
   const hits = []
@@ -267,14 +267,27 @@ test('Cutover gate blocks writes and only delegates historical routes', (t) => {
     db,
   )
   const res = {
-    writeHead(status) {
+    writeHead(status, headers = {}) {
       this.status = status
+      this.headers = headers
     },
     end() {},
   }
   assert.equal(gate({ method: 'POST', url: '/api/orders' }, res), true)
   assert.equal(res.status, 503)
   open = true
+  for (const [url, location] of [
+    ['/politique-confidentialite', '/#politique-confidentialite'],
+    ['/conditions-generales-de-vente', '/#conditions-generales-de-vente'],
+    ['/remboursements-retours', '/#remboursements-retours'],
+    ['/admin/login', '/admin'],
+    ['/admin/orders', '/admin'],
+    ['/checkout/success', '/#suivi'],
+  ]) {
+    assert.equal(gate({ method: 'GET', url }, res), true)
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.Location, location)
+  }
   for (const url of [
     '/api/orders',
     '/checkout',
@@ -283,7 +296,52 @@ test('Cutover gate blocks writes and only delegates historical routes', (t) => {
     '/admin/products/new',
   ])
     assert.equal(gate({ method: 'POST', url }, res), false)
-  for (const url of ['/admin/orders/12/update', '/webhooks/stripe'])
+  assert.equal(gate({ method: 'GET', url: '/association-documents/committee' }, res), false)
+  for (const url of ['/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'])
     assert.equal(gate({ method: 'POST', url }, res), true)
-  assert.deepEqual(hits, ['/admin/orders/12/update', '/webhooks/stripe'])
+  assert.deepEqual(hits, ['/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'])
+})
+test('Association documents render in V2 style and require V2 admin session', (t) => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const assoc = require('../association-documents.cjs')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-docs-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(dir, 'committee'))
+  fs.writeFileSync(path.join(dir, 'committee', 'pv-comité-04.04.2025.pdf'), '%PDF-1.4\n')
+  const run = (url, admin) => {
+    let status = 0,
+      headers = {},
+      body = null
+    const handled = assoc.handle(
+      { method: 'GET', url },
+      {
+        writeHead(s, h) {
+          status = s
+          headers = h
+        },
+        end(b) {
+          body = b
+        },
+      },
+      {},
+      url,
+      () => admin,
+      dir,
+    )
+    return { handled, status, headers, body }
+  }
+  const anon = run('/association-documents/committee', false)
+  assert.equal(anon.handled, true)
+  assert.equal(anon.status, 302)
+  assert.equal(anon.headers.Location, '/admin')
+  const page = run('/association-documents/committee', true)
+  assert.equal(page.status, 200)
+  assert.match(page.body.toString(), /\/index\.css/)
+  assert.match(page.body.toString(), /Documents du comité/)
+  const pdf = run('/association-documents/committee/' + encodeURIComponent('pv-comité-04.04.2025.pdf'), true)
+  assert.equal(pdf.status, 200)
+  assert.equal(pdf.headers['Content-Type'], 'application/pdf')
+  assert.equal(run('/association-documents/committee/..%2F..%2F.env', true).status, 404)
 })

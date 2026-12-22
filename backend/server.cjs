@@ -37,6 +37,7 @@ async function body(req, raw = false) {
 }
 const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
+const assocDocs = require('./association-documents.cjs')
 function start(db, port = 4174, provider = null, gateway = null) {
   require('./admin.cjs').importHistory(db)
   photos.prepare(db)
@@ -83,6 +84,17 @@ function start(db, port = 4174, provider = null, gateway = null) {
       providers.webhook(db, provider, await body(req, true), req.headers['stripe-signature'])
       return json({ ok: true })
     }
+    if (
+      assocDocs.handle(
+        req,
+        res,
+        headers,
+        url,
+        () => !!session(db, req, 'rt_admin', 'admin'),
+        provider?.documentsDir,
+      )
+    )
+      return
     if (Object.hasOwn(pages, url)) {
       check(req.method === 'GET' || req.method === 'HEAD', 'Méthode invalide.', 405)
       res.writeHead(200, {
@@ -462,6 +474,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
       const url = req.url.split('?')[0]
       if (
         !Object.hasOwn(pages, url) &&
+        url !== '/association-documents' &&
+        !url.startsWith('/association-documents/') &&
         !url.startsWith('/api/') &&
         !url.startsWith('/products/') &&
         url !== '/wp-json/wc/v3/products'

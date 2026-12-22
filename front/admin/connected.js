@@ -444,6 +444,8 @@ function drawSettings(key) {
   if (id === 'association') {
     const a = el('a', 'Ouvrir la boutique →', 'pref-link')
     a.href = '/'
-    box.append(a)
+    const docs = el('a', 'Documents de l’association →', 'pref-link')
+    docs.href = '/association-documents/committee'
+    box.append(a, ' ', docs)
   }
 }

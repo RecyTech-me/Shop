@@ -142,18 +142,13 @@ function connectedOrder(o) {
   $('editDispatch').hidden = !!(o.archived || o.cancelled)
   $('editDispatch').onclick = () => editShipment(o, save)
   refreshDocuments()
-  const legacy = '/admin/orders/' + o.id
-  if (o.archived) {
-    const link = el('a', 'Ouvrir le dossier historique →', 'pref-link')
-    link.href = legacy
-    info.append(link)
-  } else if (!info.childElementCount) info.append(el('p', 'Aucune instruction enregistrée.'))
-  for (const [id, file, fn] of [
-    ['invoiceDoc', 'invoice.pdf', () => openDocument(true)],
-    ['deliveryDoc', 'delivery-slip.pdf', () => openDocument(false)],
-    ['addressDoc', 'shipping-label.pdf', () => showLabel(0)],
+  if (!info.childElementCount) info.append(el('p', 'Aucune instruction enregistrée.'))
+  for (const [id, fn] of [
+    ['invoiceDoc', () => openDocument(true)],
+    ['deliveryDoc', () => openDocument(false)],
+    ['addressDoc', () => showLabel(0)],
   ])
-    $(id).onclick = o.archived ? () => location.assign(legacy + '/' + file) : fn
+    $(id).onclick = fn
   $('correspondence').hidden = false
   $('contactClient').hidden = !!o.archived || !o.contactEmail
   $('mailHistory').replaceChildren()
@@ -210,24 +205,35 @@ function editShipment(o, save) {
   $('dispatchPhone').value = o.phone || ''
   for (const id of ['handoff', 'preparation', 'staffNote']) $(id).value = o[id] || ''
   $('handoffLabel').hidden = !o.pickup
-  $('parcelFields').hidden = !o.parcels.length
-  $('addParcel').hidden = !!o.pickup
-  $('parcelRows').replaceChildren()
+  $('parcelFields').hidden = !!o.pickup
+  const parcelRows = $('parcelRows')
+  parcelRows.replaceChildren()
+  function numberParcels() {
+    for (const [index, row] of [...parcelRows.children].entries()) {
+      row.querySelector('.parcel-carrier').firstChild.textContent =
+        'Colis ' + (index + 1) + ' · Transporteur'
+    }
+  }
   function addParcel(p) {
     const row = el('div', '', 'co-fields')
-    $('parcelRows').append(row)
-    if (!p.grams) row.append(button('Retirer le colis', () => row.remove()))
-    const i = $('parcelRows').childElementCount - 1
-    return ['carrier', 'parcelRef'].map((key, j) => {
-      const label = el('label', j ? 'N° de suivi' : 'Colis ' + (i + 1) + ' · Transporteur')
-      const field = Object.assign(el('input'), { value: p[key] || '', maxLength: j ? 120 : 90 })
-      label.append(field)
-      row.append(label)
-      return field
-    })
+    const carrier = el('label', 'Transporteur', 'parcel-carrier')
+    const number = el('label', 'N° de suivi')
+    carrier.append(Object.assign(el('input'), { value: p.carrier || '', maxLength: 90 }))
+    number.append(Object.assign(el('input'), { value: p.parcelRef || '', maxLength: 120 }))
+    row.append(carrier, number)
+    if (!p.grams)
+      row.append(
+        button('Retirer le colis', () => {
+          row.remove()
+          numberParcels()
+        }),
+      )
+    parcelRows.append(row)
+    numberParcels()
+    return carrier.querySelector('input')
   }
-  o.parcels.forEach(addParcel)
-  $('addParcel').onclick = () => addParcel({})
+  if (!o.pickup) o.parcels.forEach(addParcel)
+  $('addParcel').onclick = () => addParcel({}).focus()
   $('dispatchCancel').onclick = () => $('dispatchDialog').close()
   $('dispatchForm').onsubmit = (e) => {
     e.preventDefault()

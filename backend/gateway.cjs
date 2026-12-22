@@ -36,31 +36,29 @@ function gateway(legacy, ready, db) {
       res.end()
       return true
     }
-    if (read && ['/cart', '/checkout', '/admin/'].includes(url)) {
-      res.writeHead(302, { Location: url === '/admin/' ? '/admin' : '/#panier' })
+    const redirects = {
+      '/cart': '/#panier',
+      '/checkout': '/#panier',
+      '/checkout/success': '/#suivi',
+      '/checkout/cancel': '/#suivi',
+      '/politique-confidentialite': '/#politique-confidentialite',
+      '/conditions-generales-de-vente': '/#conditions-generales-de-vente',
+      '/remboursements-retours': '/#remboursements-retours',
+      '/admin/': '/admin',
+      '/admin/login': '/admin',
+      '/admin/orders': '/admin',
+      '/admin/analytics': '/admin',
+    }
+    if (read && Object.hasOwn(redirects, url)) {
+      res.writeHead(302, { Location: redirects[url] })
       res.end()
       return true
     }
-    // Historical documents, orders and callbacks only. Never accept a second checkout.
-    const archive =
-      read &&
-      (/^\/admin\/(login|orders|analytics)$/.test(url) ||
-        /^\/admin\/orders\/\d+(\/(invoice|delivery-slip|shipping-label)\.pdf)?$/.test(url) ||
-        /^\/(association-documents|static)\/[a-zA-Z0-9_%.\/-]+$/.test(url) ||
-        [
-          '/checkout/success',
-          '/checkout/cancel',
-          '/politique-confidentialite',
-          '/conditions-generales-de-vente',
-          '/remboursements-retours',
-        ].includes(url))
-    const update =
-      req.method === 'POST' &&
-      (/^\/admin\/orders\/\d+\/(update|retry-emails|send-email)$/.test(url) ||
-        ['/admin/login', '/admin/logout', '/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'].includes(
-          url,
-        ))
-    if (archive || update) {
+    // Keep only legacy static uploads and legacy webhooks for backward compatibility.
+    const legacyStatic = read && /^\/static\/[a-zA-Z0-9_%.\/-]+$/.test(url)
+    const legacyWebhook =
+      req.method === 'POST' && ['/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'].includes(url)
+    if (legacyStatic || legacyWebhook) {
       legacy(req, res)
       return true
     }
@@ -77,6 +75,9 @@ function boot(live, folder) {
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
   })
+  provider.documentsDir = path.resolve(
+    process.env.ASSOCIATION_DOCUMENTS_PATH || path.join(live, 'private-documents'),
+  )
   const smtp = require('./smtp.cjs')
   const file = path.join(folder, 'smtp.json')
   provider.smtp = smtp.manage(
