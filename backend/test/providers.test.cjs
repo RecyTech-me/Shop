@@ -220,43 +220,6 @@ test('proxy host, secure cookies and refusal of simulated payments', async (t) =
   assert.equal(db.one('SELECT payment FROM orders').payment, 'due')
 })
 
-test('Bitcoin verifies invoice, rejects forged callbacks and never creates two invoices', async (t) => {
-  const bitcoin = require('../bitcoin.cjs')
-  const db = database(':memory:')
-  t.after(() => db.close())
-  prepare(db)
-  bitcoin.prepare(db)
-  const { ref } = db.transaction(() =>
-    create(db, 'alice', {
-      lines: [{ product: 'hp240c', quantity: 1, variant: 'base', accessory: false }],
-      method: 'bitcoin',
-      pickup: true,
-      expected: 3150,
-      key: crypto.randomUUID(),
-      contact: { firstName: 'Test', lastName: 'Test', contactEmail: 'test@example.org' },
-    }),
-  )
-  const service = bitcoin.configure(
-    { SWISS_BITCOIN_PAY_API_KEY: 'test', SWISS_BITCOIN_PAY_WEBHOOK_SECRET: secret },
-    provider.origin,
-  )
-  let count = 0
-  service.createInvoice = async (o) => {
-    assert.equal(o.amount_cents, 3150)
-    count++
-    return { id: 'invoice', checkoutUrl: 'https://example.org/pay' }
-  }
-  service.fetchInvoice = async (id) => ({ id, amount: 31.5, unit: 'CHF', isPaid: true })
-  const link = await bitcoin.checkout(db, service, 'alice', ref)
-  assert.deepEqual(await bitcoin.checkout(db, service, 'alice', ref), link)
-  assert.equal(count, 1)
-  const raw = Buffer.from('{"id":"invoice"}')
-  await assert.rejects(bitcoin.webhook(db, service, {}, raw), /invalide/)
-  for (let i = 0; i < 2; i++)
-    await bitcoin.webhook(db, service, { 'x-recytech-webhook-secret': secret }, raw)
-  assert.equal(db.one('SELECT payment FROM orders').payment, 'paid')
-  assert.equal(db.one('SELECT count(*) n FROM mail').n, 2)
-})
 test('Cutover gate redirects legacy pages to V2 and only delegates webhooks/static', (t) => {
   const { db } = fixture(t)
   let open = false
@@ -297,9 +260,8 @@ test('Cutover gate redirects legacy pages to V2 and only delegates webhooks/stat
   ])
     assert.equal(gate({ method: 'POST', url }, res), false)
   assert.equal(gate({ method: 'GET', url: '/association-documents/committee' }, res), false)
-  for (const url of ['/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'])
-    assert.equal(gate({ method: 'POST', url }, res), true)
-  assert.deepEqual(hits, ['/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'])
+  assert.equal(gate({ method: 'POST', url: '/webhooks/stripe' }, res), true)
+  assert.deepEqual(hits, ['/webhooks/stripe'])
 })
 test('Association documents render in V2 style and require V2 admin session', (t) => {
   const fs = require('node:fs')

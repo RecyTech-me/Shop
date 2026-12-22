@@ -76,10 +76,6 @@ function start(db, port = 4174, provider = null, gateway = null) {
           seconds +
           (secure ? '; Secure' : ''),
       )
-    if (provider?.bitcoin && post && url === '/api/bitcoin/webhook') {
-      await bitcoin.webhook(db, provider.bitcoin, req.headers, await body(req, true))
-      return json({ ok: true })
-    }
     if (provider && post && url === '/api/stripe/webhook') {
       providers.webhook(db, provider, await body(req, true), req.headers['stripe-signature'])
       return json({ ok: true })
@@ -325,7 +321,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
                   : [],
               reviews: provider
                 ? db.all(
-                    "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'Bitcoin '||b.attempt FROM bitcoin_invoices b JOIN attempts a ON a.id=b.attempt JOIN orders o ON o.id=a.sale WHERE b.state IN ('review','creating') UNION ALL SELECT o.ref,'sattle.me '||s.attempt FROM sattleme_invoices s JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale WHERE s.state='review'",
+                    "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'sattle.me '||s.attempt FROM sattleme_invoices s JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale WHERE s.state='review'",
                   )
                 : [],
             },

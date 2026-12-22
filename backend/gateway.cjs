@@ -56,8 +56,7 @@ function gateway(legacy, ready, db) {
     }
     // Keep only legacy static uploads and legacy webhooks for backward compatibility.
     const legacyStatic = read && /^\/static\/[a-zA-Z0-9_%.\/-]+$/.test(url)
-    const legacyWebhook =
-      req.method === 'POST' && ['/webhooks/stripe', '/webhooks/swiss-bitcoin-pay'].includes(url)
+    const legacyWebhook = req.method === 'POST' && url === '/webhooks/stripe'
     if (legacyStatic || legacyWebhook) {
       legacy(req, res)
       return true

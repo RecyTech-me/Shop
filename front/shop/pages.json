@@ -22,7 +22,7 @@
           "le contenu du panier et certaines préférences de commande, au moyen d'une session technique et de cookies strictement nécessaires au fonctionnement du site",
           "les coordonnées de contact et de commande : nom, e-mail, adresses de facturation et de livraison, téléphone si vous le fournissez, notes de commande",
           "les détails de commande : produits commandés, mode de livraison, mode de paiement, montant, numéro de commande et statut de paiement",
-          "les références techniques transmises par les prestataires de paiement lorsque vous choisissez Stripe, Swiss Bitcoin Pay ou le virement bancaire"
+          "les références techniques transmises par les prestataires de paiement lorsque vous choisissez Stripe, sattle.me ou le virement bancaire"
         ]
       },
       {
@@ -46,7 +46,7 @@
           "Selon le mode de paiement choisi, certaines données peuvent être transmises à nos prestataires de paiement, à des prestataires logistiques ou à notre infrastructure d'envoi d'e-mails afin de permettre l'exécution de la commande et le suivi client."
         ],
         "bullets": [
-          "prestataires de paiement, notamment Stripe pour le paiement par carte et Swiss Bitcoin Pay pour le paiement bitcoin",
+          "prestataires de paiement, notamment Stripe pour le paiement par carte et sattle.me pour le paiement bitcoin",
           "prestataires de livraison ou transporteurs lorsque vous choisissez une expédition",
           "prestataire SMTP ou infrastructure d'envoi d'e-mails pour les confirmations automatiques de commande, les notifications à l’équipe et les messages de suivi envoyés depuis l’administration",
           "autorités ou conseillers lorsque la loi l'exige ou lorsqu'il faut faire valoir ou défendre des droits"
