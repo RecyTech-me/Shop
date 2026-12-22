@@ -1422,10 +1422,29 @@ main.shell {
   position: relative;
 }
 .catalogue .pack-card .photo {
-  background: #f4f9f0;
+  background: #102f24;
 }
-.catalogue .seasonal.pack-card .photo {
-  background: #e3f2d8;
+.catalogue .pack-card .photo img.pack-backdrop {
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  object-fit: cover;
+  filter: blur(16px) saturate(1.1) brightness(0.9);
+  transform: scale(1.08);
+  pointer-events: none;
+}
+.catalogue .pack-card:hover .photo img.pack-backdrop {
+  transform: scale(1.1);
+}
+.catalogue .pack-card .photo img.pack-front {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.24);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .product:hover .framed {
