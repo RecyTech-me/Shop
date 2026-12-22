@@ -58,6 +58,13 @@ const { pathToFileURL } = require('node:url')
       renderOrder()
     })
     await p.click('#resolvePayment')
+    const retryOptions = p.locator('#actionFields .co-methods label:visible')
+    assert((await retryOptions.count()) > 0)
+    assert(
+      await retryOptions.evaluateAll((labels) =>
+        labels.every((label) => getComputedStyle(label).display === 'flex'),
+      ),
+    )
     await p.click('input[name=retry][value=transfer]')
     await p.click('#saveAction')
     await p.waitForSelector('#transferInfo')

@@ -272,7 +272,7 @@
 #tracking .co-item strong {
   white-space: nowrap;
 }
-#trackForm label {
+#trackForm label:not(.co-methods label) {
   display: block;
   min-width: 0;
 }
