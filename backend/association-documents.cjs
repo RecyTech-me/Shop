@@ -1,5 +1,12 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const crypto = require('node:crypto')
+
+function cssVersion() {
+  const file = path.resolve(__dirname, '../front/dist/index.css')
+  if (!fs.existsSync(file)) return ''
+  return '?v=' + crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10)
+}
 
 const PREFIX = '/association-documents'
 const GROUPS = {
@@ -68,7 +75,7 @@ function renderPage(groupKey) {
 <meta name="referrer" content="no-referrer">
 <title>RecyTech — ${esc(group.title)}</title>
 <link rel="icon" href="/assets/logo-paper.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/index.css">
+<link rel="stylesheet" href="/index.css${cssVersion()}">
 </head><body>
 <header><div class="shell nav" style="height:auto;min-height:76px;padding-block:12px;flex-wrap:wrap;gap:8px 16px">
 <a class="brand" href="/#catalogue"><img src="/assets/logo-footer.svg" alt="">RecyTech</a>
