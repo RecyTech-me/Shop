@@ -361,7 +361,7 @@ function drawSettings(key) {
     livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
     paiements: data.external ? [] : ['Paiements locaux'],
     reservations: ['Les réservations en cours conservent leur échéance.'],
-    messagerie: [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
+    messagerie: data.notifications ? [] : [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
     equipe: (data.team.length ? data.team : [{ name: data.account, role: data.role }]).map(
       (u) => u.name + ' · ' + u.role,
     ),
@@ -414,6 +414,12 @@ function drawSettings(key) {
   if (id === 'equipe') drawTeam(box)
   if (id === 'messagerie' && data.notifications) {
     const prefs = data.notifications
+    const statusLine = el(
+      'p',
+      prefs.from ? 'Envoi actif via ' + prefs.from : 'Enregistrement local (aucun envoi externe).',
+      'mail-status-pill',
+    )
+    statusLine.id = 'currentSender'
     const fields = el('div', '', 'co-fields')
     const name = accountFields(fields, 'Nom de l’expéditeur', 'text', prefs.fromName)
     const email = accountFields(
@@ -423,21 +429,30 @@ function drawSettings(key) {
       prefs.notifyEmail,
     )
     name.required = email.required = false
-    fields.append(
-      button('Enregistrer la messagerie', () =>
-        api('notifications', {
-          fromName: name.value,
-          notifyEmail: email.value,
-          revision: prefs.revision,
-        }),
+    const saveRow = el('div', '', 'smtp-actions')
+    saveRow.append(
+      button(
+        'Enregistrer la messagerie',
+        () =>
+          api('notifications', {
+            fromName: name.value,
+            notifyEmail: email.value,
+            revision: prefs.revision,
+          }),
+        'basket-save',
       ),
     )
-    box.append(el('p', prefs.from ? 'Envoi via ' + prefs.from : 'Enregistrement local.'), fields)
-    fields.previousElementSibling.id = 'currentSender'
+    box.append(statusLine, fields, saveRow)
     if (prefs.smtp) smtpSettings(box, prefs)
   }
-  if (id === 'messagerie' && data.rights.includes('templates'))
-    box.append(button('Modèles d’e-mails', openTemplates))
+  if (id === 'messagerie' && data.rights.includes('templates')) {
+    const links = el('div', '', 'setting-quick-links mail-templates-bar')
+    const tpl = button('', openTemplates, 'pref-link nav-pill-link')
+    tpl.append('Modèles d’e-mails')
+    tpl.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+    links.append(tpl)
+    box.append(links)
+  }
   if (id === 'association') {
     const links = el('div', '', 'setting-quick-links')
     const docs = el('a', '', 'pref-link nav-pill-link')
