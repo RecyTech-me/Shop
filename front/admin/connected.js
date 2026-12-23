@@ -359,14 +359,7 @@ function drawSettings(key) {
   const notes = {
     association: [shopPreferences.name, 'Compte connecté · ' + data.account],
     livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
-    paiements: data.external
-      ? [
-          'Carte bancaire · Stripe',
-          'Virement bancaire',
-          'Espèces au retrait',
-          ...(data.bitcoin ? ['Bitcoin · sattle.me'] : []),
-        ]
-      : ['Paiements locaux'],
+    paiements: data.external ? [] : ['Paiements locaux'],
     reservations: ['Les réservations en cours conservent leur échéance.'],
     messagerie: [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
     equipe: (data.team.length ? data.team : [{ name: data.account, role: data.role }]).map(

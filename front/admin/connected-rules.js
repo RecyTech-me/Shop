@@ -12,10 +12,10 @@ function ruleFields(section, box) {
       ['transferDays', 'Virement bancaire (1 à 365 jours)'],
     ],
     paiements: [
-      ['card', 'Carte'],
+      ['card', data.external ? 'Carte (Stripe)' : 'Carte'],
       ['transfer', 'Virement'],
       ['cash', 'Espèces'],
-      ['bitcoin', 'Bitcoin'],
+      ['bitcoin', data.external && data.bitcoin ? 'Bitcoin (Sattle.me)' : 'Bitcoin'],
       ['cashRate', 'Remise espèces (%)'],
       ['bitcoinRate', 'Remise bitcoin (%)'],
     ],
