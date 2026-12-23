@@ -180,6 +180,29 @@ function start(db, port = 4174, provider = null, gateway = null) {
       })
       return res.end(req.method === 'HEAD' ? undefined : image.content)
     }
+    if (url.startsWith('/r/')) {
+      check(req.method === 'GET' || req.method === 'HEAD', 'Méthode invalide.', 405)
+      const slug = url.slice(3)
+      const links = require('./share-links.cjs')
+      const entry = links.resolve(db, slug)
+      check(entry, 'Lien introuvable.', 404)
+      if (req.method === 'GET') {
+        db.transaction(() => {
+          let visitor = session(db, req, 'rt_customer', 'customer')
+          if (!visitor && !links.isBot?.(req.headers['user-agent'])) {
+            limit('visitor', 120)
+            const secret = token()
+            visitor = digest(secret)
+            db.run("INSERT INTO sessions VALUES(?,'customer',?)", visitor, db.now() + 86400000)
+            cookie('rt_customer', secret, 86400)
+          }
+          links.recordClick(db, entry.slug, visitor, req.headers['user-agent'])
+        })
+      }
+      const location = entry.target ? '/#produit/' + encodeURIComponent(entry.target) : '/#catalogue'
+      res.writeHead(302, { ...headers, Location: location, 'Cache-Control': 'no-store' })
+      return res.end()
+    }
     if (url.startsWith('/products/')) {
       const slug = url.slice(10)
       check(catalog(db).has(slug), 'Produit introuvable.', 404)
@@ -317,6 +340,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
             require('./admin.cjs').saveTemplate(db, user, input)
           } else if (post && url === '/api/admin/promotion')
             require('./campaigns.cjs').save(db, user, input)
+          else if (post && url === '/api/admin/link')
+            require('./share-links.cjs').save(db, user.name, input)
           else if (post && url === '/api/admin/sale')
             saleRef = require('./staff-sale.cjs').sale(db, user, input)
           else if (post && url === '/api/admin/reconcile') reconcile(db, user, input)
@@ -372,6 +397,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
             db.run("INSERT INTO sessions VALUES(?,'customer',?)", owner, db.now() + 86400000)
             cookie('rt_customer', secret, 86400)
           }
+          const qs = new URLSearchParams(req.url.split('?')[1] || '')
+          const src = qs.get('src') || qs.get('utm_source')
+          if (src) require('./share-links.cjs').recordClick(db, src, owner, req.headers['user-agent'])
           let adminInfo = null
           const adminDigest = session(db, req, 'rt_admin', 'admin')
           if (adminDigest) {
@@ -518,6 +546,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
         url !== '/association-documents' &&
         !url.startsWith('/association-documents/') &&
         !url.startsWith('/api/') &&
+        !url.startsWith('/r/') &&
         !url.startsWith('/products/') &&
         url !== '/wp-json/wc/v3/products'
       )

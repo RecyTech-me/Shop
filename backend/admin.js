@@ -253,6 +253,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
     }
     data = body
     if (path === 'promotion') $('promoDialog').close()
+    if (path === 'link') $('linkDialog')?.close()
     if (path === 'sale') location.hash = 'dossier/' + body.saleRef
     if (path === 'product' || path === 'lifecycle') location.hash = 'produits'
     draw()

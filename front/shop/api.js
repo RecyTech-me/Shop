@@ -106,7 +106,16 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeAdminMenu()
 })
 async function syncStore() {
-  const data = await shopRequest('session')
+  const qs = new URLSearchParams(location.search)
+  const src = qs.get('src') || qs.get('utm_source')
+  const sessionPath = src ? 'session?src=' + encodeURIComponent(src) : 'session'
+  if (src) {
+    qs.delete('src')
+    qs.delete('utm_source')
+    const clean = location.pathname + (qs.toString() ? '?' + qs.toString() : '') + location.hash
+    history.replaceState(null, '', clean)
+  }
+  const data = await shopRequest(sessionPath)
   adminSession = data.admin || null
   externalServices = !!data.external
   stripePublishableKey = data.stripeKey || ''

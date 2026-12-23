@@ -1383,6 +1383,254 @@
 .connected-admin #operations .op-secondary {
   color: #963d33;
 }
+.connected-admin .stats-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  margin-top: 18px;
+  border-radius: 999px;
+  background: #edf3e8;
+}
+.connected-admin .stats-tabs button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.connected-admin .stats-tabs button.active {
+  background: var(--green);
+  color: white;
+}
+.connected-admin .links-view {
+  margin-top: 20px;
+}
+.connected-admin .links-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.connected-admin .links-figures > div {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  display: grid;
+  gap: 6px;
+  padding: 20px;
+  align-content: space-between;
+}
+.connected-admin .links-figures > div:first-child {
+  background: var(--tint);
+  border-color: transparent;
+}
+.connected-admin .links-figures span {
+  font-size: 14px;
+  font-weight: 700;
+}
+.connected-admin .links-figures strong {
+  font: 800 clamp(22px, 2.2vw, 32px)/1.15 var(--heading);
+  letter-spacing: -0.5px;
+  color: var(--green);
+}
+.connected-admin .links-figures small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.connected-admin .links-empty {
+  text-align: center;
+  padding: 40px 24px;
+}
+.connected-admin .links-empty p {
+  max-width: 52ch;
+  margin: 10px auto 20px;
+}
+.connected-admin .link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) 72px 96px 110px 248px;
+  gap: 14px;
+  padding: 15px 22px;
+  align-items: center;
+  font-size: 14.5px;
+}
+.connected-admin .link-head {
+  background: #f2f6ef;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding-block: 13px;
+}
+.connected-admin .link-row + .link-row {
+  border-top: 1px solid var(--line);
+}
+.connected-admin .link-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connected-admin .link-main small {
+  display: block;
+  margin-top: 3px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.connected-admin .link-dest {
+  color: var(--muted);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connected-admin .link-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.connected-admin .link-head > span:nth-child(3),
+.connected-admin .link-head > span:nth-child(4),
+.connected-admin .link-head > span:nth-child(5) {
+  text-align: right;
+}
+.connected-admin .link-num small {
+  display: none;
+}
+.connected-admin .link-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.connected-admin .link-actions .nav-pill-link {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.connected-admin .link-delete {
+  min-height: 36px;
+  padding: 0 10px;
+  color: #963d33;
+  font-size: 13px;
+  font-weight: 700;
+}
+.connected-admin .link-delete:hover {
+  text-decoration: underline;
+}
+.connected-admin .links-hint {
+  margin: 14px 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.connected-admin #linkDialog {
+  width: min(540px, 95vw);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: var(--ink);
+  background: white;
+}
+.connected-admin #linkDialog .mail-buttons {
+  margin-top: 20px;
+}
+.connected-admin #linkCancel {
+  color: var(--green);
+  font-weight: 700;
+  font-size: 14px;
+  min-height: 44px;
+}
+.connected-admin #linkDialog::backdrop {
+  background: #102f2466;
+}
+.connected-admin #linkDialog select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #a9b6aa;
+  border-radius: 11px;
+  padding: 12px;
+  background: white;
+  color: var(--ink);
+  font: 500 16px var(--body);
+}
+.connected-admin .link-slug-wrap {
+  display: flex;
+  align-items: center;
+  margin-top: 7px;
+  border: 1px solid #a9b6aa;
+  border-radius: 11px;
+  background: white;
+  overflow: hidden;
+}
+.connected-admin .link-slug-wrap:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.connected-admin .link-slug-wrap span {
+  padding: 0 10px 0 13px;
+  color: var(--muted);
+  font-weight: 700;
+  background: #f3f7f0;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--line);
+}
+.connected-admin .link-slug-wrap input {
+  border: 0;
+  margin: 0;
+  border-radius: 0;
+  outline: none;
+}
+.connected-admin .link-preview {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--green);
+  word-break: break-all;
+}
+.connected-admin .link-preview:empty {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .connected-admin .links-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .connected-admin .link-head {
+    display: none;
+  }
+  .connected-admin .link-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 16px;
+  }
+  .connected-admin .link-main,
+  .connected-admin .link-dest,
+  .connected-admin .link-actions {
+    grid-column: 1 / -1;
+  }
+  .connected-admin .link-num {
+    text-align: left;
+    background: var(--paper);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .connected-admin .link-num small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .connected-admin .link-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+}
 .connected-admin #trackTitle {
   overflow-wrap: anywhere;
 }

@@ -60,6 +60,7 @@ function pages() {
       'connected-order',
       'connected-support',
       'connected-templates',
+      'connected-links',
     ].map((name) => admin(name + '.js')),
     "if(document.documentElement.dataset.session==='false')lock();else api('dashboard')",
   ].join('\n;\n')

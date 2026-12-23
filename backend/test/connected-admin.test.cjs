@@ -256,3 +256,31 @@ test('staff manual sale records per-unit universal add-ons', (t) => {
   assert.deepEqual(order.lines[0].addons, [{ label: 'Câble vidéo', cents: 500 }])
   assert.deepEqual(order.lines[1].addons, [{ label: 'Repose-poignet', cents: 100 }])
 })
+
+test('tracked share links count human clicks, ignore bots and attribute customer orders', (t) => {
+  const db = setup(t)
+  const links = require('../share-links.cjs')
+  const { create } = require('../orders.cjs')
+  db.transaction(() => {
+    links.save(db, user.name, { action: 'save', label: 'Instagram bio', slug: 'instagram', target: 'hp240c' })
+    assert.equal(links.resolve(db, 'instagram').target, 'hp240c')
+    assert.equal(links.recordClick(db, 'instagram', 'cust-1', 'Mozilla/5.0'), true)
+    assert.equal(links.recordClick(db, 'instagram', 'cust-2', 'Googlebot/2.1'), false)
+    assert.equal(links.recordClick(db, 'discord', 'cust-3', 'Mozilla/5.0'), true)
+    const { ref } = create(db, 'cust-1', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+      method: 'transfer',
+      pickup: true,
+      expected: 3500,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Link', lastName: 'Buyer', contactEmail: 'buyer@example.org' },
+    })
+    const view = dashboard(db).shareLinks
+    assert.equal(view.links.length, 1)
+    assert.equal(view.clicks.find((c) => c.slug === 'instagram').clicks, 1)
+    assert.equal(view.clicks.find((c) => c.slug === 'discord').clicks, 1)
+    assert.equal(view.sources[ref], 'instagram')
+    links.save(db, user.name, { action: 'delete', slug: 'instagram' })
+    assert.equal(links.resolve(db, 'instagram'), null)
+  })
+})

@@ -90,6 +90,7 @@ function dashboard(db) {
     tags: db.one("SELECT 1 FROM sqlite_master WHERE name='catalog_tags'")
       ? db.all('SELECT tag FROM catalog_tags ORDER BY tag').map((r) => r.tag)
       : [],
+    shareLinks: require('./share-links.cjs').view(db),
     categories: categories.map(([name]) => name),
     stock,
   }

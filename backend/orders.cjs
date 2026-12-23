@@ -232,6 +232,7 @@ function create(db, owner, input, staffSale = false) {
       check(allocated.changes === count, 'Les articles ne sont plus disponibles.', 409)
     }
   }
+  if (!staffSale) require('./share-links.cjs').attributeOrder(db, owner, id)
   require('./notifications.cjs').notice(db, id, 'created')
   attempt(db, id, input.method, q.total)
   db.event('customer', 'create', id)
