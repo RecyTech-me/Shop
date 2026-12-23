@@ -1058,16 +1058,30 @@
   border-radius: 14px;
   margin: 12px 0;
 }
-.connected-admin #settingContent .smtp-actions {
+.connected-admin #settingContent .smtp-actions,
+.connected-admin #settingContent .setting-quick-links {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
 }
-.connected-admin #settingContent .smtp-actions .pref-link {
+.connected-admin #settingContent .setting-quick-links {
+  margin-top: 20px;
+}
+.connected-admin #settingContent .smtp-actions .pref-link,
+.connected-admin #settingContent .setting-quick-links .pref-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: white;
+}
+.connected-admin #settingContent .smtp-actions .pref-link:hover,
+.connected-admin #settingContent .setting-quick-links .pref-link:hover {
+  background: var(--tint);
+  border-color: var(--green);
 }
 .connected-admin #settingContent .smtp-status {
   color: var(--green);

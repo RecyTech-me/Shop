@@ -357,7 +357,7 @@ function drawSettings(key) {
   $('settingHeading').textContent = title
   const box = $('settingContent')
   const notes = {
-    association: [shopPreferences.name, 'Compte connecté · ' + data.account],
+    association: [],
     livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
     paiements: data.external ? [] : ['Paiements locaux'],
     reservations: ['Les réservations en cours conservent leur échéance.'],
@@ -439,10 +439,10 @@ function drawSettings(key) {
   if (id === 'messagerie' && data.rights.includes('templates'))
     box.append(button('Modèles d’e-mails', openTemplates))
   if (id === 'association') {
-    const a = el('a', 'Ouvrir la boutique →', 'pref-link')
-    a.href = '/'
+    const links = el('div', '', 'setting-quick-links')
     const docs = el('a', 'Documents de l’association →', 'pref-link')
     docs.href = '/association-documents/committee'
-    box.append(a, ' ', docs)
+    links.append(docs)
+    box.append(links)
   }
 }
