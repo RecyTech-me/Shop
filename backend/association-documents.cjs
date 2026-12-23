@@ -77,12 +77,11 @@ function renderPage(groupKey) {
 <a href="/" style="display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-weight:700;color:var(--green)">Boutique</a>
 </nav></div></header>
 <main id="main" class="shell" style="padding:28px 0 64px">
-<a class="back-link" href="/admin" style="display:inline-flex;align-items:center;min-height:44px">← Retour à l’administration</a>
+<a class="back-link" href="/admin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>Retour à l’administration</a>
 <h1 style="margin:8px 0 8px;font-size:clamp(30px,4vw,46px);line-height:1.08;letter-spacing:-1.2px">${esc(group.title)}</h1>
 <p style="color:var(--muted);margin:0 0 20px">Espace privé · Association RecyTech</p>
 <nav style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px" aria-label="Catégories de documents">${nav}
 <a class="chip" href="https://recytech.me/documents/statutes/statuts-recytech.pdf" target="_blank" rel="noopener">Statuts (publics) ↗</a>
-<a class="chip" href="https://recytech.me/documents/" target="_blank" rel="noopener">Site recytech.me ↗</a>
 </nav>
 <section class="co-panel" style="padding-block:12px">
 <ul style="list-style:none;margin:0;padding:0">${items}</ul>

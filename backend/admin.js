@@ -455,7 +455,10 @@ function productEditor(list, item, pack) {
     )
   }
   const links = el('div', '', 'product-links')
-  links.append(Object.assign(el('a', '← Tous les produits', 'back-link'), { href: '#produits' }))
+  const backLink = Object.assign(el('a', '', 'back-link'), { href: '#produits' })
+  backLink.innerHTML = '<svg aria-hidden="true"><use href="#arrow"/></svg>'
+  backLink.append('Tous les produits')
+  links.append(backLink)
   if (item?.published)
     links.append(
       Object.assign(el('a', 'Voir la fiche en boutique →', 'pref-link'), {
@@ -571,8 +574,9 @@ function inventoryUnits(item, row) {
 }
 function renderUnits(list, product) {
   const links = el('div', '', 'product-links')
-  const back = el('a', '← Retour au stock', 'back-link')
-  back.href = '#stock'
+  const back = Object.assign(el('a', '', 'back-link'), { href: '#stock' })
+  back.innerHTML = '<svg aria-hidden="true"><use href="#arrow"/></svg>'
+  back.append('Retour au stock')
   links.append(
     back,
     Object.assign(el('a', 'Gérer le produit →', 'pref-link'), { href: '#produits/' + product.slug }),
