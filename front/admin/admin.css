@@ -57,8 +57,9 @@
   background: #102f2466;
 }
 #dispatchForm .mail-buttons {
-  margin-top: 14px;
-  padding: 12px 0 0;
+  margin-top: 18px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
   position: sticky;
   bottom: 0;
   background: white;
@@ -239,6 +240,50 @@
 }
 #parcelFields {
   min-width: 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+#parcelRows .co-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+#parcelRows .co-fields button {
+  min-height: 48px;
+  padding: 0 8px;
+  color: #963d33;
+  white-space: nowrap;
+}
+#addParcel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+#addParcel:hover {
+  background: var(--tint);
+  border-color: var(--green);
+  color: var(--green);
+}
+@media (max-width: 680px) {
+  #parcelRows .co-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #parcelRows .co-fields button {
+    justify-self: end;
+    min-height: 40px;
+  }
 }
 
 /* Connected administration */

@@ -221,13 +221,14 @@ function editShipment(o, save) {
     carrier.append(Object.assign(el('input'), { value: p.carrier || '', maxLength: 90 }))
     number.append(Object.assign(el('input'), { value: p.parcelRef || '', maxLength: 120 }))
     row.append(carrier, number)
-    if (!p.grams)
-      row.append(
-        button('Retirer le colis', () => {
-          row.remove()
-          numberParcels()
-        }),
-      )
+    if (!p.grams) {
+      const rm = button('Retirer', () => {
+        row.remove()
+        numberParcels()
+      })
+      rm.setAttribute('aria-label', 'Retirer le colis')
+      row.append(rm)
+    }
     parcelRows.append(row)
     numberParcels()
     return carrier.querySelector('input')
