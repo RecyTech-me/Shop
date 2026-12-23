@@ -95,12 +95,35 @@
 .catalog-options {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 10px 12px;
 }
 .catalog-options #catalogFilters {
   min-width: 0;
+  margin-right: auto;
+}
+.connected-admin #manageCategories {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.connected-admin #manageCategories:hover {
+  background: var(--tint);
+  border-color: var(--green);
+  color: var(--green);
 }
 #extraCategories {
   display: flex;
