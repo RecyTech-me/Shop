@@ -1235,6 +1235,66 @@
   font-size: 14px;
 }
 
+.connected-admin #emails #mailContext.mail-mode-pill {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 18px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.connected-admin #emails #mailContext.mail-mode-pill.auto {
+  background: var(--tint);
+  border-color: transparent;
+  color: var(--green);
+}
+.connected-admin #emails #mailContext.mail-mode-pill.auto:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.connected-admin #emails .mail-token-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 6px;
+}
+.connected-admin #emails .token-chip {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.connected-admin #emails .token-chip:hover {
+  background: var(--tint);
+  border-color: var(--green);
+  color: var(--green);
+}
+.connected-admin #emails .mail-letter {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+}
+.connected-admin #emails #mailLink[hidden] {
+  display: none;
+}
 .connected-admin #trackTitle {
   overflow-wrap: anywhere;
 }

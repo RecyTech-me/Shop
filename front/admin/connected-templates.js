@@ -102,39 +102,81 @@ function openTemplates() {
     subject = $('mailSubject'),
     body = $('mailBody'),
     tokens = $('mailToken')
-  fillModels(kind)
-  $('mailScenario').hidden = $('mailLink').hidden = true
-  $('mailContext').textContent = 'Modèles pour les messages envoyés depuis une commande.'
-  $('mailEnvelope').textContent = 'Exemple · destinataire fictif'
+  const autoKinds = ['created', 'paid', 'team']
+  kind.replaceChildren()
+  for (const [key, [name]] of Object.entries(messageModels)) {
+    const isAuto = autoKinds.includes(key)
+    if (!isAuto || data.role === 'superadmin')
+      kind.add(new Option(isAuto ? 'Auto · ' + name : name, key))
+  }
+  $('mailScenario').hidden = true
+  $('mailEnvelope').textContent = 'Aperçu avec une commande fictive'
   $('emails').querySelector('img').src = brand.querySelector('img').src
   const example = {
-    commande: 'EXEMPLE',
+    commande: 'RT-EXEMPLE',
     prenom: 'Camille',
     nom: 'Exemple',
     total: '40.00 CHF',
     statut: 'En préparation',
     retrait: 'Vendredi à 15 h',
-    colis: 'La Poste · EXEMPLE',
+    colis: 'La Poste · 99.00.123456',
   }
-  const preview = () => {
-    $('mailPreviewSubject').textContent = fillMessage(subject.value, example)
-    $('mailText').textContent = fillMessage(body.value, example)
+  const tokenLabels = {
+    prenom: 'Prénom',
+    nom: 'Nom',
+    commande: 'N° commande',
+    total: 'Total',
+    statut: 'Statut',
+    retrait: 'Retrait',
+    colis: 'Suivi colis',
   }
-  tokens.length = 1
-  for (const key of Object.keys(example)) tokens.add(new Option('{' + key + '}', '{' + key + '}'))
+  const insertWrap = tokens.closest('.mail-insert')
+  if (insertWrap) insertWrap.hidden = true
+  let chips = $('mailTokenChips')
+  if (!chips) {
+    chips = el('div', '', 'mail-token-chips')
+    chips.id = 'mailTokenChips'
+    body.before(chips)
+  }
   let target = body
   subject.onfocus = body.onfocus = (e) => (target = e.target)
-  tokens.onchange = () => {
-    target.setRangeText(tokens.value, target.selectionStart, target.selectionEnd, 'end')
-    target.focus()
-    tokens.value = ''
-    preview()
+  const preview = () => {
+    const isTeam = kind.value === 'team'
+    $('mailPreviewSubject').textContent = fillMessage(subject.value, example)
+    $('mailText').textContent = fillMessage(body.value, example)
+    const summary = $('mailSummary')
+    summary.replaceChildren()
+    if (!isTeam) {
+      const itemRow = el('div')
+      itemRow.append(el('span', '1 × Dell OptiPlex 7060'), el('b', '40.00 CHF'))
+      const totalRow = el('div')
+      totalRow.append(el('span', 'Total'), el('b', '40.00 CHF'))
+      summary.append(itemRow, totalRow)
+    }
+    $('mailLink').hidden = isTeam
   }
   subject.oninput = body.oninput = preview
   kind.onchange = () => {
-    $('mailContext').textContent = ['created', 'paid', 'team'].includes(kind.value)
-      ? 'Envoi automatique · Variables disponibles {prenom}, {nom}, {commande}, {total}.'
-      : 'Envoi manuel depuis une commande.'
+    const isAuto = autoKinds.includes(kind.value)
+    const ctx = $('mailContext')
+    ctx.className = isAuto ? 'mail-mode-pill auto' : 'mail-mode-pill'
+    ctx.textContent = isAuto ? 'Envoi automatique' : 'Envoi manuel depuis une commande'
+    const allowed = isAuto ? ['prenom', 'nom', 'commande', 'total'] : Object.keys(example)
+    chips.replaceChildren(
+      ...allowed.map((key) => {
+        const b = button(
+          tokenLabels[key] + ' {' + key + '}',
+          () => {
+            const token = '{' + key + '}'
+            target.setRangeText(token, target.selectionStart, target.selectionEnd, 'end')
+            target.focus()
+            preview()
+          },
+          'token-chip',
+        )
+        return b
+      }),
+    )
     const model = modelContent(kind.value)
     subject.value = model.subject
     body.value = model.body
