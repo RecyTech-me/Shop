@@ -52,12 +52,8 @@ function connectedOrder(o) {
     $('orderState').textContent = o.expired ? 'Commande expirée' : stateOf(o)[1]
   if (o.archived || stateOf(o)[0] === 'wait') $('orderSteps').hidden = true
   $('orderNote').textContent = [
-    o.legacyId
-      ? 'Commande importée · Stock déjà comptabilisé'
-      : o.archived
-        ? 'Archive · Lecture seule'
-        : '',
-    o.dates[0].split('-').reverse().join('.') + ' · ' + o.time,
+    o.archived ? 'Archive · Lecture seule' : '',
+    'Commandée le ' + o.dates[0].split('-').reverse().join('.') + ' à ' + o.time,
     o.customerNote,
   ]
     .filter(Boolean)
@@ -255,20 +251,28 @@ function editShipment(o, save) {
 }
 function orderActions(o, ops) {
   const act = (action, extra = {}) => api('order', { ref: o.ref, version: o.version, action, ...extra })
-  const confirmAction = (title, action) =>
-    ops.append(
-      button(title, () => {
+  const confirmAction = (title, action, primary = true) => {
+    const btn = button(
+      '',
+      () => {
+        ops.classList.add('op-confirming')
         ops.replaceChildren(
           el('b', title + ' ?'),
-          button('Annuler', draw),
+          button('Annuler', draw, 'nav-pill-link'),
           button('Confirmer', () => act(action), 'basket-save'),
         )
-      }),
+      },
+      primary ? 'basket-save op-primary' : 'nav-pill-link op-secondary',
     )
+    btn.append(title)
+    if (primary) btn.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+    ops.append(btn)
+  }
+  ops.classList.remove('op-confirming')
   if (o.archived) return
   const online = data.external && ['card', 'bitcoin'].includes(o.method)
   if (!online && o.cancelled && o.payment === 'paid')
-    confirmAction('Enregistrer le remboursement externe', 'refund')
+    confirmAction('Enregistrer le remboursement externe', 'refund', true)
   if (!o.cancelled) {
     if (!online && o.payment === 'due') {
       confirmAction(
@@ -276,8 +280,9 @@ function orderActions(o, ops) {
           ? 'Simuler la confirmation du paiement'
           : 'Confirmer l’encaissement',
         'paid',
+        true,
       )
-      if (['card', 'bitcoin'].includes(o.method)) confirmAction('Simuler un échec', 'failed')
+      if (['card', 'bitcoin'].includes(o.method)) confirmAction('Simuler un échec', 'failed', false)
     }
     if (o.stage < 3 && (o.payment === 'paid' || (o.method === 'cash' && o.stage < 2)))
       confirmAction(
@@ -287,6 +292,7 @@ function orderActions(o, ops) {
           o.pickup ? 'Confirmer le retrait' : 'Confirmer la livraison',
         ][o.stage],
         'advance',
+        true,
       )
   }
 }

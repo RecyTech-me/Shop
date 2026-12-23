@@ -1340,6 +1340,47 @@
 .connected-admin #emails #mailLink[hidden] {
   display: none;
 }
+.connected-admin #operations .op-primary {
+  gap: 9px;
+  padding: 0 20px;
+  min-height: 46px;
+  border-radius: 999px;
+  box-shadow: 0 2px 10px #0c754829;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+.connected-admin #operations .op-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px #0c754836;
+}
+.connected-admin #operations .op-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 6px #0c754826;
+}
+.connected-admin #operations .op-primary svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.15s ease;
+}
+.connected-admin #operations .op-primary:hover svg {
+  transform: translateX(3px);
+}
+.connected-admin #operations .op-buttons.op-confirming {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--tint);
+  border: 1px solid #b9d7ab;
+  gap: 10px 14px;
+}
+.connected-admin #operations .op-buttons.op-confirming b {
+  margin-right: auto;
+  color: var(--ink);
+}
+.connected-admin #operations .op-secondary {
+  color: #963d33;
+}
 .connected-admin #trackTitle {
   overflow-wrap: anywhere;
 }
