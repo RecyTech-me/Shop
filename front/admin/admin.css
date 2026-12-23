@@ -744,6 +744,16 @@
     text-align: center;
   }
 }
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
 .connected-admin #notice.saved-notice {
   position: fixed;
   z-index: 1000;
@@ -756,18 +766,34 @@
   width: max-content;
   max-width: calc(100vw - 32px);
   box-sizing: border-box;
-  padding: 14px 20px;
+  padding: 12px 18px;
   margin: 0;
   border-radius: 14px;
   background: #103328;
   color: white;
   font-weight: 600;
-  box-shadow: 0 6px 24px #10332830;
-  pointer-events: none;
+  box-shadow: 0 8px 28px #10332838;
+  pointer-events: auto;
+  animation: toast-in 0.18s ease-out;
 }
 .connected-admin #notice.saved-notice::before {
   content: '✓';
   color: #a6e5ad;
+}
+.connected-admin #notice.saved-notice .toast-undo {
+  margin-left: 4px;
+  padding: 5px 12px;
+  min-height: 32px;
+  border-radius: 999px;
+  background: #ffffff1f;
+  color: #a6e5ad;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.connected-admin #notice.saved-notice .toast-undo:hover {
+  background: #ffffff33;
+  color: white;
 }
 .connected-admin #saleHits .sale-hit b {
   white-space: nowrap;

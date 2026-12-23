@@ -72,7 +72,8 @@ function smtpSettings(box, prefs) {
         prefs.from = config.from
         password.value = ''
         const sender = $('currentSender')
-        if (sender) sender.textContent = 'Envoi via ' + prefs.from
+        if (sender) sender.textContent = 'Envoi actif via ' + prefs.from
+        showNotice('Paramètres SMTP enregistrés.')
       }
       status.textContent =
         action === 'save'

@@ -33,14 +33,177 @@ let noticeTimer
 function clearNotice() {
   clearTimeout(noticeTimer)
   $('notice').classList.remove('saved-notice')
-  $('notice').textContent = ''
+  $('notice').replaceChildren()
 }
-async function api(path, input, afterLogin = false, files = []) {
+function showNotice(message, onUndo = null) {
+  clearNotice()
+  const box = $('notice')
+  box.classList.add('saved-notice')
+  box.append(el('span', message))
+  if (onUndo) {
+    box.append(
+      button(
+        'Annuler',
+        () => {
+          clearNotice()
+          onUndo()
+        },
+        'toast-undo',
+      ),
+    )
+  }
+  noticeTimer = setTimeout(clearNotice, onUndo ? 6500 : 3500)
+}
+function buildUndo(path, input, prev, files) {
+  if (!input || !prev) return null
+  if (path === 'rules' && prev.rules) {
+    const old = { ...prev.rules }
+    return (next) => api('rules', { ...old, revision: next.rules.revision }, false, [], true)
+  }
+  if (path === 'issuer' && prev.issuer) {
+    const { name, support, billing, sender, holder, bank, iban, bic } = prev.issuer
+    return (next) =>
+      api(
+        'issuer',
+        { name, support, billing, sender, holder, bank, iban, bic, revision: next.issuer.revision },
+        false,
+        [],
+        true,
+      )
+  }
+  if (path === 'notifications' && prev.notifications) {
+    const { fromName, notifyEmail } = prev.notifications
+    return (next) =>
+      api(
+        'notifications',
+        { fromName, notifyEmail, revision: next.notifications.revision },
+        false,
+        [],
+        true,
+      )
+  }
+  if (path === 'stock') {
+    if (input.action === 'block' || input.action === 'unblock')
+      return () =>
+        api(
+          'stock',
+          { variant: input.variant, unit: input.unit, action: input.action === 'block' ? 'unblock' : 'block' },
+          false,
+          [],
+          true,
+        )
+    if (input.action === 'bulk')
+      return () =>
+        api(
+          'stock',
+          {
+            variant: input.variant,
+            action: 'bulk',
+            operation: input.operation === 'block' ? 'unblock' : 'block',
+            units: input.units,
+          },
+          false,
+          [],
+          true,
+        )
+    if (input.action === 'price')
+      return () =>
+        api(
+          'stock',
+          { action: 'price', variant: input.variant, expected: input.cents, cents: input.expected },
+          false,
+          [],
+          true,
+        )
+  }
+  if (path === 'lifecycle') {
+    const inverse = {
+      archive: 'restore',
+      restore: 'archive',
+      'archive-option': 'restore-option',
+      'restore-option': 'archive-option',
+    }[input.action]
+    if (inverse)
+      return (next) => {
+        const prod = next.products.find((p) => p.id === input.id)
+        if (prod)
+          api('lifecycle', { action: inverse, id: prod.id, revision: prod.revision, variant: input.variant }, false, [], true)
+      }
+  }
+  if (path === 'product' && input.id != null && !files.length) {
+    const old = prev.products.find((p) => p.id === input.id)
+    if (old && old.variants.length === input.variants?.length)
+      return (next) => {
+        const cur = next.products.find((p) => p.id === old.id)
+        if (!cur) return
+        api(
+          'product',
+          {
+            id: old.id,
+            revision: cur.revision,
+            name: old.name,
+            label: old.label,
+            description: old.description,
+            slug: old.slug,
+            category: old.category,
+            grams: old.pack ? 0 : old.variants[0].grams,
+            published: !!old.published,
+            featured: !!old.featured,
+            tags: old.tags || [],
+            specs: old.specs || [],
+            addons: old.addons || [],
+            parts: old.pack ? old.parts : undefined,
+            gallery: (old.gallery || []).map((r) => r.position),
+            variants: old.variants.map((v) => ({
+              code: v.code,
+              label: v.label,
+              cents: v.cents,
+              grams: old.pack ? 0 : v.grams,
+            })),
+          },
+          false,
+          [],
+          true,
+        )
+      }
+  }
+  if (path === 'order' && input.action === 'dispatch') {
+    const old = prev.orders.find((o) => o.ref === input.ref)
+    if (old)
+      return (next) => {
+        const cur = next.orders.find((o) => o.ref === old.ref)
+        if (!cur) return
+        api(
+          'order',
+          {
+            action: 'dispatch',
+            ref: old.ref,
+            version: cur.version,
+            placedDate: old.dates[0],
+            received: old.received ?? null,
+            phone: old.phone || '',
+            handoff: old.handoff || '',
+            preparation: old.preparation || '',
+            staffNote: old.staffNote || '',
+            parcels: old.pickup
+              ? null
+              : (old.parcels || []).map((p) => ({ carrier: p.carrier || '', parcelRef: p.parcelRef || '' })),
+          },
+          false,
+          [],
+          true,
+        )
+      }
+  }
+  return null
+}
+async function api(path, input, afterLogin = false, files = [], undoing = false) {
   if (busy) return
   busy = true
   clearNotice()
   $('loginError').textContent = ''
   const signingIn = path === 'login'
+  const undoFactory = undoing ? null : buildUndo(path, input, data, files)
   if (signingIn) {
     $('username').readOnly = $('password').readOnly = true
     $('signIn').disabled = true
@@ -80,7 +243,9 @@ async function api(path, input, afterLogin = false, files = []) {
     if (path === 'staff') {
       if (input.action === 'password') return lock('Mot de passe modifié. Reconnectez-vous.')
       busy = false
-      return api('dashboard')
+      await api('dashboard')
+      if (data) showNotice(input.action === 'create' ? 'Compte créé.' : 'Accès enregistrés.')
+      return
     }
     if (path === 'logout') {
       lock()
@@ -93,16 +258,16 @@ async function api(path, input, afterLogin = false, files = []) {
     draw()
     if (path === 'product' || input?.action === 'assign-tags') window.scrollTo(0, 0)
     if (input) {
-      $('notice').classList.add('saved-notice')
-      $('notice').textContent =
-        input.action === 'assign-tags'
+      const msg = undoing
+        ? 'Modification annulée.'
+        : input.action === 'assign-tags'
           ? 'Attributions enregistrées. Stock mis à jour.'
           : input.action === 'message'
             ? data.external
               ? 'Message en file d’envoi.'
               : 'Message enregistré localement. Aucun envoi externe.'
             : 'Modification enregistrée.'
-      noticeTimer = setTimeout(clearNotice, 3500)
+      showNotice(msg, undoFactory ? () => undoFactory(data) : null)
     }
   } catch (error) {
     const message =
