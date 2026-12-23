@@ -258,7 +258,6 @@
   display: inline-flex;
   align-items: center;
   min-height: 38px;
-  margin-top: 12px;
   padding: 0 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -270,6 +269,9 @@
     background-color 0.15s,
     border-color 0.15s,
     color 0.15s;
+}
+#parcelRows:not(:empty) + #addParcel {
+  margin-top: 14px;
 }
 #addParcel:hover {
   background: var(--tint);
