@@ -42,6 +42,7 @@ async function api(path, input, afterLogin = false, files = []) {
   $('loginError').textContent = ''
   const signingIn = path === 'login'
   if (signingIn) {
+    $('username').readOnly = $('password').readOnly = true
     $('signIn').disabled = true
     $('signIn').textContent = 'Connexion en cours…'
   }
@@ -128,6 +129,8 @@ async function api(path, input, afterLogin = false, files = []) {
     }
   } finally {
     if (signingIn) {
+      $('password').value = ''
+      $('username').readOnly = $('password').readOnly = false
       $('signIn').disabled = false
       $('signIn').textContent = 'Se connecter'
     }
@@ -720,7 +723,6 @@ $('accountForm').onsubmit = (e) => {
   const username = $('username').value.trim()
   if (staffMode && !username) return lock('Saisissez votre identifiant.')
   api('login', { username, password: $('password').value })
-  $('password').value = ''
 }
 $('logout').onclick = () => api('logout', {})
 $('refresh').onclick = () => api('dashboard')
