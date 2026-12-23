@@ -91,6 +91,7 @@ function dashboard(db) {
       ? db.all('SELECT tag FROM catalog_tags ORDER BY tag').map((r) => r.tag)
       : [],
     shareLinks: require('./share-links.cjs').view(db),
+    traffic: require('./traffic.cjs').view(db),
     categories: categories.map(([name]) => name),
     stock,
   }

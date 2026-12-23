@@ -414,6 +414,14 @@ function start(db, port = 4174, provider = null, gateway = null) {
               if (!access.paused) adminInfo = { rights: access.rights }
             }
           }
+          if (!adminInfo && qs.get('refresh') !== '1') {
+            require('./traffic.cjs').recordVisit(db, req, {
+              initial: true,
+              referrer: qs.get('ref') || '',
+              product: qs.get('page') || '',
+              ownHost: req.headers.host || '',
+            })
+          }
           return {
             admin: adminInfo,
             external: !!provider,
@@ -459,6 +467,18 @@ function start(db, port = 4174, provider = null, gateway = null) {
       )
     }
     check(owner && post, 'Session indisponible. Rechargez la boutique.', 401)
+    if (url === '/api/visit') {
+      limit('visit', 60)
+      if (!session(db, req, 'rt_admin', 'admin')) {
+        db.transaction(() => {
+          require('./traffic.cjs').recordVisit(db, req, {
+            initial: false,
+            product: typeof input.product === 'string' ? input.product : '',
+          })
+        })
+      }
+      return json({ ok: true })
+    }
     if (provider && url === '/api/checkout') {
       limit('checkout', 60)
       const ref = text(input.ref, 32)

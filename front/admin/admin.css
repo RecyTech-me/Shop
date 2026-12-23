@@ -1528,6 +1528,121 @@
   color: var(--muted);
   line-height: 1.5;
 }
+.connected-admin .links-view,
+.connected-admin .traffic-view {
+  margin-top: 18px;
+}
+.connected-admin .traffic-chart-panel {
+  margin-bottom: 18px;
+}
+.connected-admin .traffic-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.connected-admin .traffic-chart-head h2 {
+  margin: 0;
+}
+.connected-admin .traffic-peak {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e3f2df;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+.connected-admin .traffic-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 168px;
+  padding: 12px 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.connected-admin .traffic-bar-col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.connected-admin .traffic-bar {
+  width: min(100%, 28px);
+  border-radius: 6px 6px 0 0;
+  background: var(--green);
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+.connected-admin .traffic-bar.zero {
+  background: #dce6d8;
+  border-radius: 2px 2px 0 0;
+}
+.connected-admin .traffic-bar-col:hover .traffic-bar:not(.zero) {
+  background: #1a8a4b;
+}
+.connected-admin .traffic-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.connected-admin .traffic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.connected-admin .traffic-card h2 {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+.connected-admin .traffic-empty-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.connected-admin .traffic-rank {
+  display: grid;
+  gap: 12px;
+}
+.connected-admin .traffic-rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.connected-admin .traffic-rank-head span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.connected-admin .traffic-rank-head b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.connected-admin .traffic-rank-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: #edf3ea;
+  overflow: hidden;
+}
+.connected-admin .traffic-rank-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+}
 .connected-admin #linkDialog {
   width: min(540px, 95vw);
   margin: auto;
@@ -1603,6 +1718,14 @@
   .connected-admin .links-figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+  .connected-admin .traffic-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .connected-admin .traffic-bars {
+    gap: 2px;
+    height: 136px;
   }
   .connected-admin .link-head {
     display: none;

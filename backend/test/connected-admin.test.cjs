@@ -284,3 +284,56 @@ test('tracked share links count human clicks, ignore bots and attribute customer
     assert.equal(links.resolve(db, 'instagram'), null)
   })
 })
+
+test('traffic tracking deduplicates daily unique visitors, ignores bots and records referrers and product views', (t) => {
+  const db = setup(t)
+  const traffic = require('../traffic.cjs')
+  const makeReq = (ip, ua = 'Mozilla/5.0') => ({
+    headers: { 'cf-connecting-ip': ip, 'user-agent': ua, host: 'shop.recytech.me' },
+    socket: { remoteAddress: '127.0.0.1' },
+  })
+  db.transaction(() => {
+    assert.equal(
+      traffic.recordVisit(db, makeReq('198.51.100.10'), {
+        initial: true,
+        referrer: 'https://www.recytech.me/boutique',
+        product: 'hp240c',
+        ownHost: 'shop.recytech.me',
+      }),
+      true,
+    )
+    // Same visitor viewing another page the same day is not a second unique visitor.
+    assert.equal(
+      traffic.recordVisit(db, makeReq('198.51.100.10'), {
+        initial: false,
+        product: 'hp240c',
+        ownHost: 'shop.recytech.me',
+      }),
+      false,
+    )
+    // Different visitor IP counts as a new unique visitor.
+    assert.equal(
+      traffic.recordVisit(db, makeReq('198.51.100.20'), {
+        initial: true,
+        referrer: '',
+        ownHost: 'shop.recytech.me',
+      }),
+      true,
+    )
+    // Bots are ignored.
+    assert.equal(
+      traffic.recordVisit(db, makeReq('198.51.100.30', 'Googlebot/2.1'), {
+        initial: true,
+        referrer: 'https://google.ch',
+      }),
+      false,
+    )
+    const view = dashboard(db).traffic
+    assert.equal(view.daily.length, 1)
+    assert.equal(view.daily[0].visitors, 2)
+    assert.equal(view.daily[0].views, 3)
+    assert.equal(view.referrers.find((r) => r.host === 'recytech.me').visits, 1)
+    assert.equal(view.referrers.find((r) => r.host === 'direct').visits, 1)
+    assert.equal(view.products.find((p) => p.slug === 'hp240c').views, 2)
+  })
+})

@@ -15,6 +15,7 @@ function setupLinksUI() {
   tabs.setAttribute('role', 'tablist')
   for (const [id, label] of [
     ['sales', 'Ventes'],
+    ['traffic', 'Trafic'],
     ['links', 'Liens de partage'],
   ]) {
     const b = button(label, () => {
@@ -27,10 +28,14 @@ function setupLinksUI() {
   }
   top.after(tabs)
 
+  const trafficView = el('div', '', 'traffic-view')
+  trafficView.id = 'trafficView'
+  trafficView.hidden = true
+
   const view = el('div', '', 'links-view')
   view.id = 'linksView'
   view.hidden = true
-  $('statsPanels').after(view)
+  $('statsPanels').after(trafficView, view)
 
   const dialog = el('dialog')
   dialog.id = 'linkDialog'
@@ -264,22 +269,202 @@ function drawLinksView() {
   )
 }
 
+function formatShortDay(iso) {
+  const [, m, d] = iso.split('-')
+  return d ? d + '.' + m : iso
+}
+
+function drawTrafficRank(title, entries, emptyText) {
+  const card = el('section', '', 'co-panel traffic-card')
+  card.append(el('h2', title))
+  if (!entries.length) {
+    card.append(el('p', emptyText, 'traffic-empty-note'))
+    return card
+  }
+  const max = Math.max(...entries.map(([, n]) => n), 1)
+  const list = el('div', '', 'traffic-rank')
+  for (const [name, count] of entries) {
+    const row = el('div', '', 'traffic-rank-row')
+    const head = el('div', '', 'traffic-rank-head')
+    head.append(el('span', name), el('b', String(count)))
+    const track = el('div', '', 'traffic-rank-bar')
+    const fill = el('span')
+    fill.style.width = Math.max(4, Math.round((count / max) * 100)) + '%'
+    track.append(fill)
+    row.append(head, track)
+    list.append(row)
+  }
+  card.append(list)
+  return card
+}
+
+function drawTrafficView() {
+  const view = $('trafficView')
+  if (!view || !data) return
+  const { from, to } = statsDateRange()
+  const info = data.traffic || { daily: [], referrers: [], products: [] }
+  const inRange = (d) => (!from || d >= from) && (!to || d <= to)
+
+  const dailyRows = (info.daily || []).filter((r) => inRange(r.day))
+  const totalVisitors = dailyRows.reduce((s, r) => s + r.visitors, 0)
+  const totalViews = dailyRows.reduce((s, r) => s + r.views, 0)
+  const periodOrders = records.filter((o) => !o.cancelled && inRange(o.dates[0])).length
+  const rate = totalVisitors ? ((periodOrders / totalVisitors) * 100).toFixed(1) + ' %' : '—'
+
+  view.replaceChildren()
+  const kpis = el('div', '', 'links-figures')
+  for (const [label, val, hint] of [
+    ['Visiteurs uniques', String(totalVisitors), 'Visiteurs uniques journaliers'],
+    ['Pages vues', String(totalViews), 'Visites catalogue et fiches'],
+    ['Commandes', String(periodOrders), 'Passées sur la période'],
+    ['Conversion', rate, 'Commandes / visiteurs'],
+  ]) {
+    const card = el('div')
+    card.append(el('span', label), el('strong', val), el('small', hint))
+    kpis.append(card)
+  }
+  view.append(kpis)
+
+  if (!totalVisitors && !totalViews) {
+    const empty = el('div', '', 'co-panel links-empty')
+    empty.append(
+      el('h2', 'Aucune visite enregistrée sur cette période'),
+      el(
+        'p',
+        'Les visites de la boutique apparaîtront ici automatiquement, sans cookie publicitaire ni stockage d’adresse IP.',
+      ),
+    )
+    view.append(empty)
+    return
+  }
+
+  // Build daily or monthly buckets for the chart so bars always stay crisp.
+  const byDay = new Map(dailyRows.map((r) => [r.day, r]))
+  const startDay = from || dailyRows[0]?.day || to
+  const endDay = to || dailyRows[dailyRows.length - 1]?.day || startDay
+  const spanDays = Math.max(
+    1,
+    Math.round((Date.parse(endDay) - Date.parse(startDay)) / 86400000) + 1,
+  )
+  const buckets = []
+  if (spanDays <= 62) {
+    const cur = new Date(startDay + 'T00:00:00Z')
+    const end = new Date(endDay + 'T00:00:00Z')
+    while (cur <= end) {
+      const iso = cur.toISOString().slice(0, 10)
+      const hit = byDay.get(iso)
+      buckets.push({
+        label: formatShortDay(iso),
+        full: iso.split('-').reverse().join('.'),
+        visitors: hit?.visitors || 0,
+        views: hit?.views || 0,
+      })
+      cur.setUTCDate(cur.getUTCDate() + 1)
+    }
+  } else {
+    const byMonth = new Map()
+    for (const r of dailyRows) {
+      const ym = r.day.slice(0, 7)
+      const prev = byMonth.get(ym) || { visitors: 0, views: 0 }
+      prev.visitors += r.visitors
+      prev.views += r.views
+      byMonth.set(ym, prev)
+    }
+    for (const [ym, val] of [...byMonth].sort(([a], [b]) => a.localeCompare(b))) {
+      const [y, m] = ym.split('-')
+      buckets.push({ label: m + '.' + y.slice(2), full: m + '/' + y, ...val })
+    }
+  }
+
+  const maxV = Math.max(...buckets.map((b) => b.visitors), 1)
+  const chartPanel = el('section', '', 'co-panel traffic-chart-panel')
+  const chartHead = el('div', '', 'traffic-chart-head')
+  chartHead.append(
+    el('h2', spanDays <= 62 ? 'Visiteurs uniques par jour' : 'Visiteurs uniques par mois'),
+    el('span', 'Pic : ' + maxV + (spanDays <= 62 ? ' / jour' : ' / mois'), 'traffic-peak'),
+  )
+  const bars = el('div', '', 'traffic-bars')
+  for (const b of buckets) {
+    const col = el('div', '', 'traffic-bar-col')
+    col.title =
+      b.full +
+      ' · ' +
+      b.visitors +
+      ' visiteur' +
+      (b.visitors > 1 ? 's' : '') +
+      ' · ' +
+      b.views +
+      ' vue' +
+      (b.views > 1 ? 's' : '')
+    const bar = el('span', '', b.visitors ? 'traffic-bar' : 'traffic-bar zero')
+    bar.style.height = b.visitors ? Math.max(8, Math.round((b.visitors / maxV) * 100)) + '%' : '3px'
+    col.append(bar)
+    bars.append(col)
+  }
+  const axis = el('div', '', 'traffic-axis')
+  const firstLabel = buckets[0]?.label || ''
+  const midLabel = buckets.length > 4 ? buckets[Math.floor(buckets.length / 2)].label : ''
+  const lastLabel = buckets.length > 1 ? buckets[buckets.length - 1].label : ''
+  axis.append(el('span', firstLabel), el('span', midLabel), el('span', lastLabel))
+  chartPanel.append(chartHead, bars, axis)
+  view.append(chartPanel)
+
+  const refMap = new Map()
+  for (const r of info.referrers || []) {
+    if (!inRange(r.day)) continue
+    const label = r.host === 'direct' ? 'Accès direct' : r.host
+    refMap.set(label, (refMap.get(label) || 0) + r.visits)
+  }
+  const topRefs = [...refMap].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10)
+
+  const prodNames = new Map((data.products || []).map((p) => [p.slug, p.name]))
+  const prodMap = new Map()
+  for (const p of info.products || []) {
+    if (!inRange(p.day)) continue
+    const label = prodNames.get(p.slug) || p.slug
+    prodMap.set(label, (prodMap.get(label) || 0) + p.views)
+  }
+  const topProds = [...prodMap].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10)
+
+  const grid = el('div', '', 'traffic-grid')
+  grid.append(
+    drawTrafficRank('Sources de trafic', topRefs, 'Aucune source enregistrée.'),
+    drawTrafficRank('Produits les plus consultés', topProds, 'Aucune fiche produit consultée.'),
+  )
+  view.append(
+    grid,
+    el(
+      'p',
+      'Mesure respectueuse de la vie privée : empreinte quotidienne anonymisée, sans cookie publicitaire ni conservation d’adresse IP. Les visites administrateur sont exclues.',
+      'links-hint',
+    ),
+  )
+}
+
 const baseDrawStats = drawStats
 drawStats = function () {
   setupLinksUI()
+  const isSales = analyticsTab === 'sales'
+  const isTraffic = analyticsTab === 'traffic'
   const isLinks = analyticsTab === 'links'
   for (const b of $('statsTabs').children) {
     const active = b.dataset.tab === analyticsTab
     b.setAttribute('aria-selected', String(active))
     b.classList.toggle('active', active)
   }
-  $('statsTitle').textContent = isLinks ? 'Liens de partage' : 'Statistiques des ventes'
-  $('statsMethod').closest('label').hidden = isLinks
-  $('statsExport').hidden = isLinks
+  $('statsTitle').textContent = isLinks
+    ? 'Liens de partage'
+    : isTraffic
+      ? 'Trafic de la boutique'
+      : 'Statistiques des ventes'
+  $('statsMethod').closest('label').hidden = !isSales
+  $('statsExport').hidden = !isSales
   $('newShareLink').hidden = !isLinks
-  $('statsCount').hidden = isLinks
-  $('statsPanels').hidden = isLinks
+  $('statsCount').hidden = !isSales
+  $('statsPanels').hidden = !isSales
+  $('trafficView').hidden = !isTraffic
   $('linksView').hidden = !isLinks
   if (isLinks) drawLinksView()
+  else if (isTraffic) drawTrafficView()
   else baseDrawStats()
 }

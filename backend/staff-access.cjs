@@ -78,7 +78,10 @@ function restrict(view, user) {
       view.tags = []
     } else view.products = view.products.filter((p) => p.published)
   }
-  if (!allowed('stats')) view.shareLinks = { links: [], clicks: [], sources: {} }
+  if (!allowed('stats')) {
+    view.shareLinks = { links: [], clicks: [], sources: {} }
+    view.traffic = { daily: [], referrers: [], products: [] }
+  }
   if (!allowed('templates') && !allowed('orders')) view.templates = []
   if (!allowed('promotions') && !allowed('orders')) view.campaigns = []
   if (!allowed('settings') && !allowed('orders'))

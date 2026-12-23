@@ -105,10 +105,42 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeAdminMenu()
 })
+if (connected) {
+  window.addEventListener('hashchange', () => {
+    const slug = currentProductSlug()
+    if (!slug || slug === lastVisitedProduct || adminSession) return
+    lastVisitedProduct = slug
+    shopRequest('visit', { product: slug }).catch(() => {})
+  })
+}
+let initialVisitSent = false,
+  lastVisitedProduct = ''
+function currentProductSlug() {
+  const m = /^#produit\/([a-z0-9-]+)$/i.exec(location.hash)
+  return m ? m[1].toLowerCase() : ''
+}
 async function syncStore() {
   const qs = new URLSearchParams(location.search)
   const src = qs.get('src') || qs.get('utm_source')
-  const sessionPath = src ? 'session?src=' + encodeURIComponent(src) : 'session'
+  const params = new URLSearchParams()
+  if (src) params.set('src', src)
+  if (initialVisitSent) {
+    params.set('refresh', '1')
+  } else {
+    initialVisitSent = true
+    if (document.referrer) {
+      try {
+        const refHost = new URL(document.referrer).hostname
+        if (refHost && refHost !== location.hostname) params.set('ref', refHost)
+      } catch {}
+    }
+    const slug = currentProductSlug()
+    if (slug) {
+      params.set('page', slug)
+      lastVisitedProduct = slug
+    }
+  }
+  const sessionPath = 'session' + (params.toString() ? '?' + params.toString() : '')
   if (src) {
     qs.delete('src')
     qs.delete('utm_source')
