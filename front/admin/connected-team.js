@@ -107,6 +107,10 @@ function drawTeam(box) {
   for (const user of data.team) member(user)
   box.append(button('+ Ajouter un membre', () => member(null)))
 }
-$('settingsTitle').parentElement.append(
-  Object.assign(el('a', 'Mon compte', 'pref-link'), { href: '#parametres/equipe' }),
-)
+const myAccountLink = Object.assign(el('a', '', 'pref-link nav-pill-link account-pill'), {
+  href: '#parametres/equipe',
+})
+myAccountLink.innerHTML =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>'
+myAccountLink.append('Mon compte')
+$('settingsTitle').parentElement.append(myAccountLink)

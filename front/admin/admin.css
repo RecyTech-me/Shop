@@ -276,6 +276,9 @@
 .connected-admin .nav-pill-link {
   padding-right: 12px;
 }
+.connected-admin .nav-pill-link.account-pill {
+  padding: 0 15px 0 12px;
+}
 .connected-admin #refresh:hover,
 .connected-admin .nav-pill-link:hover {
   background: var(--tint);
@@ -288,7 +291,7 @@
   color: var(--green);
   transition: transform 0.15s;
 }
-.connected-admin .nav-pill-link:hover svg {
+.connected-admin .nav-pill-link:not(.account-pill):hover svg {
   transform: translateX(2px);
 }
 .connected-admin .stock-detail-search {
