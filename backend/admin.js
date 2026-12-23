@@ -390,10 +390,12 @@ function productEditor(list, item, pack) {
   feature.prepend(featured)
   const publicationHeading = el('div', '', 'publication-heading')
   publicationHeading.append(el('h2', 'Publication'))
-  if (item && !item.pack)
-    publicationHeading.append(
-      Object.assign(el('a', 'Gérer le stock →', 'pref-link'), { href: '#stock/' + item.slug }),
-    )
+  if (item && !item.pack) {
+    const stockLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), { href: '#stock/' + item.slug })
+    stockLink.append('Gérer le stock')
+    stockLink.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+    publicationHeading.append(stockLink)
+  }
   publishPanel.append(
     publicationHeading,
     publish,
@@ -459,12 +461,14 @@ function productEditor(list, item, pack) {
   backLink.innerHTML = '<svg aria-hidden="true"><use href="#arrow"/></svg>'
   backLink.append('Tous les produits')
   links.append(backLink)
-  if (item?.published)
-    links.append(
-      Object.assign(el('a', 'Voir la fiche en boutique →', 'pref-link'), {
-        href: '/#produit/' + encodeURIComponent(item.slug),
-      }),
-    )
+  if (item?.published) {
+    const viewLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), {
+      href: '/#produit/' + encodeURIComponent(item.slug),
+    })
+    viewLink.append('Voir la fiche en boutique')
+    viewLink.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+    links.append(viewLink)
+  }
   list.replaceChildren(links, form)
   links.scrollIntoView({ block: 'start' })
   name.focus({ preventScroll: true })
@@ -577,10 +581,10 @@ function renderUnits(list, product) {
   const back = Object.assign(el('a', '', 'back-link'), { href: '#stock' })
   back.innerHTML = '<svg aria-hidden="true"><use href="#arrow"/></svg>'
   back.append('Retour au stock')
-  links.append(
-    back,
-    Object.assign(el('a', 'Gérer le produit →', 'pref-link'), { href: '#produits/' + product.slug }),
-  )
+  const prodLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), { href: '#produits/' + product.slug })
+  prodLink.append('Gérer le produit')
+  prodLink.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+  links.append(back, prodLink)
   list.append(links)
   const layout = el('div', '', 'inventory-layout'),
     rail = el('aside', '', 'variant-rail'),

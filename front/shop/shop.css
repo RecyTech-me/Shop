@@ -380,14 +380,18 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 12px;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
   background: var(--tint);
   border: 1px solid #b9d7ab;
   color: var(--green);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 .admin-edit-btn:before {
   content: '';
@@ -404,14 +408,23 @@
 .admin-stock-link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  color: var(--green);
-  font-size: 14px;
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13.5px;
   font-weight: 700;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 .admin-stock-link:hover {
-  text-decoration: underline;
+  background: var(--tint);
+  border-color: var(--green);
+  color: var(--green);
 }
 @media (max-width: 760px) {
   .product-topbar {

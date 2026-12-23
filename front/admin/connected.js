@@ -440,8 +440,10 @@ function drawSettings(key) {
     box.append(button('Modèles d’e-mails', openTemplates))
   if (id === 'association') {
     const links = el('div', '', 'setting-quick-links')
-    const docs = el('a', 'Documents de l’association →', 'pref-link')
+    const docs = el('a', '', 'pref-link nav-pill-link')
     docs.href = '/association-documents/committee'
+    docs.append('Documents de l’association')
+    docs.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
     links.append(docs)
     box.append(links)
   }
