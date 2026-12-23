@@ -1452,7 +1452,7 @@
 }
 .connected-admin .link-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) 72px 96px 110px 248px;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) 72px 96px 110px 272px;
   gap: 14px;
   padding: 15px 22px;
   align-items: center;
@@ -1507,6 +1507,8 @@
   min-height: 36px;
   padding: 0 12px;
   font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .connected-admin .link-delete {
   min-height: 36px;
@@ -1514,6 +1516,8 @@
   color: #963d33;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .connected-admin .link-delete:hover {
   text-decoration: underline;
