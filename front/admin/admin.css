@@ -1093,10 +1093,21 @@
   margin-block: 20px;
 }
 .connected-admin #settingContent .team-user {
-  padding: 10px 16px;
+  padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   margin: 12px 0;
+}
+.connected-admin #settingContent .team-user .co-fields {
+  margin: 12px 0 10px;
+}
+.connected-admin #settingContent .team-user .co-check {
+  margin-top: 0;
+}
+.connected-admin #settingForm .team-user button.basket-save {
+  color: white;
+  margin: 4px 0 4px;
+  justify-self: start;
 }
 .connected-admin #settingContent .smtp-actions,
 .connected-admin #settingContent .setting-quick-links {

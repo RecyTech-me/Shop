@@ -43,14 +43,18 @@ function drawTeam(box) {
   const password = accountFields(fields, 'Nouveau mot de passe · 14 caractères minimum', 'password')
   const repeat = accountFields(fields, 'Confirmer le mot de passe', 'password')
   self.append(
-    button('Changer le mot de passe', () => {
-      if (password.value !== repeat.value) {
-        repeat.setCustomValidity('Les mots de passe diffèrent.')
-        repeat.reportValidity()
-        return
-      }
-      api('staff', { action: 'password', current: current.value, password: password.value })
-    }),
+    button(
+      'Changer le mot de passe',
+      () => {
+        if (password.value !== repeat.value) {
+          repeat.setCustomValidity('Les mots de passe diffèrent.')
+          repeat.reportValidity()
+          return
+        }
+        api('staff', { action: 'password', current: current.value, password: password.value })
+      },
+      'basket-save',
+    ),
   )
   repeat.oninput = () => repeat.setCustomValidity('')
   box.append(self)
@@ -90,22 +94,26 @@ function drawTeam(box) {
       checks[k] = input
     }
     panel.append(
-      button(user ? 'Enregistrer les accès' : 'Créer le compte', () => {
-        if (user && !confirm('Modifier les accès de ' + user.name + ' et fermer ses sessions ?')) return
-        api('staff', {
-          action: user ? 'update' : 'create',
-          name: name.value,
-          password: pass.value,
-          paused: checks.paused.checked,
-          rights: Object.keys(accessScopes).filter((k) => checks[k].checked),
-          revision: user?.revision || 0,
-        })
-      }),
+      button(
+        user ? 'Enregistrer les accès' : 'Créer le compte',
+        () => {
+          if (user && !confirm('Modifier les accès de ' + user.name + ' et fermer ses sessions ?')) return
+          api('staff', {
+            action: user ? 'update' : 'create',
+            name: name.value,
+            password: pass.value,
+            paused: checks.paused.checked,
+            rights: Object.keys(accessScopes).filter((k) => checks[k].checked),
+            revision: user?.revision || 0,
+          })
+        },
+        'basket-save',
+      ),
     )
   }
   box.append(el('h3', 'Membres et autorisations'))
   for (const user of data.team) member(user)
-  box.append(button('+ Ajouter un membre', () => member(null)))
+  box.append(button('+ Ajouter un membre', () => member(null), 'pref-link nav-pill-link account-pill'))
 }
 const myAccountLink = Object.assign(el('a', '', 'pref-link nav-pill-link account-pill'), {
   href: '#parametres/equipe',
