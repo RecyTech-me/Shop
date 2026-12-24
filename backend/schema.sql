@@ -57,4 +57,7 @@ CREATE TABLE sessions(digest TEXT PRIMARY KEY,actor TEXT NOT NULL,expires INTEGE
 CREATE TABLE tickets(digest TEXT PRIMARY KEY,sale INTEGER NOT NULL UNIQUE REFERENCES orders,expires INTEGER NOT NULL) STRICT;
 CREATE TABLE mail(id INTEGER PRIMARY KEY,sale INTEGER NOT NULL REFERENCES orders,kind TEXT NOT NULL,created INTEGER NOT NULL,
  recipient TEXT NOT NULL,subject TEXT NOT NULL,body TEXT NOT NULL) STRICT;
+CREATE INDEX idx_mail_sale ON mail(sale);
+CREATE INDEX idx_events_action_id ON events(action,id DESC);
+CREATE INDEX idx_lines_variant ON lines(variant);
 PRAGMA user_version=1;

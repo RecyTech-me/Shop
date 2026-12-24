@@ -55,6 +55,11 @@ function database(file = location, clock = Date.now) {
           version === 1 && sql.one("SELECT 1 FROM sqlite_master WHERE name='allocations'"),
           'Version de base inconnue.',
         )
+      db.exec(
+        'CREATE INDEX IF NOT EXISTS idx_mail_sale ON mail(sale);' +
+          'CREATE INDEX IF NOT EXISTS idx_events_action_id ON events(action,id DESC);' +
+          'CREATE INDEX IF NOT EXISTS idx_lines_variant ON lines(variant);',
+      )
     })
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
     return sql

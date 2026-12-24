@@ -366,19 +366,79 @@ $('historyQuery').oninput = () => {
   if (!shown) list.append(el('p', 'Aucun mouvement trouvé.', 'rt-history-empty'))
 }
 $('historyBtn').onclick = () => (location.hash = 'stock/historique')
+function drawConnectedTags() {
+  const box = $('tagsRows')
+  box.replaceChildren()
+  if (!data?.tags?.length) {
+    box.append(el('p', 'Aucune catégorie complémentaire.', 'rt-history-empty'))
+    return
+  }
+  for (const tag of data.tags) {
+    const count = data.products.filter((p) => p.tags?.includes(tag)).length
+    const row = el('div', '', 'cat-row')
+    const renderView = () => {
+      row.replaceChildren()
+      const info = el('div', '', 'cat-info')
+      info.append(
+        el('strong', tag),
+        el('span', count + (count === 1 ? ' fiche' : ' fiches'), 'cat-count'),
+      )
+      const acts = el('div', '', 'cat-actions')
+      acts.append(
+        button('Renommer', renderEdit, 'nav-pill-link'),
+        button(
+          'Supprimer',
+          () => {
+            const msg = count
+              ? 'Supprimer la catégorie « ' + tag + ' » ? Elle sera retirée de ' + count + (count === 1 ? ' fiche.' : ' fiches.')
+              : 'Supprimer la catégorie « ' + tag + ' » ?'
+            if (confirm(msg)) api('category', { action: 'delete', tag })
+          },
+          'link-delete',
+        ),
+      )
+      row.append(info, acts)
+    }
+    const renderEdit = () => {
+      row.replaceChildren()
+      const input = Object.assign(el('input'), { value: tag, maxLength: 50, required: true })
+      input.setAttribute('aria-label', 'Nouveau nom pour ' + tag)
+      const saveRename = () => {
+        const next = input.value.trim()
+        if (!next || next === tag) return renderView()
+        api('category', { action: 'rename', tag, next })
+      }
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          saveRename()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          renderView()
+        }
+      })
+      const acts = el('div', '', 'cat-actions')
+      acts.append(
+        button('Enregistrer', saveRename, 'basket-save'),
+        button('Annuler', renderView, 'nav-pill-link'),
+      )
+      row.append(input, acts)
+      input.focus()
+      input.select()
+    }
+    renderView()
+    box.append(row)
+  }
+}
 $('manageCategories').onclick = () => {
-  $('tagsRows').replaceChildren(
-    ...data.tags.map((tag) =>
-      el('p', tag + ' · ' + data.products.filter((p) => p.tags?.includes(tag)).length + ' fiches'),
-    ),
-  )
+  drawConnectedTags()
   $('tagsForm').reset()
   $('categoriesDialog').showModal()
 }
 $('closeTags').onclick = () => $('categoriesDialog').close()
 $('tagsForm').onsubmit = (e) => {
   e.preventDefault()
-  api('category', { tag: $('tagName').value })
+  api('category', { action: 'add', tag: $('tagName').value })
 }
 const category = el('select')
 category.id = 'connectedCategory'

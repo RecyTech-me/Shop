@@ -20,6 +20,14 @@ function dashboard(db) {
     db.all("SELECT target FROM events WHERE action='immediate-sale'").map((e) => e.target),
   )
   const delivery = db.one("SELECT 1 FROM sqlite_master WHERE name='delivery'")
+  const mailBySale = new Map()
+  for (const m of db.all(
+    `SELECT m.id,m.sale,recipient,subject,body,created,f.invoice,f.delivery,${delivery ? 'd.sent' : 'NULL sent'} FROM mail m LEFT JOIN mail_documents f ON f.mail=m.id ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} WHERE kind IN ('message','notice') ORDER BY m.id DESC`,
+  )) {
+    const list = mailBySale.get(m.sale) || []
+    list.push(m)
+    mailBySale.set(m.sale, list)
+  }
   const orders = db.all('SELECT * FROM orders ORDER BY id DESC').map((row) => ({
     ...service.details(db, read(db, row, true)),
     immediate: immediate.has(row.ref),
@@ -28,10 +36,7 @@ function dashboard(db) {
     subtotalCents: row.subtotal,
     savingCents: row.saving,
     ...dispatch.get(row.id),
-    mail: db.all(
-      `SELECT m.id,recipient,subject,body,created,f.invoice,f.delivery,${delivery ? 'd.sent' : 'NULL sent'} FROM mail m LEFT JOIN mail_documents f ON f.mail=m.id ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} WHERE sale=? AND kind IN ('message','notice') ORDER BY m.id DESC`,
-      row.id,
-    ),
+    mail: mailBySale.get(row.id) || [],
   }))
   const stock = db.all(`
     SELECT v.id,v.product,p.name,v.label,v.cents FROM variants v JOIN products p ON v.product=p.id
@@ -73,7 +78,7 @@ function dashboard(db) {
       : [],
     tagOptions: products.filter(isLatitude).map((p) => tagOptions(db, p.id)),
     movements: db.all(
-      "SELECT created,actor,action,target FROM events WHERE action IN ('move-unit','return-unit','exit-unit','block-unit','unblock-unit','add-unit','price','reconcile','resume-stock','assign-tag') ORDER BY id DESC LIMIT 200",
+      "SELECT created,actor,action,target FROM events WHERE action IN ('move-unit','reconfigure-unit','return-unit','exit-unit','block-unit','unblock-unit','add-unit','price','reconcile','resume-stock','assign-tag') ORDER BY id DESC LIMIT 200",
     ),
     photos: db.one("SELECT 1 FROM sqlite_master WHERE name='product_photos'")
       ? db.all('SELECT product,position FROM product_photos ORDER BY product,position')
@@ -136,7 +141,7 @@ function stock(db, actor, input) {
     if (db.one("SELECT 1 FROM sqlite_master WHERE name='retired_units'"))
       check(!db.one('SELECT 1 FROM retired_units WHERE unit=?', input.unit), 'Exemplaire sorti.', 409)
     const unit = db.one(
-      `SELECT u.id,u.variant,v.product FROM units u JOIN variants v ON v.id=u.variant
+      `SELECT u.id,u.identifier,u.variant,v.product,v.label FROM units u JOIN variants v ON v.id=u.variant
        WHERE u.id=? AND v.product=?
        AND NOT EXISTS (SELECT 1 FROM allocations WHERE unit=u.id AND released IS NULL)`,
       input.unit,
@@ -151,7 +156,7 @@ function stock(db, actor, input) {
     )
     db.run('UPDATE units SET variant=? WHERE id=?', target.id, unit.id)
     if (unit.variant !== target.id) require('./options.cjs').pruneEmptyVariant(db, unit.variant)
-    db.event(actor, 'reconfigure-unit', unit.id)
+    db.event(actor, 'reconfigure-unit', unit.identifier + ' · ' + unit.label + ' → ' + target.label)
     return
   }
   let variant
@@ -469,7 +474,41 @@ function saveTemplate(db, user, input) {
   )
   db.event(user.name, 'template', kind)
 }
-module.exports = { saveTemplate, saveNotes, reconcile, dashboard, operate, stock }
+function deleteUnpaidOrder(db, user, input) {
+  check(user.role === 'superadmin', 'Accès réservé au superadmin.', 403)
+  const row = db.one('SELECT * FROM orders WHERE ref=?', text(input.ref, 20))
+  check(row && row.version === input.version, 'Cette commande a changé. Actualisez.', 409)
+  check(row.owner !== 'legacy', 'Commande historique protégée.', 409)
+  check(
+    row.payment !== 'paid' && row.payment !== 'refunded',
+    'Impossible de supprimer une commande payée ou remboursée.',
+    409,
+  )
+  const id = row.id
+  const hasTable = (name) => !!db.one("SELECT 1 FROM sqlite_master WHERE name=?", name)
+  if (hasTable('service_cases'))
+    db.run('DELETE FROM service_cases WHERE claim IN (SELECT id FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?))', id)
+  db.run('DELETE FROM allocations WHERE line IN (SELECT id FROM lines WHERE sale=?)', id)
+  db.run('DELETE FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?)', id)
+  db.run('DELETE FROM lines WHERE sale=?', id)
+  if (hasTable('mail_documents'))
+    db.run('DELETE FROM mail_documents WHERE mail IN (SELECT id FROM mail WHERE sale=?)', id)
+  if (hasTable('delivery'))
+    db.run('DELETE FROM delivery WHERE id IN (SELECT id FROM mail WHERE sale=?)', id)
+  db.run('DELETE FROM mail WHERE sale=?', id)
+  db.run('DELETE FROM tickets WHERE sale=?', id)
+  if (hasTable('dispatch_notes')) db.run('DELETE FROM dispatch_notes WHERE sale=?', id)
+  if (hasTable('order_receipts')) db.run('DELETE FROM order_receipts WHERE sale=?', id)
+  if (hasTable('order_sources')) db.run('DELETE FROM order_sources WHERE sale=?', id)
+  if (hasTable('checkout'))
+    db.run('DELETE FROM checkout WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)', id)
+  if (hasTable('sattleme_invoices'))
+    db.run('DELETE FROM sattleme_invoices WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)', id)
+  db.run('DELETE FROM attempts WHERE sale=?', id)
+  db.run('DELETE FROM orders WHERE id=?', id)
+  db.event(user.name, 'delete-order', row.ref)
+}
+module.exports = { saveTemplate, saveNotes, reconcile, dashboard, operate, stock, deleteUnpaidOrder }
 
 function legacyHistory(db) {
   const history =

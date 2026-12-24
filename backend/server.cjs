@@ -54,6 +54,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
   const buckets = new Map()
   function limit(key, max) {
     const now = db.now()
+    if (buckets.size > 200) {
+      for (const [k, v] of buckets) if (v.until <= now) buckets.delete(k)
+    }
     if (!buckets.has(key) || buckets.get(key).until <= now)
       buckets.set(key, { count: 0, until: now + 60000 })
     check(++buckets.get(key).count <= max, 'Trop de demandes. Réessayez dans une minute.', 429)
@@ -224,7 +227,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
         const secret = staffMode
           ? await require('./identities.cjs').authenticate(db, input.username, input.password)
           : await login(db, input.password)
-        cookie('rt_admin', secret, 3600)
+        cookie('rt_admin', secret, 7200)
         return json({ ok: true })
       } finally {
         loginPending = false
@@ -233,6 +236,18 @@ function start(db, port = 4174, provider = null, gateway = null) {
     if (url.startsWith('/api/admin/')) {
       const admin = session(db, req, 'rt_admin', 'admin')
       check(admin, 'Connexion requise.', 401)
+      if (url !== '/api/admin/logout') {
+        const sess = db.one('SELECT expires FROM sessions WHERE digest=?', admin)
+        const now = db.now()
+        if (sess && sess.expires - now < 2700000) {
+          db.run('UPDATE sessions SET expires=? WHERE digest=?', now + 7200000, admin)
+          const rawCookie = (req.headers.cookie || '')
+            .split(/; */)
+            .find((x) => x.startsWith('rt_admin='))
+            ?.slice(9)
+          if (rawCookie) cookie('rt_admin', rawCookie, 7200)
+        }
+      }
       let user = staffMode
         ? db.one(
             'SELECT s.name,s.role FROM staff s JOIN staff_sessions a ON a.name=s.name WHERE a.digest=?',
@@ -317,15 +332,19 @@ function start(db, port = 4174, provider = null, gateway = null) {
           expire(db)
           let saleRef
           if (post && url === '/api/admin/order') {
-            if (provider && ['paid', 'failed', 'refund'].includes(input.action)) {
-              const sale = db.one('SELECT method FROM orders WHERE ref=?', input.ref)
-              check(
-                !['card', 'bitcoin'].includes(sale?.method),
-                'Confirmation par le prestataire requise.',
-                403,
-              )
+            if (input.action === 'delete') {
+              require('./admin.cjs').deleteUnpaidOrder(db, user, input)
+            } else {
+              if (provider && ['paid', 'failed', 'refund'].includes(input.action)) {
+                const sale = db.one('SELECT method FROM orders WHERE ref=?', input.ref)
+                check(
+                  !['card', 'bitcoin'].includes(sale?.method),
+                  'Confirmation par le prestataire requise.',
+                  403,
+                )
+              }
+              operate(db, user.name, input)
             }
-            operate(db, user.name, input)
           } else if (post && url === '/api/admin/lifecycle') {
             require('./product-life.cjs').lifecycle(db, user.name, input)
           } else if (post && url === '/api/admin/category') {

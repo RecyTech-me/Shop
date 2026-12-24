@@ -113,8 +113,7 @@ function pruneEmptyVariant(db, variantId) {
   if (db.one('SELECT count(*) n FROM variants WHERE product=?', row.product).n <= 1) return false
   if (db.one('SELECT 1 FROM units WHERE variant=?', variantId)) return false
   if (db.one('SELECT 1 FROM lines WHERE variant=?', variantId)) return false
-  if (db.one("SELECT 1 FROM sqlite_master WHERE name='bundle_parts'") && db.one('SELECT 1 FROM bundle_parts WHERE part=?', variantId))
-    return false
+  if (db.one('SELECT 1 FROM components WHERE part=?', variantId)) return false
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'") && db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', variantId, variantId))
     return false
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='archived_options'"))

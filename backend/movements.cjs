@@ -45,7 +45,6 @@ function move(db, actor, input) {
           !db.one('SELECT 1 FROM units WHERE identifier=? AND id<>?', serial, u.id),
         'Numéro déjà utilisé ou réservé.',
       )
-      if (source.slug.includes('latitude')) check(/^[A-Z0-9]{7}$/.test(serial), 'Service Tag invalide.')
       db.run("UPDATE units SET identifier=?,kind='serial' WHERE id=?", serial, u.id)
       detail = [u.identifier + ' → ' + serial, notes].join(' ')
     } else if (operation === 'transfer') {

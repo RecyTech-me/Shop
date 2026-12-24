@@ -209,14 +209,42 @@ function saveProduct(db, actor, input) {
   return id
 }
 function addCategory(db, user, input) {
+  const action = input.action || 'add'
+  db.run('CREATE TABLE IF NOT EXISTS catalog_tags(tag TEXT PRIMARY KEY COLLATE NOCASE) STRICT')
+  db.run(
+    'CREATE TABLE IF NOT EXISTS product_tags(product INTEGER REFERENCES products,tag TEXT REFERENCES catalog_tags,PRIMARY KEY(product,tag)) STRICT',
+  )
+  if (action === 'delete') {
+    const tag = text(input.tag, 50)
+    db.run('DELETE FROM product_tags WHERE tag=?', tag)
+    check(db.run('DELETE FROM catalog_tags WHERE tag=?', tag).changes, 'Catégorie introuvable.', 404)
+    db.event(user.name, 'delete-category', tag)
+    return
+  }
+  if (action === 'rename') {
+    const oldTag = text(input.tag, 50)
+    const nextTag = text(input.next, 50)
+    check(
+      !categories.some(([name]) => name.toLowerCase() === nextTag.toLowerCase()),
+      'Nom déjà utilisé par une catégorie principale.',
+    )
+    check(db.one('SELECT 1 FROM catalog_tags WHERE tag=?', oldTag), 'Catégorie introuvable.', 404)
+    if (oldTag.toLowerCase() === nextTag.toLowerCase()) {
+      db.run('UPDATE catalog_tags SET tag=? WHERE tag=?', nextTag, oldTag)
+    } else {
+      check(!db.one('SELECT 1 FROM catalog_tags WHERE tag=?', nextTag), 'Catégorie déjà présente.', 409)
+      db.run('INSERT INTO catalog_tags VALUES(?)', nextTag)
+      db.run('UPDATE product_tags SET tag=? WHERE tag=?', nextTag, oldTag)
+      db.run('DELETE FROM catalog_tags WHERE tag=?', oldTag)
+    }
+    db.event(user.name, 'rename-category', oldTag + ' → ' + nextTag)
+    return
+  }
+  check(action === 'add', 'Action invalide.')
   const tag = text(input.tag, 50)
   check(
     !categories.some(([name]) => name.toLowerCase() === tag.toLowerCase()),
     'Catégorie déjà présente.',
-  )
-  db.run('CREATE TABLE IF NOT EXISTS catalog_tags(tag TEXT PRIMARY KEY COLLATE NOCASE) STRICT')
-  db.run(
-    'CREATE TABLE IF NOT EXISTS product_tags(product INTEGER REFERENCES products,tag TEXT REFERENCES catalog_tags,PRIMARY KEY(product,tag)) STRICT',
   )
   check(db.run('INSERT OR IGNORE INTO catalog_tags VALUES(?)', tag).changes, 'Catégorie déjà présente.')
   db.event(user.name, 'category', tag)

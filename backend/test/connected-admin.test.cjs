@@ -406,4 +406,34 @@ test('product option groups create variants on demand in stock and support recon
   })
   groups = dashboard(db).stock.filter((g) => g.product === productId && g.units.length > 0)
   assert(groups.some((g) => g.label === 'Stockage : 512 Go'))
+  assert(dashboard(db).movements.some((m) => m.action === 'reconfigure-unit'))
+})
+
+test('custom categories support rename/delete and superadmin can delete unpaid orders only', (t) => {
+  const db = setup(t)
+  const { addCategory } = require('../products.cjs')
+  const { create } = require('../orders.cjs')
+  const { deleteUnpaidOrder } = require('../admin.cjs')
+  db.transaction(() => {
+    addCategory(db, user, { action: 'add', tag: 'Bureautique' })
+    addCategory(db, user, { action: 'rename', tag: 'Bureautique', next: 'Bureau' })
+    assert.deepEqual(dashboard(db).tags, ['Bureau'])
+    addCategory(db, user, { action: 'delete', tag: 'Bureau' })
+    assert.deepEqual(dashboard(db).tags, [])
+    const { ref } = create(db, 'cust-del', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+      method: 'transfer',
+      pickup: true,
+      expected: 3500,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Test', lastName: 'Delete', contactEmail: 'del@example.org' },
+    })
+    const row = db.one('SELECT version FROM orders WHERE ref=?', ref)
+    assert.throws(
+      () => deleteUnpaidOrder(db, { name: 'staff', role: 'admin' }, { ref, version: row.version }),
+      /superadmin/,
+    )
+    deleteUnpaidOrder(db, user, { ref, version: row.version })
+    assert.equal(db.one('SELECT 1 FROM orders WHERE ref=?', ref), undefined)
+  })
 })

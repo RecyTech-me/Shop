@@ -2276,3 +2276,117 @@
   font-size: 13px;
   color: var(--green);
 }
+.connected-admin #categoriesDialog .co-panel {
+  padding: 24px 26px;
+}
+.connected-admin #closeTags {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--green);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.connected-admin #closeTags::before {
+  display: none;
+}
+.connected-admin #closeTags:hover {
+  background: #f1f8ee;
+  border-color: var(--green);
+}
+.connected-admin #tagsRows {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+.connected-admin .cat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8faf6;
+  flex-wrap: wrap;
+}
+.connected-admin .cat-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+.connected-admin .cat-info strong {
+  font-size: 14.5px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.connected-admin .cat-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e3f2df;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.connected-admin .cat-row input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #a9b6aa;
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font: 500 14.5px var(--body);
+}
+.connected-admin .cat-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.connected-admin #tagsRows .cat-actions .nav-pill-link {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--green);
+  background: white;
+  border-color: var(--line);
+}
+.connected-admin #tagsRows .cat-actions .basket-save {
+  width: auto;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  color: white;
+}
+.connected-admin #tagsRows .cat-actions .link-delete {
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: #963d33;
+}
+.connected-admin .danger-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #e5b7b1;
+  background: #fdf4f3;
+  color: #963d33;
+  font-size: 14px;
+  font-weight: 700;
+  margin-left: auto;
+}
+.connected-admin .danger-pill-btn:hover {
+  background: #fce8e6;
+  border-color: #963d33;
+}

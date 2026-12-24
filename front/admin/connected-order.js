@@ -78,6 +78,31 @@ function connectedOrder(o) {
   const ops = $('operations').querySelector('.op-buttons')
   ops.replaceChildren()
   orderActions(o, ops)
+  if (
+    data.role === 'superadmin' &&
+    !o.archived &&
+    o.payment !== 'paid' &&
+    o.payment !== 'refunded'
+  ) {
+    ops.append(
+      button(
+        'Supprimer la commande',
+        async () => {
+          if (
+            !confirm(
+              'Supprimer définitivement cette commande non payée (' +
+                o.ref +
+                ') ? Les exemplaires réservés seront libérés.',
+            )
+          )
+            return
+          await api('order', { action: 'delete', ref: o.ref, version: o.version })
+          location.hash = 'commandes'
+        },
+        'danger-pill-btn',
+      ),
+    )
+  }
   $('operations').hidden = !ops.childElementCount
   const save = (action, fields) => api('order', { action, ref: o.ref, version: o.version, ...fields })
   $('caseList').replaceChildren()
