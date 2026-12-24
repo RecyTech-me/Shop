@@ -107,4 +107,33 @@ function resolveOrCreateVariant(db, productId, choices, centsOverride) {
   return db.one('SELECT * FROM variants WHERE id=?', id)
 }
 
-module.exports = { prepare, extractFromVariants, loadOptions, validateOptions, saveOptions, resolveOrCreateVariant }
+function pruneEmptyVariant(db, variantId) {
+  const row = db.one('SELECT id,product FROM variants WHERE id=? AND id!=-1', variantId)
+  if (!row) return false
+  if (db.one('SELECT count(*) n FROM variants WHERE product=?', row.product).n <= 1) return false
+  if (db.one('SELECT 1 FROM units WHERE variant=?', variantId)) return false
+  if (db.one('SELECT 1 FROM lines WHERE variant=?', variantId)) return false
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='bundle_parts'") && db.one('SELECT 1 FROM bundle_parts WHERE part=?', variantId))
+    return false
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'") && db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', variantId, variantId))
+    return false
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='archived_options'"))
+    db.run('DELETE FROM archived_options WHERE variant=?', variantId)
+  return db.run('DELETE FROM variants WHERE id=?', variantId).changes === 1
+}
+
+function pruneProductEmptyVariants(db, productId) {
+  const list = db.all('SELECT id FROM variants WHERE product=? ORDER BY id DESC', productId)
+  for (const v of list) pruneEmptyVariant(db, v.id)
+}
+
+module.exports = {
+  prepare,
+  extractFromVariants,
+  loadOptions,
+  validateOptions,
+  saveOptions,
+  resolveOrCreateVariant,
+  pruneEmptyVariant,
+  pruneProductEmptyVariants,
+}

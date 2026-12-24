@@ -858,9 +858,8 @@ function renderUnits(list, product) {
   layout.append(rail, units)
   const allGroups = data.stock.filter((item) => item.product === product.id)
   const hasOptions = (product.options || []).length > 0
-  const hasConfigured = allGroups.some((g) => g.label !== 'Configuration standard' || g.units.length > 0)
-  const groups = hasOptions && hasConfigured
-    ? allGroups.filter((g) => g.label !== 'Configuration standard' || g.units.length > 0)
+  const groups = hasOptions
+    ? allGroups.filter((g) => g.units.length > 0)
     : allGroups
   const tags = data.tagOptions.find((x) => x.product === product.id)
   if (tags && allGroups.some((g) => g.pool)) tagEditor(list, tags, allGroups)
@@ -984,6 +983,16 @@ function renderUnits(list, product) {
     }
     renderQuickIdle()
     list.append(quick)
+  }
+  if (hasOptions && !groups.length) {
+    list.append(
+      el(
+        'p',
+        'Aucun exemplaire en stock pour le moment. Utilisez « Ajouter un exemplaire » ci-dessus pour créer automatiquement la première configuration.',
+        'options-helper',
+      ),
+    )
+    return
   }
   const search = Object.assign(el('input'), {
     type: 'search',

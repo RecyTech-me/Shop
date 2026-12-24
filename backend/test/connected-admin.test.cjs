@@ -394,6 +394,8 @@ test('product option groups create variants on demand in stock and support recon
   assert.equal(groups.length, 1)
   assert.equal(groups[0].label, 'Stockage : 256 Go · RAM : 16 Go')
   assert.equal(groups[0].units.length, 2)
+  // Empty orphan 8 Go variant was automatically pruned from variants
+  assert.equal(db.one('SELECT 1 FROM variants WHERE id=?', g8.id), undefined)
   // Leaving an option empty omits it from the configuration label
   db.transaction(() => {
     stock(db, user.name, {

@@ -74,5 +74,6 @@ function move(db, actor, input) {
     }
     db.event(actor, 'move-unit', [u.identifier, operation, detail].filter(Boolean).join(' · '))
   }
+  if (operation === 'transfer') require('./options.cjs').pruneEmptyVariant(db, variant)
 }
 module.exports = { move }

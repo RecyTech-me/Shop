@@ -143,7 +143,11 @@ function saveProduct(db, actor, input) {
         )
     }
   }
-  if (!pack && input.options !== undefined) require('./options.cjs').saveOptions(db, id, input.options)
+  if (!pack && input.options !== undefined) {
+    const opts = require('./options.cjs')
+    opts.saveOptions(db, id, input.options)
+    opts.pruneProductEmptyVariants(db, id)
+  }
   if (pack && (!current || input.parts !== undefined))
     require('./product-life.cjs').compose(db, id, input.parts)
   if (input.gallery !== undefined) require('./product-life.cjs').gallery(db, id, input.gallery)

@@ -150,6 +150,7 @@ function stock(db, actor, input) {
       input.cents,
     )
     db.run('UPDATE units SET variant=? WHERE id=?', target.id, unit.id)
+    if (unit.variant !== target.id) require('./options.cjs').pruneEmptyVariant(db, unit.variant)
     db.event(actor, 'reconfigure-unit', unit.id)
     return
   }

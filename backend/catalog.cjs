@@ -102,7 +102,14 @@ function catalog(db, withSpecs = false) {
   const addonRows = db.one("SELECT 1 FROM sqlite_master WHERE name='product_addons'")
     ? new Map(db.all('SELECT product,addons FROM product_addons').map((x) => [x.product, JSON.parse(x.addons)]))
     : new Map()
+  const withOptions = db.one("SELECT 1 FROM sqlite_master WHERE name='product_options'")
+    ? new Set(db.all('SELECT product FROM product_options').map((x) => x.product))
+    : new Set()
   for (const product of products.values()) {
+    if (withOptions.has(product.id) && product.variants.length > 1) {
+      const stocked = product.variants.filter((v) => v.stock > 0)
+      if (stocked.length) product.variants = stocked
+    }
     if (addonRows.has(product.id)) product.addons = addonRows.get(product.id)
     else if (!product.pack && !product.variants[0]?.cableVariant && [3, 5].includes(product.category))
       product.addons = [{ label: 'Câble vidéo', cents: 500 }]
