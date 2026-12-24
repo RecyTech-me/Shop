@@ -148,59 +148,6 @@ const { pathToFileURL } = require('node:url')
       await view('information')
       await p.goto(url('index') + '#produit/inconnu')
       await view('information')
-      await p.goto(url('admin'))
-      await view('dashboard')
-      await click('a[href="#statistiques"]')
-      await view('analytics')
-      const file = p.waitForEvent('download')
-      await click('#statsExport')
-      const csv = fs.readFileSync(await (await file).path(), 'utf8')
-      assert(csv.includes('RT-1009') && !csv.includes('@'))
-      await p.selectOption('#statsMethod', 'transfer', { force: true })
-      assert.match(await text('#statsCount'), /^1 commande /)
-      for (const [hash, id] of Object.entries({
-        commandes: 'orders',
-        'dossier/RT-1009': 'tracking',
-        nouvelle: 'sale',
-        produits: 'productAdmin',
-        'produits/nouveau': 'productEditor',
-        stock: 'stockPage',
-        promos: 'promotions',
-        'parametres/messagerie': 'settings',
-        parametres: 'settings',
-      })) {
-        await p.goto(url('admin') + '#' + hash)
-        await view(id)
-        if (id === 'tracking') {
-          await click('#editDispatch')
-          await p.fill('#staffNote', 'Privé')
-          await p.fill('#parcelRef', 'CODE123')
-          await p.fill('#actualReceived', '130')
-          await click('#dispatchForm .basket-save')
-          assert.match(await text('#dispatchInfo'), /CODE123/)
-          await click('#invoiceDoc')
-          assert.doesNotMatch(await text('#paper'), /Privé/)
-          await click('#closeDoc')
-        }
-      }
-      await click('a[href="#compte"]')
-      await view('access')
-      await click('#accessNext')
-      await p.waitForSelector('#accessTitle:text("Connexion")')
-      assert(await p.isDisabled('#accessSubmit'))
-      await click('#accessNext')
-      await view('dashboard')
-      await click('#adminNav a[href="#produits"]')
-      await click('#manageCategories')
-      await p.fill('#tagName', 'École')
-      await click('#tagsForm .basket-save')
-      await click('#closeTags')
-      await click('.product-link')
-      await p.locator('#extraCategories input').first().check()
-      await click('#saveProduct')
-      await click('#productEditor .back-link')
-      await p.fill('#findProduct', 'École')
-      assert.equal(await p.locator('.product-link').count(), 1)
       assert.deepEqual(errors, [])
       console.log('OK', width)
       await p.close()

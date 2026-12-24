@@ -23,23 +23,16 @@ async function verify() {
     .map((name) => 'test/' + name)
   if (!tests.length) throw Error('No backend tests found')
   const groups = {
-    admin: [() => front('regression')],
     browser: [() => front('browser'), () => front('security'), () => front('edge')],
     backend: [() => run('backend', '--test', ...tests)],
   }
   const [target, ...extra] = process.argv.slice(2)
   if (extra.length) throw Error('Expected only one test target')
-  if (target && !Object.hasOwn(groups, target)) {
-    const file = 'test-' + target + '.cjs'
-    if (!readdirSync(path.join(__dirname, 'front/tests/admin')).includes(file))
-      throw Error('Unknown test target: ' + target)
-    await run('front', 'build.cjs', '--portable')
-    return front('admin/test-' + target)
-  }
+  if (target && !Object.hasOwn(groups, target)) throw Error('Unknown test target: ' + target)
   await run('front', 'build.cjs', ...(target === 'backend' ? [] : ['--portable']))
   const queue = target
     ? groups[target]
-    : [...groups.admin, groups.browser[0], ...groups.backend, ...groups.browser.slice(1)]
+    : [groups.browser[0], ...groups.backend, ...groups.browser.slice(1)]
   async function worker() {
     while (queue.length) {
       const job = queue.shift()

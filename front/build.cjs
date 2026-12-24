@@ -118,44 +118,9 @@ build(
   ),
   'const pages=' + JSON.stringify(JSON.parse(read('shop/pages.json'))).replaceAll('<', '\\u003c') + ';',
 )
-const adminViews = [
-  'settings',
-  'dashboard',
-  'emails',
-  'promotions',
-  'sale',
-  'orders',
-  'stock',
-  'products',
+const adminStyles = [
+  ...css,
+  ...adminFiles.filter((x) => x !== 'photos').map((x) => 'admin/' + x + '.css'),
+  'admin/admin.css',
 ]
-const adminBody =
-  view('admin/header') +
-  adminViews
-    .map((name) => view('admin/' + name))
-    .join('\n')
-    .replace('<!-- promo -->', promo('sale')) +
-  view('admin/tracking') +
-  view('admin/tools') +
-  view('admin/access')
-build(
-  'admin',
-  'Administration',
-  adminBody,
-  [...adminFiles.filter((x) => x !== 'photos').map((x) => 'admin/' + x + '.css'), 'admin/admin.css'],
-  [
-    'admin/detail.js',
-    'admin/scanner.js',
-    'admin/preferences.js',
-    'admin/orders.js',
-    'admin/order-list.js',
-    'admin/stock-list.js',
-    'admin/warehouse.js',
-    'admin/catalog-list.js',
-    'admin/csv.js',
-    'admin/sections.js',
-    'admin/stats.js',
-    ...adminFiles.slice(1).map((x) => 'admin/' + x + '.js'),
-    'admin/access.js',
-    'admin/tools.js',
-  ],
-)
+write('admin.css', join(adminStyles))

@@ -611,3 +611,43 @@ test('release probes serve storefront, admin, selector assets and catalogue', as
   assert.match(await (await get('/admin.css')).text(), /\.rt-trigger/)
   assert.ok(Array.isArray(await (await get('/api/products')).json()))
 })
+
+test('connected admin screens render dashboard, promos, stats tabs, settings and categories', async (t) => {
+  const { origin } = await setup(t)
+  const { chromium } = require(
+    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+  )
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    chromiumSandbox: true,
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(7500)
+  await page.route('https://**/*', (r) => r.abort())
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(origin + '/admin')
+  await page.fill('#password', password)
+  await page.click('#accountForm button')
+  await page.waitForSelector('#dashboard:not([hidden])')
+  await page.goto(origin + '/admin#promos')
+  await page.waitForSelector('#promotions:not([hidden])')
+  await page.click('#createPromo')
+  await page.waitForSelector('#promoDialog[open]')
+  await page.click('#cancelPromo')
+  await page.goto(origin + '/admin#statistiques')
+  await page.waitForSelector('#statsTabs')
+  await page.click('#statsTabs button[data-tab="traffic"]')
+  await page.waitForSelector('#trafficView:not([hidden])')
+  await page.click('#statsTabs button[data-tab="links"]')
+  await page.waitForSelector('#linksView:not([hidden])')
+  await page.goto(origin + '/admin#parametres')
+  await page.waitForSelector('#settings:not([hidden])')
+  await page.goto(origin + '/admin#produits')
+  await page.waitForSelector('#manageCategories')
+  await page.click('#manageCategories')
+  await page.waitForSelector('#categoriesDialog[open]')
+  await page.click('#closeTags')
+  assert.deepEqual(errors, [])
+})

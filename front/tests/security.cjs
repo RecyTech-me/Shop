@@ -71,10 +71,7 @@ async function run() {
     assert.equal(await page.locator('[href="#produit/product-example"] .title').textContent(), title)
     assert.equal(await page.locator('.title test').count(), 0)
     assert.deepEqual(await page.evaluate(() => violations), [])
-    for (const [key, id] of [
-      ['index', 'listing'],
-      ['admin', 'dashboard'],
-    ]) {
+    for (const [key, id] of [['index', 'listing']]) {
       await page.goto(pathToFileURL(path.join(__dirname, '../dist', key + '-portable.html')).href)
       await page.waitForSelector('#' + id)
       await page.evaluate(() => document.fonts.ready)
