@@ -77,13 +77,15 @@ function resolveOrCreateVariant(db, productId, choices, centsOverride) {
   let label = 'Configuration standard'
   if (options.length) {
     check(choices && typeof choices === 'object' && !Array.isArray(choices), 'Choisissez les options.')
-    const parts = options.map((opt) => {
+    const parts = []
+    for (const opt of options) {
       const picked = typeof choices[opt.name] === 'string' ? choices[opt.name].trim() : ''
+      if (!picked) continue
       const match = opt.values.find((v) => v.toLowerCase() === picked.toLowerCase())
       check(match, 'Valeur invalide pour « ' + opt.name + ' ».')
-      return opt.name + ' : ' + match
-    })
-    label = parts.join(' · ')
+      parts.push(opt.name + ' : ' + match)
+    }
+    label = parts.length ? parts.join(' · ') : 'Configuration standard'
     check(label.length <= 160, 'Configuration trop longue.')
   }
   const found = existingVariants.find((v) => v.label.toLowerCase() === label.toLowerCase())

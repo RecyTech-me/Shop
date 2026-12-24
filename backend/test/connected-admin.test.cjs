@@ -394,4 +394,14 @@ test('product option groups create variants on demand in stock and support recon
   assert.equal(groups.length, 1)
   assert.equal(groups[0].label, 'Stockage : 256 Go · RAM : 16 Go')
   assert.equal(groups[0].units.length, 2)
+  // Leaving an option empty omits it from the configuration label
+  db.transaction(() => {
+    stock(db, user.name, {
+      product: productId,
+      choices: { Stockage: '512 Go', RAM: '' },
+      serial: 'TP-003',
+    })
+  })
+  groups = dashboard(db).stock.filter((g) => g.product === productId && g.units.length > 0)
+  assert(groups.some((g) => g.label === 'Stockage : 512 Go'))
 })

@@ -3,6 +3,7 @@ function configurationAxes(variants) {
   if (variants.length < 2) return null
   const rows = variants.map((v) => {
     const row = new Map()
+    if (v.name === 'Configuration standard') return row
     for (const part of v.name.split('·')) {
       const match = part.trim().match(/^([^:]+?)\s*:\s*(.+)$/)
       if (!match || row.has(match[1])) return null
@@ -10,10 +11,11 @@ function configurationAxes(variants) {
     }
     return row
   })
-  const keys = [...(rows[0]?.keys() || [])]
-  if (keys.length < 2 || rows.some((row) => row?.size !== keys.length || keys.some((k) => !row.has(k))))
-    return null
-  const matrix = rows.map((row) => keys.map((k) => row.get(k)))
+  if (rows.some((r) => !r)) return null
+  const keys = []
+  for (const row of rows) for (const k of row.keys()) if (!keys.includes(k)) keys.push(k)
+  if (keys.length < 2) return null
+  const matrix = rows.map((row) => keys.map((k) => row.get(k) || 'Standard'))
   if (new Set(matrix.map((row) => JSON.stringify(row))).size !== rows.length) return null
   return { keys, matrix }
 }

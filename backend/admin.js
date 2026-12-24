@@ -709,10 +709,10 @@ function openReconfigureDialog(product, item, unit) {
   const selects = options.map((opt) => {
     const lbl = el('label', opt.name)
     const sel = el('select')
-    sel.required = true
+    sel.add(new Option('— Aucune —', ''))
     for (const v of opt.values) sel.add(new Option(v, v))
     const matched = opt.values.find((v) => v.toLowerCase() === (current.get(opt.name.toLowerCase()) || '').toLowerCase())
-    if (matched) sel.value = matched
+    sel.value = matched || ''
     lbl.append(sel)
     fields.append(lbl)
     return [opt.name, sel]
@@ -901,7 +901,7 @@ function renderUnits(list, product) {
       const selects = product.options.map((opt) => {
         const lbl = el('label', opt.name)
         const sel = el('select')
-        sel.required = true
+        sel.add(new Option('— Aucune —', ''))
         for (const v of opt.values) sel.add(new Option(v, v))
         lbl.append(sel)
         form.append(lbl)
@@ -918,7 +918,8 @@ function renderUnits(list, product) {
       priceLbl.append(priceInput)
       form.append(priceLbl)
       const syncPrice = () => {
-        const label = selects.map(([n, s]) => n + ' : ' + s.value).join(' · ').toLowerCase()
+        const parts = selects.filter(([, s]) => s.value).map(([n, s]) => n + ' : ' + s.value)
+        const label = (parts.length ? parts.join(' · ') : 'Configuration standard').toLowerCase()
         const match = allGroups.find((g) => g.label.toLowerCase() === label)
         priceInput.value = ((match ? match.cents : baseCents) / 100).toFixed(2)
       }
