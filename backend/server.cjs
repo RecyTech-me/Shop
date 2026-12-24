@@ -6,6 +6,7 @@ const { landing, catalog } = require('./catalog.cjs')
 const { reconcile, dashboard, operate, stock } = require('./admin.cjs')
 const photos = require('./photos.cjs')
 const { saveProduct } = require('./products.cjs')
+
 function session(db, req, name, actor) {
   const raw = (req.headers.cookie || '')
     .split(/; */)
@@ -13,9 +14,12 @@ function session(db, req, name, actor) {
     ?.slice(name.length + 1)
   if (!raw) return
   const hash = digest(raw)
-  if (db.one('SELECT 1 FROM sessions WHERE digest=? AND actor=? AND expires>?', hash, actor, db.now()))
+  if (
+    db.one('SELECT 1 FROM sessions WHERE digest=? AND actor=? AND expires>?', hash, actor, db.now())
+  )
     return hash
 }
+
 async function body(req, raw = false) {
   check(req.headers['content-type']?.split(';')[0] === 'application/json', 'JSON requis.', 415)
   const parts = []
@@ -38,6 +42,7 @@ async function body(req, raw = false) {
 const bitcoin = require('./bitcoin.cjs')
 const providers = require('./providers.cjs')
 const assocDocs = require('./association-documents.cjs')
+
 function start(db, port = 4174, provider = null, gateway = null) {
   require('./admin.cjs').importHistory(db)
   photos.prepare(db)
@@ -66,7 +71,11 @@ function start(db, port = 4174, provider = null, gateway = null) {
     const origin = provider?.origin || 'http://' + req.headers.host
     const post = req.method === 'POST'
     const json = (obj, status = 200, extra = {}) => {
-      res.writeHead(status, { ...headers, 'Content-Type': 'application/json; charset=utf-8', ...extra })
+      res.writeHead(status, {
+        ...headers,
+        'Content-Type': 'application/json; charset=utf-8',
+        ...extra,
+      })
       res.end(JSON.stringify(obj))
     }
     const cookie = (name, value, seconds) =>
@@ -100,7 +109,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
         const bodyJs = pages[url]
         const hash = digest(bodyJs)
         const etag = '"' + hash.slice(0, 16) + '"'
-        const versioned = new URLSearchParams(req.url.split('?')[1] || '').get('v') === hash.slice(0, 10)
+        const versioned =
+          new URLSearchParams(req.url.split('?')[1] || '').get('v') === hash.slice(0, 10)
         const cache = {
           ETag: etag,
           'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : 'public, no-cache',
@@ -126,7 +136,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
           ? undefined
           : pages[url]
               .toString()
-              .replace('<html ', '<html data-session="' + active + '" data-staff="' + staffMode + '" '),
+              .replace(
+                '<html ',
+                '<html data-session="' + active + '" data-staff="' + staffMode + '" ',
+              ),
       )
     }
     if (['/api/products', '/wp-json/wc/v3/products'].includes(url)) {
@@ -202,7 +215,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
           links.recordClick(db, entry.slug, visitor, req.headers['user-agent'])
         })
       }
-      const location = entry.target ? '/#produit/' + encodeURIComponent(entry.target) : '/#catalogue'
+      const location = entry.target
+        ? '/#produit/' + encodeURIComponent(entry.target)
+        : '/#catalogue'
       res.writeHead(302, { ...headers, Location: location, 'Cache-Control': 'no-store' })
       return res.end()
     }
@@ -285,7 +300,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
         return json({ ok: true })
       }
       const print =
-        /^\/api\/admin\/documents\/([A-Za-z0-9_-]+)\/(facture|livraison|etiquette)-(\d+)\.pdf$/.exec(url)
+        /^\/api\/admin\/documents\/([A-Za-z0-9_-]+)\/(facture|livraison|etiquette)-(\d+)\.pdf$/.exec(
+          url,
+        )
       if (print && !post) {
         check(user.rights.includes('orders'), 'Accès refusé.', 403)
         const [, ref, type, parcel] = print
@@ -418,7 +435,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
           }
           const qs = new URLSearchParams(req.url.split('?')[1] || '')
           const src = qs.get('src') || qs.get('utm_source')
-          if (src) require('./share-links.cjs').recordClick(db, src, owner, req.headers['user-agent'])
+          if (src)
+            require('./share-links.cjs').recordClick(db, src, owner, req.headers['user-agent'])
           let adminInfo = null
           const adminDigest = session(db, req, 'rt_admin', 'admin')
           if (adminDigest) {
@@ -466,7 +484,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
                 cableVariant: v.cableVariant,
                 stock: v.stock,
                 cents: v.cents,
-                grams: p.pack ? v.parts.reduce((n, { item, qty }) => n + item.grams * qty, 0) : v.grams,
+                grams: p.pack
+                  ? v.parts.reduce((n, { item, qty }) => n + item.grams * qty, 0)
+                  : v.grams,
                 parts: p.pack
                   ? v.parts.map(({ item, qty }) => ({
                       product: item.slug,
@@ -568,7 +588,11 @@ function start(db, port = 4174, provider = null, gateway = null) {
         expire(db)
         if (url === '/api/orders') return create(db, owner, input)
         check(url === '/api/order', 'Route introuvable.', 404)
-        const row = db.one('SELECT * FROM orders WHERE owner=? AND ref=?', owner, text(input.ref, 32))
+        const row = db.one(
+          'SELECT * FROM orders WHERE owner=? AND ref=?',
+          owner,
+          text(input.ref, 32),
+        )
         check(row, 'Commande introuvable.', 404)
         customer(db, row, input)
         return read(db, db.one('SELECT * FROM orders WHERE id=?', row.id))
@@ -661,5 +685,6 @@ if (require.main === module) {
   const db = database()
   const server = start(db)
   server.once('listening', () => console.log('RecyTech local · http://127.0.0.1:4174/'))
-  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => server.close(() => db.close()))
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => server.close(() => db.close()))
 }

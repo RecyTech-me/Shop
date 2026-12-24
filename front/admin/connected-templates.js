@@ -38,6 +38,7 @@ const messageModels = {
   paid: ['Paiement reçu', 'Paiement reçu · {commande}', 'Votre paiement de {total} est enregistré.'],
   free: ['Message libre', 'Commande {commande}', 'Bonjour {prenom},\n\n\n\nL’équipe RecyTech'],
 }
+
 function fillModels(select) {
   select.replaceChildren()
   for (const [key, [name]] of Object.entries(messageModels))
@@ -47,16 +48,19 @@ function fillModels(select) {
     )
       select.add(new Option(name, key))
 }
+
 function modelContent(key) {
   const [, subject, body] = messageModels[key]
   return data.templates.find((t) => t.kind === key) || { subject, body, revision: 0 }
 }
+
 function fillMessage(text, values) {
   return text.replace(
     /\{(commande|prenom|nom|total|statut|retrait|colis)\}/g,
     (_, key) => values[key] || '',
   )
 }
+
 function composeMessage(o, save, previous) {
   $('composeFiles').hidden = $('orderDocs').hidden
   $('attachInvoice').checked = !!previous?.invoice
@@ -97,6 +101,7 @@ function composeMessage(o, save, previous) {
   }
   $('contactDialog').showModal()
 }
+
 function openTemplates() {
   const kind = $('mailKind'),
     subject = $('mailSubject'),

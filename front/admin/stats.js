@@ -3,29 +3,35 @@ function netReceived(o) {
   if (o.payment !== 'paid') return 0
   return (o.received ?? Math.round(orderAmounts(o.method, o).total * 100)) - recordedCents(o)
 }
+
 function itemsSubtotalCents(o) {
   if (o.subtotalCents != null) return o.subtotalCents
   return Math.round(orderAmounts(o.method, o).subtotal * 100)
 }
+
 function promoCodeOf(o) {
   return (typeof o.promo === 'string' ? o.promo : o.promo?.code || '').trim().toUpperCase()
 }
+
 function partnerCampaign(o) {
   const code = promoCodeOf(o)
   if (!code || typeof campaigns === 'undefined') return null
   return campaigns.find((c) => (c.code || '').trim().toUpperCase() === code) || null
 }
+
 function stripeFeeCents(o) {
   if (o.payment !== 'paid' || o.method !== 'card') return 0
   const gross = netReceived(o)
   return gross > 0 ? Math.round(gross * 0.029) + 30 : 0
 }
+
 function partnerCommissionCents(o) {
   if (o.payment !== 'paid' || o.cancelled) return 0
   const camp = partnerCampaign(o)
   if (!camp?.commission) return 0
   return Math.round(itemsSubtotalCents(o) * (camp.commission / 10000))
 }
+
 function accountingNetCents(o) {
   return netReceived(o) - stripeFeeCents(o) - partnerCommissionCents(o)
 }
@@ -33,6 +39,7 @@ const methodName = (key) => (key === 'cash' ? 'Espèces' : checkoutMethods[key] 
 const deliveryName = (o) =>
   o.archived ? 'Historique' : o.immediate ? 'Sur place' : o.pickup ? 'Retrait' : 'Livraison'
 let filteredSales = []
+
 function statsBlock(title, rows, wide = false) {
   const section = makeText('section', '', wide ? 'co-panel wide' : 'co-panel')
   section.append(makeText('h2', title))
@@ -44,6 +51,7 @@ function statsBlock(title, rows, wide = false) {
   if (!rows.length) section.append(makeText('p', 'Aucune vente sur cette période.'))
   $('statsPanels').append(section)
 }
+
 function distribution(items, group, amount = false) {
   const map = new Map()
   for (const item of items) {
@@ -52,6 +60,7 @@ function distribution(items, group, amount = false) {
   }
   return [...map].map(([k, v]) => [k, amount ? format(v / 100) : v])
 }
+
 function drawStats() {
   const period = $('statsPeriod').value,
     method = $('statsMethod').value

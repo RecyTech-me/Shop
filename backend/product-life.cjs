@@ -1,5 +1,6 @@
 const { check, digest } = require('./db.cjs')
 const exists = (db, name) => db.one('SELECT 1 FROM sqlite_master WHERE name=?', name)
+
 function annotate(db, items) {
   const variants = new Map()
   for (const p of items.values()) for (const v of p.variants) variants.set(v.id, p)
@@ -24,6 +25,7 @@ function annotate(db, items) {
         key: digest(photo.url),
       })
 }
+
 function compose(db, id, parts) {
   check(
     Array.isArray(parts) && parts.length > 0 && parts.length <= 50,
@@ -45,12 +47,14 @@ function compose(db, id, parts) {
       'Composant invalide.',
     )
     const pool =
-      exists(db, 'shared_stock') && db.one('SELECT pool FROM shared_stock WHERE variant=?', c.part)?.pool
+      exists(db, 'shared_stock') &&
+      db.one('SELECT pool FROM shared_stock WHERE variant=?', c.part)?.pool
     check(!used.has(pool || c.part), 'Stock déjà utilisé dans le pack.')
     used.add(pool || c.part)
     db.run('INSERT INTO components(pack,part,qty) VALUES(?,?,?)', pack, c.part, c.qty)
   }
 }
+
 function gallery(db, id, positions) {
   check(Array.isArray(positions))
   const rows = new Map(
@@ -64,8 +68,11 @@ function gallery(db, id, positions) {
     'Galerie invalide.',
   )
   db.run('DELETE FROM product_photos WHERE product=?', id)
-  positions.forEach((key, i) => db.run('INSERT INTO product_photos VALUES(?,?,?)', id, i, rows.get(key)))
+  positions.forEach((key, i) =>
+    db.run('INSERT INTO product_photos VALUES(?,?,?)', id, i, rows.get(key)),
+  )
 }
+
 function lifecycle(db, actor, input) {
   const p = require('./products.cjs')
     .productList(db)

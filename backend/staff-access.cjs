@@ -2,11 +2,13 @@ const { check } = require('./db.cjs')
 const { token, derive } = require('./account.cjs')
 const { timingSafeEqual } = require('node:crypto')
 const scopes = ['orders', 'catalog', 'promotions', 'stats', 'templates', 'settings']
+
 function prepare(db) {
   db.run(
     'CREATE TABLE IF NOT EXISTS staff_access(name TEXT PRIMARY KEY COLLATE NOCASE REFERENCES staff,rights TEXT NOT NULL,paused INTEGER NOT NULL,revision INTEGER NOT NULL) STRICT',
   )
 }
+
 function access(db, user) {
   if (user.role === 'superadmin') return { ...user, rights: scopes, paused: false, revision: 0 }
   const v = db.one('SELECT * FROM staff_access WHERE name=?', user.name)
@@ -17,6 +19,7 @@ function access(db, user) {
     revision: v?.revision || 0,
   }
 }
+
 function checkRoute(user, url) {
   const scope = {
     order: 'orders',
@@ -34,6 +37,7 @@ function checkRoute(user, url) {
   check(!user.paused, 'Compte suspendu.', 401)
   if (scope) check(user.rights.includes(scope), 'Accès refusé.', 403)
 }
+
 function restrict(view, user) {
   const allowed = (k) => user.rights.includes(k)
   if (!allowed('orders')) {
@@ -56,10 +60,18 @@ function restrict(view, user) {
             cancelled: o.cancelled,
             dates: o.dates,
             requests:
-              o.requests?.map((r) => ({ refund: r.refund, recorded: r.recorded, status: r.status })) ||
-              [],
+              o.requests?.map((r) => ({
+                refund: r.refund,
+                recorded: r.recorded,
+                status: r.status,
+              })) || [],
             promo: o.promo,
-            lines: o.lines.map((l) => ({ name: l.name, quantity: l.quantity, price: l.price, cents: l.cents })),
+            lines: o.lines.map((l) => ({
+              name: l.name,
+              quantity: l.quantity,
+              price: l.price,
+              cents: l.cents,
+            })),
           }))
         : []
     view.reviews = []
@@ -105,7 +117,9 @@ async function change(db, admin, user, input, staffMode) {
   const table = staffMode ? 'staff' : 'accounts'
   const old = db.one('SELECT * FROM ' + table + ' WHERE name=?', name)
   if (own) {
-    check(old && typeof input.current === 'string' && input.current.length <= 512 && old.legacy !== 1)
+    check(
+      old && typeof input.current === 'string' && input.current.length <= 512 && old.legacy !== 1,
+    )
     const computed = await derive(input.current, old.salt)
     check(
       timingSafeEqual(computed, Buffer.from(old.verifier, 'hex')),
@@ -127,7 +141,9 @@ async function change(db, admin, user, input, staffMode) {
   let salt, verifier
   if (own || input.action === 'create' || input.password) {
     check(
-      typeof input.password === 'string' && input.password.length >= 14 && input.password.length <= 256,
+      typeof input.password === 'string' &&
+        input.password.length >= 14 &&
+        input.password.length <= 256,
       'Mot de passe de 14 à 256 caractères requis.',
     )
     salt = token()
@@ -135,7 +151,11 @@ async function change(db, admin, user, input, staffMode) {
   }
   db.transaction(() => {
     check(
-      db.one("SELECT 1 FROM sessions WHERE digest=? AND actor='admin' AND expires>?", admin, db.now()),
+      db.one(
+        "SELECT 1 FROM sessions WHERE digest=? AND actor='admin' AND expires>?",
+        admin,
+        db.now(),
+      ),
       'Reconnectez-vous.',
       401,
     )

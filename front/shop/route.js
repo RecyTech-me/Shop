@@ -56,6 +56,7 @@ function route(initial = false) {
     if (!$('listing').hidden) window.scrollTo(0, target)
   })
 }
+
 async function redeemAccessLink(hash) {
   history.replaceState(null, '', '#suivi')
   let destination = '#suivi/invalide'
@@ -68,6 +69,7 @@ async function redeemAccessLink(hash) {
   }
   if (location.hash === '#suivi') history.replaceState(null, '', destination)
 }
+
 function initializeShop() {
   window.addEventListener('hashchange', async () => {
     let hash = location.hash
@@ -92,6 +94,7 @@ function initializeShop() {
   route(true)
   setPageTitle()
 }
+
 async function openConnected() {
   const accessHash = location.hash.startsWith('#acces/') ? location.hash : null
   try {

@@ -7,11 +7,13 @@ function configure(env, origin) {
   check(sattleKey.startsWith('sattleme_ck_'), 'Clé sattle.me invalide.')
   return { kind: 'sattleme', key: sattleKey, origin, client: null }
 }
+
 function prepare(db) {
   db.run(
     `CREATE TABLE IF NOT EXISTS sattleme_invoices(attempt INTEGER PRIMARY KEY REFERENCES attempts,ref TEXT NOT NULL,invoice TEXT NOT NULL CHECK(json_valid(invoice)),url TEXT NOT NULL,state TEXT NOT NULL) STRICT`,
   )
 }
+
 async function sattleClient(service) {
   if (service.client) return service.client
   const mod = await import('@sattleme/checkout')
@@ -19,6 +21,7 @@ async function sattleClient(service) {
   service.client = new mod.Sattleme({ key: service.key })
   return service.client
 }
+
 async function checkout(db, service, owner, ref) {
   const order = db.transaction(() => {
     const row = db.one(
@@ -37,7 +40,10 @@ async function checkout(db, service, owner, ref) {
   const client = await sattleClient(service)
   const mod = service.mod || {}
   const redirectUrl = service.origin + '/#suivi/' + encodeURIComponent(ref)
-  const durationSeconds = Math.min(3600, Math.max(60, Math.floor((order.expires - db.now()) / 1000)))
+  const durationSeconds = Math.min(
+    3600,
+    Math.max(60, Math.floor((order.expires - db.now()) / 1000)),
+  )
   let invoice, checkoutUrl
   try {
     invoice = await client.createInvoice({
@@ -79,12 +85,17 @@ async function checkout(db, service, owner, ref) {
     checkoutUrl,
   )
   check(
-    db.one("SELECT 1 FROM orders WHERE id=? AND cancelled=0 AND expires>? AND payment='due'", order.id, db.now()),
+    db.one(
+      "SELECT 1 FROM orders WHERE id=? AND cancelled=0 AND expires>? AND payment='due'",
+      order.id,
+      db.now(),
+    ),
     'Réservation indisponible.',
     409,
   )
   return { url: checkoutUrl }
 }
+
 async function pollPending(db, service) {
   if (!service) return
   if (!db.one("SELECT 1 FROM sqlite_master WHERE name='sattleme_invoices'")) return
@@ -124,7 +135,11 @@ async function pollPending(db, service) {
       } else if (status.state === 'expired') {
         if (status.received && status.received !== '0') {
           decision = 'review'
-        } else if (current.attemptState === 'due' && !current.cancelled && current.payment === 'due') {
+        } else if (
+          current.attemptState === 'due' &&
+          !current.cancelled &&
+          current.payment === 'due'
+        ) {
           operate(db, 'bitcoin', { ref: current.ref, version: current.version, action: 'failed' })
           decision = 'failed'
         } else {

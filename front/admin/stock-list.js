@@ -16,17 +16,20 @@ const countsFor = (g) =>
     { free: 0, reserved: 0, hold: 0, gone: 0 },
   )
 const filters = { all: 'Tout', ...stockLabels, empty: 'En rupture' }
+
 function makeText(tag, text, cls) {
   const el = document.createElement(tag)
   el.textContent = text
   if (cls) el.className = cls
   return el
 }
+
 function unitMatches(u, term) {
   return [u.serial, u.id, u.ref?.ref].some((value) => value && normalizeSearch(value).includes(term))
 }
 const groupsFor = (p) => inventory.filter((g) => g.p === p)
 const stockProducts = () => [...new Set(inventory.map((g) => g.p))]
+
 function matchingGroup(groups, term) {
   if (!term) return
   return (
@@ -34,6 +37,7 @@ function matchingGroup(groups, term) {
     groups.find((g) => normalizeSearch(g.name + ' ' + g.p[1]).includes(term))
   )
 }
+
 function drawStock() {
   const term = normalizeSearch($('stockQuery').value)
   const data = stockProducts()

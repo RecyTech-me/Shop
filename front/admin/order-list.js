@@ -14,6 +14,7 @@ let selection = 'all',
 const brand = document.querySelector('header .brand')
 
 const shortDate = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
 function stateOf(o) {
   if (o.archived && o.stage === 3) return ['closed', 'Terminée']
   if (!o.cancelled && o.payment === 'due' && ['card', 'bitcoin'].includes(o.method))
@@ -27,6 +28,7 @@ function stateOf(o) {
   if (o.stage === 2) return ['active', o.pickup ? 'Prête au retrait' : 'Expédiée']
   return ['closed', o.pickup ? 'Retirée' : 'Livrée']
 }
+
 function paymentOf(o) {
   if (pendingRefund(o)) return ['refund', 'À rembourser']
   if (recordedCents(o) && o.payment !== 'refunded') return ['refunded', 'Remboursé en partie']
@@ -44,11 +46,13 @@ let pageNumber = 1,
   lastOrder = ''
 const sortButtons = document.querySelectorAll('[data-order-sort]')
 const timestamp = (o) => o.dates[0] + 'T' + o.time
+
 function compareOrders(a, b) {
   const recent = timestamp(b).localeCompare(timestamp(a))
   if (sortField === 'date') return -direction * recent
   return direction * (orderAmounts(a.method, a).total - orderAmounts(b.method, b).total) || recent
 }
+
 function refreshList() {
   pageNumber = 1
   drawOrders()
@@ -60,6 +64,7 @@ for (const button of sortButtons)
     sortField = field
     refreshList()
   }
+
 function turnPage(delta) {
   pageNumber += delta
   drawOrders()
@@ -81,6 +86,7 @@ const inOrderGroup = (o, k) =>
   (k === 'cancelled' && o.cancelled) ||
   (k === 'issue' && pendingRefund(o)) ||
   stateOf(o)[0] === k
+
 function drawOrders() {
   const query = normalizeSearch($('findOrder').value)
   const matching = records.filter((o) =>

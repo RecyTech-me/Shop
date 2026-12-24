@@ -46,7 +46,9 @@ test('Latitude tag assignment preserves physical units, prices and active orders
   const original = options()
   assert.deepEqual(original.suggestions, [{ tag: 'TAG0001', variant: a }])
   const save = (assignments, revision = original.revision) =>
-    db.transaction(() => stock(db, 'admin', { action: 'assign-tags', product, assignments, revision }))
+    db.transaction(() =>
+      stock(db, 'admin', { action: 'assign-tags', product, assignments, revision }),
+    )
   const rows = units.map((unit, i) => ({ unit, tag: 'tag000' + (i + 1), variant: i ? b : a }))
   assert.throws(() => save(rows.slice(1)), /chaque exemplaire/)
   assert.throws(() => save([...rows, rows[0]]), /invalide/)
@@ -83,7 +85,10 @@ test('Latitude tag assignment preserves physical units, prices and active orders
   assert.equal(quote(db, order).total, 8000)
   db.transaction(() => create(db, 'test', order))
   assert.deepEqual(counts(), [1, 0, 0])
-  assert.throws(() => save([{ ...rows[1], tag: 'TAG0002', variant: a }], options().revision), /commande/)
+  assert.throws(
+    () => save([{ ...rows[1], tag: 'TAG0002', variant: a }], options().revision),
+    /commande/,
+  )
   save([{ ...rows[0], tag: 'TAG0001', variant: b }], options().revision)
   assert.deepEqual(counts(), [0, 1, 0])
   assert.equal(db.one('SELECT count(*) n FROM units WHERE variant=?', b).n, 3)

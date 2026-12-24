@@ -3,6 +3,7 @@
   width: 44px;
   flex: none;
 }
+
 #settingsLink svg,
 #settingLinks svg {
   width: 20px;
@@ -14,9 +15,11 @@
   stroke-linejoin: round;
   flex: none;
 }
+
 #settings {
   padding: 36px 0 48px;
 }
+
 .settings-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 850px);
@@ -24,10 +27,12 @@
   align-items: start;
   margin-top: 26px;
 }
+
 #settingLinks {
   display: grid;
   gap: 5px;
 }
+
 #settingLinks a {
   display: flex;
   gap: 13px;
@@ -38,22 +43,27 @@
   font-size: 15px;
   font-weight: 700;
 }
+
 #settingLinks a:hover,
 #settingLinks a[aria-current] {
   color: var(--green);
   background: var(--tint);
 }
+
 .settings-mobile {
   display: none;
 }
+
 #settingForm h3 {
   font: 750 19px var(--heading);
   margin: 0 0 12px;
 }
+
 #settingForm section + section {
   margin-top: 23px;
   padding-top: 22px;
 }
+
 #settingForm p,
 #settingStatus {
   color: var(--muted);
@@ -61,11 +71,13 @@
   line-height: 1.5;
   margin: 0 0 16px;
 }
+
 #settingForm .co-check {
   margin: 0;
   font-size: 15px;
   font-weight: 550;
 }
+
 #settingForm .co-check input {
   width: 18px;
   height: 18px;
@@ -73,15 +85,19 @@
   padding: 0;
   flex: none;
 }
+
 #settingForm .co-check[hidden] {
   display: none;
 }
+
 #settingForm input:disabled {
   opacity: 0.6;
 }
+
 #settingForm .co-fields {
   row-gap: 12px;
 }
+
 .setting-actions {
   border-top: 1px solid var(--line);
   margin-top: 24px;
@@ -91,13 +107,16 @@
   justify-content: flex-end;
   gap: 18px;
 }
+
 #settingStatus {
   margin: 0 auto 0 0;
   color: var(--green);
 }
+
 #settingStatus.invalid {
   color: #913623;
 }
+
 .pref-link,
 #settingCancel {
   color: var(--green);
@@ -105,6 +124,7 @@
   font-size: 14px;
   min-height: 44px;
 }
+
 .team-user {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -112,24 +132,29 @@
   gap: 6px 18px;
   min-width: 0;
 }
+
 .team-user + .team-user {
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
+
 #settingForm .team-user p,
 .team-user button {
   justify-self: end;
   margin: 22px 0 0;
 }
+
 #settingForm .team-user button {
   color: #923622;
 }
+
 .doc-top > div:first-child,
 .address-from {
   white-space: pre-line;
   overflow-wrap: anywhere;
   max-width: 100%;
 }
+
 #bankDetails,
 .bankDetails {
   white-space: pre-line;
@@ -137,6 +162,7 @@
   font-size: 14px;
   break-inside: avoid;
 }
+
 @media (max-width: 950px) {
   .settings-layout {
     grid-template-columns: 200px minmax(0, 1fr);
@@ -146,6 +172,7 @@
     padding-inline: 10px;
   }
 }
+
 @media (max-width: 780px) {
   #settings {
     padding-top: 22px;
@@ -178,6 +205,7 @@
     width: 100%;
   }
 }
+
 @media (max-width: 620px) {
   header:has(#adminNav) .nav {
     position: relative;
@@ -188,6 +216,7 @@
     right: 0;
   }
 }
+
 #mailEnvelope {
   font-size: 13px;
   margin-bottom: 16px;

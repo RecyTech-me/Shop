@@ -1,75 +1,192 @@
 <main id="stockPage" class="shell" hidden>
-<div id="inventory">
-<div class="orders-top stock-heading">
-<h1 tabindex="-1" id="stockTitle">Stock</h1>
-<div id="warehouseStats" role="status"></div>
-<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="stockQuery" placeholder="Produit, Service Tag ou ID" aria-label="Rechercher dans le stock" autocomplete="off"></label>
-<div class="stock-menu stock-actions">
-<button class="stock-toggle" id="stockActions" aria-haspopup="menu" aria-expanded="false" aria-controls="stockActionMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Actions</button>
-<div class="stock-popup" id="stockActionMenu" role="menu" aria-labelledby="stockActions" hidden>
-<button id="historyBtn" role="menuitem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg>Historique des mouvements</button>
-<button id="exportStock" role="menuitem"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Exporter tout le stock en CSV</button>
-<button id="exportFiltered" role="menuitem" hidden><svg aria-hidden="true"><use href="#filter"/></svg>Exporter les produits filtrés en CSV</button>
-</div></div></div>
-<div class="stock-filters">
-<div id="stockFilters" role="group" aria-label="Filtrer les produits"></div>
-<div class="stock-category"><select id="stockCategory" aria-label="Catégorie" data-icon="grid" data-filter data-trigger="warehouseCategory" data-panel="categoryChoices" data-caption="categoryLabel"></select></div>
-</div>
-<section class="orders-table" aria-label="Stock par produit">
-<div class="stock-row stock-head"><span>Produit</span><span>Disponibles</span><span>Réservés</span><span>Indisponibles</span><span></span></div>
-<div id="stockList"></div>
-<div id="emptyStock" hidden><p>Aucun produit trouvé.</p><button id="resetStock">Réinitialiser les filtres</button></div>
-</section></div>
-<div id="stockDetail" hidden>
-<a class="back-link" href="#stock"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour au stock</a>
-<div class="item-heading"><div id="stockHero" class="basket-image" aria-hidden="true"></div><div><span id="stockType"></span><h1 id="stockName" tabindex="-1"></h1></div></div>
-<div class="inventory-layout">
-<aside class="variant-rail">
-<h2 id="optionsTitle">Configurations</h2>
-<div id="stockOptions" role="group" aria-label="Configuration sélectionnée"></div>
-<a class="editCatalog" id="editCatalog">Gérer le produit →</a>
-</aside>
-<section class="unit-panel">
-<div class="unit-tools"><h2 id="unitHeading">Exemplaires</h2><button id="newUnit" class="basket-save">Ajouter au stock</button></div>
-<form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
-<h2 id="unitTitle"></h2>
-<p id="lotContext"></p>
-<div class="quantity-row">
-<label id="quantityLabel" for="stockQty">Quantité à ajouter</label>
-<div class="stepper"><button type="button" id="lessUnits" aria-label="Diminuer la quantité">−</button>
-<input type="number" id="stockQty" min="1" max="999" value="1" required inputmode="numeric">
-<button type="button" id="moreUnits" aria-label="Augmenter la quantité">+</button></div>
-</div>
-<div id="identifiers">
-<div class="serial-heading"><label for="serialInput" id="serialLabel">Service Tags ou numéros de série</label><span id="lotCount"></span></div>
-<textarea id="serialInput" rows="3" spellcheck="false" placeholder="Un numéro par ligne" aria-describedby="lotHint"></textarea>
-<p id="lotHint">Vous pouvez coller toute une colonne depuis un tableur.</p>
-<label id="missingLabel" class="co-check"><input type="checkbox" id="missingSerial"><span id="missingText">Aucun numéro disponible</span></label>
-</div>
-<label id="adjustReason" hidden>Motif de l’ajustement<input id="quantityReason" maxlength="120"></label>
-<p id="unitError" role="alert"></p>
-<div class="track-actions"><button id="closeUnit" type="button">Annuler</button><button class="basket-save" id="saveUnits">Enregistrer</button></div>
-</form>
-<p role="status" id="stockNotice"></p>
-<div id="stockSummary" role="group" aria-label="Filtrer les exemplaires"></div>
-<p id="holdHelp" hidden>Ces appareils restent dans l’inventaire et ne sont pas disponibles à la vente.</p>
-<div id="selectionBar" hidden><label class="co-check"><input type="checkbox" id="selectVisible"> <span id="selectionCount">Tout sélectionner</span></label><button id="bulkChange" hidden>Gérer la sélection</button></div>
-<div id="units" class="orders-table"></div>
-<button id="moreRows" hidden>Afficher la suite</button>
-</section>
-</div>
-</div>
-<dialog id="movementDialog" class="warehouse-dialog"><form class="co-panel" id="movementForm" method="dialog">
-<h2 id="moveTitle"></h2><p id="moveInfo"></p>
-<label>Action<select id="moveType"></select></label>
-<label id="moveSerialLabel">Service Tag ou numéro de série<input id="moveSerial" maxlength="60"></label>
-<label id="moveTargetLabel">Configuration de destination<select id="moveTarget"></select></label>
-<label id="moveReasonLabel">Motif<select id="moveReason"></select></label>
-<label>Précision facultative<input id="moveNotes" maxlength="160"></label>
-<p id="moveError" role="alert"></p>
-<div class="track-actions"><button type="button" id="abortMove">Annuler</button><button class="basket-save" id="saveMove">Confirmer</button></div></form></dialog>
-<dialog aria-labelledby="warehouseTitle" id="stockDialog" class="warehouse-dialog"><div class="co-panel">
-<div class="co-heading"><h2 id="warehouseTitle">Historique des mouvements</h2><button id="closeWarehouse">Fermer</button></div>
-<section id="historyArea"><input type="search" placeholder="Produit, identifiant, commande ou motif" aria-label="Rechercher un mouvement" id="historyQuery"><div id="historyRows"></div></section>
-</div></dialog>
+  <div id="inventory">
+    <div class="orders-top stock-heading">
+      <h1 tabindex="-1" id="stockTitle">Stock</h1>
+      <div id="warehouseStats" role="status"></div>
+      <label class="find-order"
+        ><svg aria-hidden="true"><use href="#search" /></svg
+        ><input
+          type="search"
+          id="stockQuery"
+          placeholder="Produit, Service Tag ou ID"
+          aria-label="Rechercher dans le stock"
+          autocomplete="off"
+      /></label>
+      <div class="stock-menu stock-actions">
+        <button
+          class="stock-toggle"
+          id="stockActions"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="stockActionMenu"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <circle cx="5" cy="12" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="19" cy="12" r="2" /></svg
+          >Actions
+        </button>
+        <div class="stock-popup" id="stockActionMenu" role="menu" aria-labelledby="stockActions" hidden>
+          <button id="historyBtn" role="menuitem">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2" /></svg
+            >Historique des mouvements
+          </button>
+          <button id="exportStock" role="menuitem">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            >Exporter tout le stock en CSV
+          </button>
+          <button id="exportFiltered" role="menuitem" hidden>
+            <svg aria-hidden="true"><use href="#filter" /></svg>Exporter les produits filtrés en CSV
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="stock-filters">
+      <div id="stockFilters" role="group" aria-label="Filtrer les produits"></div>
+      <div class="stock-category">
+        <select
+          id="stockCategory"
+          aria-label="Catégorie"
+          data-icon="grid"
+          data-filter
+          data-trigger="warehouseCategory"
+          data-panel="categoryChoices"
+          data-caption="categoryLabel"
+        ></select>
+      </div>
+    </div>
+    <section class="orders-table" aria-label="Stock par produit">
+      <div class="stock-row stock-head">
+        <span>Produit</span><span>Disponibles</span><span>Réservés</span><span>Indisponibles</span
+        ><span></span>
+      </div>
+      <div id="stockList"></div>
+      <div id="emptyStock" hidden>
+        <p>Aucun produit trouvé.</p>
+        <button id="resetStock">Réinitialiser les filtres</button>
+      </div>
+    </section>
+  </div>
+  <div id="stockDetail" hidden>
+    <a class="back-link" href="#stock"
+      ><svg aria-hidden="true"><use href="#arrow" /></svg>Retour au stock</a
+    >
+    <div class="item-heading">
+      <div id="stockHero" class="basket-image" aria-hidden="true"></div>
+      <div>
+        <span id="stockType"></span>
+        <h1 id="stockName" tabindex="-1"></h1>
+      </div>
+    </div>
+    <div class="inventory-layout">
+      <aside class="variant-rail">
+        <h2 id="optionsTitle">Configurations</h2>
+        <div id="stockOptions" role="group" aria-label="Configuration sélectionnée"></div>
+        <a class="editCatalog" id="editCatalog">Gérer le produit →</a>
+      </aside>
+      <section class="unit-panel">
+        <div class="unit-tools">
+          <h2 id="unitHeading">Exemplaires</h2>
+          <button id="newUnit" class="basket-save">Ajouter au stock</button>
+        </div>
+        <form id="unitForm" class="co-panel" method="dialog" autocomplete="off" hidden>
+          <h2 id="unitTitle"></h2>
+          <p id="lotContext"></p>
+          <div class="quantity-row">
+            <label id="quantityLabel" for="stockQty">Quantité à ajouter</label>
+            <div class="stepper">
+              <button type="button" id="lessUnits" aria-label="Diminuer la quantité">−</button>
+              <input
+                type="number"
+                id="stockQty"
+                min="1"
+                max="999"
+                value="1"
+                required
+                inputmode="numeric"
+              />
+              <button type="button" id="moreUnits" aria-label="Augmenter la quantité">+</button>
+            </div>
+          </div>
+          <div id="identifiers">
+            <div class="serial-heading">
+              <label for="serialInput" id="serialLabel">Service Tags ou numéros de série</label
+              ><span id="lotCount"></span>
+            </div>
+            <textarea
+              id="serialInput"
+              rows="3"
+              spellcheck="false"
+              placeholder="Un numéro par ligne"
+              aria-describedby="lotHint"
+            ></textarea>
+            <p id="lotHint">Vous pouvez coller toute une colonne depuis un tableur.</p>
+            <label id="missingLabel" class="co-check"
+              ><input type="checkbox" id="missingSerial" /><span id="missingText"
+                >Aucun numéro disponible</span
+              ></label
+            >
+          </div>
+          <label id="adjustReason" hidden
+            >Motif de l’ajustement<input id="quantityReason" maxlength="120"
+          /></label>
+          <p id="unitError" role="alert"></p>
+          <div class="track-actions">
+            <button id="closeUnit" type="button">Annuler</button
+            ><button class="basket-save" id="saveUnits">Enregistrer</button>
+          </div>
+        </form>
+        <p role="status" id="stockNotice"></p>
+        <div id="stockSummary" role="group" aria-label="Filtrer les exemplaires"></div>
+        <p id="holdHelp" hidden>
+          Ces appareils restent dans l’inventaire et ne sont pas disponibles à la vente.
+        </p>
+        <div id="selectionBar" hidden>
+          <label class="co-check"
+            ><input type="checkbox" id="selectVisible" />
+            <span id="selectionCount">Tout sélectionner</span></label
+          ><button id="bulkChange" hidden>Gérer la sélection</button>
+        </div>
+        <div id="units" class="orders-table"></div>
+        <button id="moreRows" hidden>Afficher la suite</button>
+      </section>
+    </div>
+  </div>
+  <dialog id="movementDialog" class="warehouse-dialog">
+    <form class="co-panel" id="movementForm" method="dialog">
+      <h2 id="moveTitle"></h2>
+      <p id="moveInfo"></p>
+      <label>Action<select id="moveType"></select></label>
+      <label id="moveSerialLabel"
+        >Service Tag ou numéro de série<input id="moveSerial" maxlength="60"
+      /></label>
+      <label id="moveTargetLabel">Configuration de destination<select id="moveTarget"></select></label>
+      <label id="moveReasonLabel">Motif<select id="moveReason"></select></label>
+      <label>Précision facultative<input id="moveNotes" maxlength="160" /></label>
+      <p id="moveError" role="alert"></p>
+      <div class="track-actions">
+        <button type="button" id="abortMove">Annuler</button
+        ><button class="basket-save" id="saveMove">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog aria-labelledby="warehouseTitle" id="stockDialog" class="warehouse-dialog">
+    <div class="co-panel">
+      <div class="co-heading">
+        <h2 id="warehouseTitle">Historique des mouvements</h2>
+        <button id="closeWarehouse">Fermer</button>
+      </div>
+      <section id="historyArea">
+        <input
+          type="search"
+          placeholder="Produit, identifiant, commande ou motif"
+          aria-label="Rechercher un mouvement"
+          id="historyQuery"
+        />
+        <div id="historyRows"></div>
+      </section>
+    </div>
+  </dialog>
 </main>

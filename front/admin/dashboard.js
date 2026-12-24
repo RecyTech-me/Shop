@@ -20,6 +20,7 @@ $('dashCatalog').onclick = () => {
   publicationFilter = 'live'
 }
 const dashCount = (n, singular, plural) => n + ' ' + (n === 1 ? singular : plural)
+
 function drawDashboard() {
   const paid = records.filter((o) => o.payment === 'paid')
   const net = paid.reduce((sum, o) => sum + netReceived(o), 0)

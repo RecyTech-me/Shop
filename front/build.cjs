@@ -5,8 +5,7 @@ const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').repla
 const policy = require('./policy.cjs')
 const hash = (text) =>
   "'sha256-" + require('node:crypto').createHash('sha256').update(text).digest('base64') + "'"
-const ver = (text) =>
-  require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0, 10)
+const ver = (text) => require('node:crypto').createHash('sha256').update(text).digest('hex').slice(0, 10)
 const output = path.join(__dirname, 'dist')
 fs.mkdirSync(output, { recursive: true })
 const write = (file, text) => fs.writeFileSync(path.join(output, file), text)
@@ -39,12 +38,14 @@ for (const entry of fs.readdirSync(assets, { withFileTypes: true })) {
     throw Error('Unexpected asset ' + entry.name)
   fs.copyFileSync(path.join(assets, entry.name), path.join(publicAssets, entry.name))
 }
+
 function embed(s) {
   return s.replace(/assets\/([\w.-]+\.(webp|svg|woff2))/g, (_, name, ext) => {
     const mime = { webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2' }[ext]
     return 'data:' + mime + ';base64,' + fs.readFileSync(path.join(assets, name)).toString('base64')
   })
 }
+
 function build(name, title, body, styles, files, first = '') {
   const bundle = first + '\n' + join([...scripts, ...files])
   const style = join([...css, ...styles])

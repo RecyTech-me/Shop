@@ -1,6 +1,7 @@
 #productAdmin {
   padding-top: 32px;
 }
+
 #findProduct {
   width: 100%;
   min-width: 0;
@@ -11,6 +12,7 @@
   border: 0;
   outline: none;
 }
+
 #catalogFilters,
 .life-actions,
 .row-buttons,
@@ -22,11 +24,13 @@
   align-items: center;
   gap: 14px;
 }
+
 #catalogFilters {
   margin: 24px 0 20px;
   gap: 8px;
   overflow: auto;
 }
+
 #catalogFilters button {
   white-space: nowrap;
   min-height: 44px;
@@ -36,36 +40,44 @@
   font-weight: 700;
   padding: 0 15px;
 }
+
 #catalogFilters span {
   font-size: 13px;
   font-weight: 500;
 }
+
 #catalogFilters [aria-pressed='true'] {
   color: white;
   background: var(--green);
   border-color: var(--green);
 }
+
 .catalog-row {
   display: grid;
   grid-template-columns: minmax(0, 2.7fr) 1fr 0.8fr 1fr 18px;
   padding: 14px 24px;
 }
+
 .catalog-row > :nth-child(4) {
   text-align: right;
 }
+
 .catalog-row > :nth-child(3) {
   text-align: center;
 }
+
 .catalog-head {
   background: #f2f6ef;
   font-size: 13px;
   font-weight: 700;
   color: var(--muted);
 }
+
 .catalog-row > svg {
   color: var(--green);
   width: 18px;
 }
+
 .pub {
   justify-self: start;
   border-radius: 22px;
@@ -75,50 +87,62 @@
   font-weight: 700;
   color: var(--muted);
 }
+
 .pub.live {
   color: var(--green);
   background: var(--tint);
 }
+
 .pub.draft {
   color: #685010;
   background: #fff1cc;
 }
+
 #catalogEmpty {
   padding: 24px;
   text-align: center;
 }
+
 #productEditor .orders-top {
   margin: 8px 0 24px;
 }
+
 #editorTitle {
   overflow-wrap: anywhere;
 }
+
 .editor-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(330px, 31%);
   gap: 24px;
   align-items: start;
 }
+
 .editor-left,
 .editor-side {
   display: grid;
   gap: 20px;
   min-width: 0;
 }
+
 #productForm {
   margin: 0;
 }
+
 #productForm section {
   margin-top: 22px;
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
+
 #productAdmin .co-heading h2:before {
   display: none;
 }
+
 #productAdmin h2 {
   font-size: 23px;
 }
+
 #productAdmin textarea,
 #productAdmin select,
 .edit-row input {
@@ -131,14 +155,17 @@
   font: 500 16px var(--body);
   color: var(--ink);
 }
+
 #productAdmin textarea {
   display: block;
   resize: vertical;
   margin-top: 7px;
 }
+
 #dialogFields select {
   grid-column: 1/-1;
 }
+
 #productAdmin .co-heading button,
 .life-actions button,
 .edit-row > button,
@@ -155,32 +182,39 @@
   color: var(--green);
   font-size: 14px;
 }
+
 #productAdmin button:not(.basket-save, .basket-next, .rt-trigger):hover,
 .editCatalog:hover,
 .variant-row a:hover {
   text-decoration: underline;
 }
+
 #productAdmin #deleteProduct,
 .row-buttons button:nth-child(2),
 .photo-row button:last-child,
 .edit-row > button {
   color: #963724;
 }
+
 .edit-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
   margin-bottom: 10px;
 }
+
 .edit-row.component {
   grid-template-columns: minmax(0, 1fr) 90px auto;
 }
+
 #publishPanel .co-heading {
   min-height: 44px;
 }
+
 .life-actions {
   justify-content: space-between;
   margin-top: 8px;
 }
+
 .photo-row,
 .variant-row {
   justify-content: space-between;
@@ -188,23 +222,28 @@
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+
 .variant-row > div:first-child {
   display: grid;
   flex: 1;
   min-width: 0;
 }
+
 .variant-row strong {
   white-space: nowrap;
 }
+
 .photo-row .basket-image {
   width: 68px;
   height: 64px;
 }
+
 .local-photo {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
+
 .upload {
   width: 100%;
   justify-content: center;
@@ -213,6 +252,7 @@
   cursor: pointer;
   position: relative;
 }
+
 .upload input {
   position: absolute;
   inset: 0;
@@ -220,9 +260,11 @@
   opacity: 0;
   cursor: pointer;
 }
+
 .upload:focus-within {
   outline: 2px solid var(--green);
 }
+
 #variantDialog {
   width: min(470px, 94%);
   border: 0;
@@ -230,20 +272,25 @@
   border-radius: 20px;
   color: var(--ink);
 }
+
 #variantDialog::backdrop {
   background: #102f2466;
 }
+
 #dialogNote {
   margin-bottom: 16px;
 }
+
 #productAdmin p:empty {
   display: none;
 }
+
 #dialogError,
 #photoError,
 #variantNotice {
   color: #963724;
 }
+
 @media (max-width: 980px) {
   .editor-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -253,6 +300,7 @@
     grid-template-columns: minmax(0, 2fr) 1fr 0.8fr 1fr 16px;
   }
 }
+
 @media (max-width: 760px) {
   #productAdmin {
     padding-top: 20px;
@@ -311,6 +359,7 @@
     flex-wrap: wrap;
   }
 }
+
 #closeProduct {
   display: inline-flex;
   align-items: center;
@@ -318,9 +367,11 @@
   min-height: 46px;
   min-width: 44px;
 }
+
 #productAdmin .co-heading button:before {
   content: none;
 }
+
 .photo-title,
 .photo-buttons,
 .view-actions {
@@ -328,16 +379,20 @@
   align-items: center;
   justify-content: space-between;
 }
+
 .photo-title {
   margin-bottom: 12px;
 }
+
 .photo-title h2 {
   margin: 0;
 }
+
 #photoCount {
   font-size: 14px;
   color: var(--muted);
 }
+
 #photoPanel .photo-row {
   display: grid;
   grid-template-columns: clamp(76px, 8vw, 100px) minmax(0, 1fr);
@@ -345,6 +400,7 @@
   cursor: grab;
   padding: 10px 0;
 }
+
 #photoPanel .photo-preview {
   display: grid;
   grid-area: auto;
@@ -355,15 +411,19 @@
   padding: 3px;
   cursor: zoom-in;
 }
+
 .photo-preview > * {
   pointer-events: none;
 }
+
 #photoPanel .photo-preview:hover {
   border-color: var(--green);
 }
+
 .photo-controls {
   min-width: 0;
 }
+
 #photoPanel .primary-photo {
   font-size: 14px;
   color: var(--green);
@@ -371,6 +431,7 @@
   display: inline-flex;
   align-items: center;
 }
+
 #photoPanel strong.primary-photo:before {
   content: '';
   display: block;
@@ -380,41 +441,52 @@
   mask: var(--tick) center/contain no-repeat;
   margin-right: 5px;
 }
+
 #photoPanel .photo-buttons button:not(:last-child) {
   width: 44px;
   justify-content: center;
   border-radius: 10px;
 }
+
 .photo-buttons svg {
   width: 18px;
   height: 18px;
 }
+
 .photo-buttons button:first-child svg {
   transform: rotate(180deg);
 }
+
 .photo-buttons button:disabled {
   opacity: 0.3;
   cursor: default;
 }
+
 .photo-buttons button:not(:disabled, :last-child):hover {
   background: var(--tint);
 }
+
 .photo-buttons button:last-child {
   margin-left: auto;
   padding: 0 3px;
 }
+
 .photo-buttons {
   justify-content: start;
 }
+
 .photo-row.moving {
   opacity: 0.45;
 }
+
 .photo-row.drop-before {
   box-shadow: inset 0 3px var(--green);
 }
+
 .photo-row.drop-after {
   box-shadow: inset 0 -3px var(--green);
 }
+
 #photoDrop {
   display: flex;
   flex-direction: column;
@@ -423,21 +495,26 @@
   margin-top: 8px;
   padding: 17px 8px;
 }
+
 #photoDrop small {
   color: var(--muted);
   font-size: 13px;
   font-weight: 500;
 }
+
 #photoDrop:is(:hover, .file-over) {
   background: #f1faed;
 }
+
 #photoDrop.file-over {
   border-style: solid;
 }
+
 #photoPanel[aria-busy='true'] .upload,
 #saveProduct:disabled {
   opacity: 0.55;
 }
+
 #photoView {
   padding: 0;
   border: 0;
@@ -446,9 +523,11 @@
   color: var(--ink);
   background: white;
 }
+
 #photoView::backdrop {
   background: #102f2477;
 }
+
 #largePhoto {
   height: min(70vh, 780px);
   display: grid;
@@ -457,17 +536,20 @@
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
 }
+
 #largePhoto > * {
   object-fit: contain;
   width: 100%;
   height: 100%;
 }
+
 .view-actions {
   border-top: 1px solid var(--line);
   padding: 10px 18px;
   gap: 10px;
   flex-wrap: wrap;
 }
+
 .view-actions :is(a, button) {
   display: flex;
   align-items: center;
@@ -476,9 +558,11 @@
   color: var(--green);
   font-weight: 700;
 }
+
 #closePhoto {
   margin-left: auto;
 }
+
 @media (max-width: 400px) {
   #photoPanel .photo-row {
     grid-template-columns: 68px minmax(0, 1fr);
@@ -493,21 +577,26 @@
   position: relative;
   border-top: 1px solid var(--line);
 }
+
 #catalogRows .catalog-row:hover {
   background: #f3faf2;
 }
+
 .product-link {
   min-width: 0;
 }
+
 .product-link:after {
   content: '';
   position: absolute;
   inset: 0;
 }
+
 .product-link:focus-visible:after {
   outline: 2px solid var(--green);
   outline-offset: -3px;
 }
+
 #catalogRows a.available {
   position: relative;
   display: inline-flex;
@@ -520,6 +609,7 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
 @media (max-width: 720px) {
   .catalog-row .product-link {
     grid-column: 1/-1;

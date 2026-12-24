@@ -3,6 +3,7 @@ function showPromo(prefix, promo) {
   $(prefix + 'PromoLabel').textContent = promo ? 'Code ' + promo.code : ''
   $(prefix + 'PromoAmount').textContent = promo ? '−' + format(promo.cents / 100) : ''
 }
+
 function promoControl(prefix, getLines, refresh, lookup, load) {
   let applied = null
   const input = $(prefix + 'Code'),

@@ -18,17 +18,21 @@ const todayCH = promoToday
 const format = (n) => money(Math.round(n * 100))
 checkoutMethods.manual = 'Vente manuelle'
 const refreshPhotos = () => {}
+
 function productPicture(p) {
   const m = catalog.get(p)
   return '<img class="local-photo" alt="" src="' + (m.photo || '/assets/logo-paper.svg') + '">'
 }
+
 function availableCount(p) {
   const item = catalog.get(p).item
   return item.pack ? item.packStock : warehouseTotals(variantsOf(p)).available
 }
+
 function saveCampaign(old, c) {
   api('promotion', { ...c, revision: old?.revision ?? null })
 }
+
 function clearPrivateViews() {
   stopScanner()
   resetDossier()
@@ -87,6 +91,7 @@ const timeCH = new Intl.DateTimeFormat('fr-CH', {
   minute: '2-digit',
   timeZone: 'Europe/Zurich',
 })
+
 function hydrate() {
   shopPreferences = data.issuer
   Object.assign(shippingRules, data.rules)
@@ -187,6 +192,7 @@ function hydrate() {
     }
   }
 }
+
 function draw() {
   if (!data) return
   stopScanner()
@@ -338,7 +344,8 @@ $('historyQuery').oninput = () => {
     } else if (!unit) {
       subject = rawTarget === 'legacy' ? 'Migration historique' : rawTarget
     } else if (group) {
-      detail = group.name + (group.label && group.label !== 'Configuration standard' ? ' · ' + group.label : '')
+      detail =
+        group.name + (group.label && group.label !== 'Configuration standard' ? ' · ' + group.label : '')
     }
     const searchable = [fmtTime(m.created), m.actor, label, subject, detail, group?.name, rawTarget]
       .filter(Boolean)
@@ -366,6 +373,7 @@ $('historyQuery').oninput = () => {
   if (!shown) list.append(el('p', 'Aucun mouvement trouvé.', 'rt-history-empty'))
 }
 $('historyBtn').onclick = () => (location.hash = 'stock/historique')
+
 function drawConnectedTags() {
   const box = $('tagsRows')
   box.replaceChildren()
@@ -390,7 +398,11 @@ function drawConnectedTags() {
           'Supprimer',
           () => {
             const msg = count
-              ? 'Supprimer la catégorie « ' + tag + ' » ? Elle sera retirée de ' + count + (count === 1 ? ' fiche.' : ' fiches.')
+              ? 'Supprimer la catégorie « ' +
+                tag +
+                ' » ? Elle sera retirée de ' +
+                count +
+                (count === 1 ? ' fiche.' : ' fiches.')
               : 'Supprimer la catégorie « ' + tag + ' » ?'
             if (confirm(msg)) api('category', { action: 'delete', tag })
           },
@@ -457,6 +469,7 @@ for (const [id, title, path] of prefSections) {
   $('settingPicker').add(new Option(title, id))
 }
 $('settingPicker').onchange = () => (location.hash = 'parametres/' + $('settingPicker').value)
+
 function drawSettings(key) {
   const [id, title] = prefSections.find((x) => x[0] === key) || prefSections[0]
   $('settingPicker').value = id
@@ -469,7 +482,9 @@ function drawSettings(key) {
     livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
     paiements: data.external ? [] : ['Paiements locaux'],
     reservations: ['Les réservations en cours conservent leur échéance.'],
-    messagerie: data.notifications ? [] : [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
+    messagerie: data.notifications
+      ? []
+      : [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
     equipe: (data.team.length ? data.team : [{ name: data.account, role: data.role }]).map(
       (u) => u.name + ' · ' + u.role,
     ),

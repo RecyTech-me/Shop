@@ -1,6 +1,7 @@
 const { check } = require('./db.cjs')
 const { create } = require('./orders.cjs')
 const { operate, saveNotes } = require('./admin.cjs')
+
 function sale(db, user, input) {
   const external = ['card', 'bitcoin'].includes(input.method)
   check(

@@ -34,10 +34,12 @@ function packEditor(parent, item) {
   )
   return () => [...rows.children].map((r) => r.readComponent())
 }
+
 function changeProduct(item, action, question, variant) {
   if (confirm(question + ' Les modifications non enregistrées seront perdues.'))
     api('lifecycle', { action, id: item.id, revision: item.revision, variant })
 }
+
 function galleryEditor(thumbs, item) {
   const positions = (item?.gallery || []).map((r) => r.position)
   function render() {

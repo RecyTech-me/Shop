@@ -40,7 +40,12 @@ function recordClick(db, slug, owner, userAgent) {
     today,
   )
   if (owner) {
-    db.run('INSERT OR REPLACE INTO session_sources(owner,slug,seen) VALUES(?,?,?)', owner, clean, db.now())
+    db.run(
+      'INSERT OR REPLACE INTO session_sources(owner,slug,seen) VALUES(?,?,?)',
+      owner,
+      clean,
+      db.now(),
+    )
     db.run('DELETE FROM session_sources WHERE seen<?', db.now() - 86400000 * 14)
   }
   return true
@@ -56,7 +61,8 @@ function attributeOrder(db, owner, saleId) {
 
 function resolve(db, rawSlug) {
   const slug = cleanSlug(rawSlug)
-  if (!SLUG_RE.test(slug) || !db.one("SELECT 1 FROM sqlite_master WHERE name='share_links'")) return null
+  if (!SLUG_RE.test(slug) || !db.one("SELECT 1 FROM sqlite_master WHERE name='share_links'"))
+    return null
   return db.one('SELECT slug,label,target FROM share_links WHERE slug=?', slug) || null
 }
 
@@ -64,7 +70,10 @@ function save(db, actor, input) {
   prepare(db)
   const action = input.action || 'save'
   const slug = cleanSlug(input.slug)
-  check(SLUG_RE.test(slug), 'Identifiant invalide (lettres minuscules, chiffres et tirets uniquement).')
+  check(
+    SLUG_RE.test(slug),
+    'Identifiant invalide (lettres minuscules, chiffres et tirets uniquement).',
+  )
   if (action === 'delete') {
     check(db.run('DELETE FROM share_links WHERE slug=?', slug).changes, 'Lien introuvable.', 404)
     db.event(actor, 'delete-link', slug)
@@ -72,16 +81,28 @@ function save(db, actor, input) {
   }
   check(action === 'save', 'Action invalide.')
   const label = typeof input.label === 'string' ? input.label.trim() : ''
-  check(label.length > 0 && label.length <= 80 && !label.includes('\0'), 'Nom du lien requis (80 car. max).')
+  check(
+    label.length > 0 && label.length <= 80 && !label.includes('\0'),
+    'Nom du lien requis (80 car. max).',
+  )
   const target = typeof input.target === 'string' ? input.target.trim() : ''
   check(target.length <= 80 && (!target || /^[a-z0-9-]+$/i.test(target)), 'Destination invalide.')
   if (target)
-    check(db.one('SELECT 1 FROM products WHERE slug=? AND id!=-1', target), 'Produit de destination introuvable.')
+    check(
+      db.one('SELECT 1 FROM products WHERE slug=? AND id!=-1', target),
+      'Produit de destination introuvable.',
+    )
   const existing = db.one('SELECT slug FROM share_links WHERE slug=?', slug)
   if (existing) {
     db.run('UPDATE share_links SET label=?,target=? WHERE slug=?', label, target, slug)
   } else {
-    db.run('INSERT INTO share_links(slug,label,target,created) VALUES(?,?,?,?)', slug, label, target, db.now())
+    db.run(
+      'INSERT INTO share_links(slug,label,target,created) VALUES(?,?,?,?)',
+      slug,
+      label,
+      target,
+      db.now(),
+    )
   }
   db.event(actor, existing ? 'update-link' : 'create-link', slug)
 }
@@ -95,7 +116,9 @@ function view(db) {
     : []
   const sources = {}
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='order_sources'")) {
-    for (const r of db.all('SELECT o.ref, s.slug FROM order_sources s JOIN orders o ON o.id=s.sale'))
+    for (const r of db.all(
+      'SELECT o.ref, s.slug FROM order_sources s JOIN orders o ON o.id=s.sale',
+    ))
       sources[r.ref] = r.slug
   }
   return { links, clicks, sources }

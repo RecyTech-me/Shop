@@ -23,12 +23,14 @@ function refreshDelivery() {
   $('orderButton').disabled = editing !== -1 || (!pickup && !quote)
 }
 $('shippingOptions').addEventListener('change', refreshDelivery)
+
 function cartSubtotal() {
   return cartItems.reduce((n, x) => n + lineTotal(x), 0)
 }
 const help = $('feeHelp'),
   wrap = $('helpWrap')
 let pinned = false
+
 function showFees(open) {
   $('feeTip').hidden = !open
   help.setAttribute('aria-expanded', String(open))
@@ -70,6 +72,7 @@ const basketCode = promoControl(
 )
 
 let editing = -1
+
 function mergeLine(line) {
   const found = cartItems.find(
     (x) => x.product === line.product && x.variant === line.variant && addonKey(x) === addonKey(line),
@@ -78,6 +81,7 @@ function mergeLine(line) {
   else cartItems.push(line)
   return cartItems.indexOf(found || line)
 }
+
 function editor(x, i) {
   const p = itemProduct(x),
     variants = getVariants(p)
@@ -139,6 +143,7 @@ function editor(x, i) {
     '">Enregistrer</button></div></div>'
   )
 }
+
 function cartRow(x, i) {
   const p = itemProduct(x),
     v = itemVariant(x),
@@ -213,6 +218,7 @@ function cartRow(x, i) {
     '</article>'
   )
 }
+
 function drawCart() {
   const count = cartItems.reduce((n, x) => n + x.quantity, 0)
   $('cartCount').textContent = count
@@ -237,11 +243,13 @@ function drawCart() {
   refreshDelivery()
   if (!$('cartPage').hidden) refreshPhotos($('cartItems'), true)
 }
+
 function updateCart() {
   render()
   drawCart()
   if (currentProduct) updatePurchase()
 }
+
 function changeLine(i, action, id, cable) {
   const x = cartItems[i]
   if (!x) return

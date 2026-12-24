@@ -1,5 +1,6 @@
 const sessionOrders = new Map()
 const cartKey = 'recytech.shop.cart.2'
+
 function saveBasket() {
   try {
     if (!cartItems.length) {
@@ -21,6 +22,7 @@ function saveBasket() {
     /* Private browsing may disable storage. */
   }
 }
+
 function restoreBasket() {
   let data
   try {
@@ -63,6 +65,7 @@ function restoreBasket() {
   }
   if (changed) notifySaved('Panier ajusté aux disponibilités.')
 }
+
 function servicePage(id, title) {
   const main = $(id),
     h = main.querySelector('h1')
@@ -73,6 +76,7 @@ function servicePage(id, title) {
   window.scrollTo(0, 0)
   h.focus({ preventScroll: true })
 }
+
 function showInfo(slug) {
   const page = Object.hasOwn(pages, slug) ? pages[slug] : null,
     body = $('pageBody')
@@ -104,6 +108,7 @@ function showInfo(slug) {
   }
 }
 let lookupTask
+
 function showLookup(expired = false) {
   $('lookupHeading').textContent = expired ? 'Lien expiré ou invalide' : 'Retrouver une commande'
   $('lookupHint').textContent = expired
@@ -193,6 +198,7 @@ $('lookupForm').onsubmit = async (e) => {
 }
 let photos = [],
   photoIndex = 0
+
 function paintPhoto(box) {
   const current = photos[photoIndex]
   if (current.image) {
@@ -202,6 +208,7 @@ function paintPhoto(box) {
   box.innerHTML = photo(current, true)
   refreshPhotos(box, true)
 }
+
 function selectPhoto(index) {
   photoIndex = (index + photos.length) % photos.length
   const current = photos[photoIndex]
@@ -214,6 +221,7 @@ function selectPhoto(index) {
   )
   if ($('photoZoom').open) paintPhoto($('photoZoom').querySelector('div'))
 }
+
 function renderGallery(p) {
   const strip = $('thumbnails')
   strip.replaceChildren()

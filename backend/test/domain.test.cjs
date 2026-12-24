@@ -8,6 +8,7 @@ const { Worker } = require('node:worker_threads')
 const fs = require('node:fs'),
   path = require('node:path'),
   os = require('node:os')
+
 function temp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shop-'))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
@@ -92,7 +93,10 @@ test('bundle, snapshots, sums, retries and rollback', (t) => {
   assert.equal(available(db, 'noel'), 1)
   assert.equal(available(db, 'p2417h'), 1)
   assert.equal(db.one('SELECT count(*) n FROM allocations').n, 4)
-  assert.throws(() => db.transaction(() => create(db, 'a', { ...input, expected: 9000 })), /différente/)
+  assert.throws(
+    () => db.transaction(() => create(db, 'a', { ...input, expected: 9000 })),
+    /différente/,
+  )
   db.run('UPDATE variants SET cents=300')
   assert.equal(read(db, db.one('SELECT * FROM orders')).lines[0].unit, 80)
   db.transaction(() =>
@@ -223,7 +227,9 @@ test('drafts, concurrent edits, bundle visibility and purchased snapshots', (t) 
   save({ ...product, published: true })
   db.transaction(() => create(db, 'test', input))
   const published = load(draft.slug)
-  db.transaction(() => stock(db, 'admin', { variant, action: 'price', expected: 2500, cents: 5000 }))
+  db.transaction(() =>
+    stock(db, 'admin', { variant, action: 'price', expected: 2500, cents: 5000 }),
+  )
   assert.throws(() => save(published), { status: 409 })
   save({ ...load(draft.slug), published: false, name: 'Autre nom' })
   const order = read(db, db.one('SELECT * FROM orders'))
@@ -334,7 +340,9 @@ test('featured products pin to the top of the catalog and clear cleanly on unfea
   )
   const draft = productList(db).find((p) => p.id === draftId)
   assert.equal(draft.featured, true)
-  db.transaction(() => lifecycle(db, 'admin', { action: 'delete', id: draft.id, revision: draft.revision }))
+  db.transaction(() =>
+    lifecycle(db, 'admin', { action: 'delete', id: draft.id, revision: draft.revision }),
+  )
   assert.equal(db.one('SELECT 1 FROM featured_products WHERE product=?', draftId), undefined)
 })
 
@@ -391,7 +399,12 @@ test('universal product and pack add-ons price per unit and persist snapshots', 
     create(db, 'alice', {
       lines: [
         { product: 'keyboard', variant: 'base', quantity: 2, addons: ['Repose-poignet'] },
-        { product: 'noel', variant: 'base', quantity: 1, addons: ['Câble vidéo', 'Repose-poignet'] },
+        {
+          product: 'noel',
+          variant: 'base',
+          quantity: 1,
+          addons: ['Câble vidéo', 'Repose-poignet'],
+        },
       ],
       method: 'transfer',
       pickup: true,

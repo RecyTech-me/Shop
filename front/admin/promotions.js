@@ -7,6 +7,7 @@ const promoNames = {
   except: 'Tous sauf',
   categories: 'Catégories',
 }
+
 function scopeSummary(c) {
   const names = (ids) => ids.map((id) => campaignProduct(id)?.[0] || id).join(', ')
   if (c.scope === 'all') return promoNames.all
@@ -17,6 +18,7 @@ function scopeSummary(c) {
     )
   return promoNames[c.scope] + ' ' + names(c.scope === 'only' ? c.include : c.exclude)
 }
+
 function showCampaigns() {
   const list = $('promoList')
   list.replaceChildren()
@@ -33,7 +35,10 @@ function showCampaigns() {
     const subtitle =
       scopeSummary(c) +
       (c.commission
-        ? ' · ' + (c.partner ? c.partner + ' (' + c.commission / 100 + ' %)' : 'Commission ' + c.commission / 100 + ' %')
+        ? ' · ' +
+          (c.partner
+            ? c.partner + ' (' + c.commission / 100 + ' %)'
+            : 'Commission ' + c.commission / 100 + ' %')
         : '')
     details.append(makeText('b', c.code), makeText('small', subtitle))
     const discount = makeText(
@@ -69,6 +74,7 @@ function showCampaigns() {
     list.append(row)
   }
 }
+
 function scopePicker(container, title, items, checked) {
   container.replaceChildren()
   const search = field('Rechercher un produit', '', 'search')
@@ -96,6 +102,7 @@ function scopePicker(container, title, items, checked) {
   }
   container.append(heading, choices)
 }
+
 function drawScope(c = {}) {
   const mode = $('promoScope').value
   const items = campaignProducts().map((p) => [p[6], p[0]])
@@ -120,6 +127,7 @@ function drawScope(c = {}) {
   }
   showCoverage()
 }
+
 function readScope() {
   const checked = (id) => [...$(id).querySelectorAll('input:checked')].map((x) => x.value)
   const scope = $('promoScope').value
@@ -129,6 +137,7 @@ function readScope() {
     exclude: checked(scope === 'except' ? 'promoTarget' : 'promoExcept'),
   }
 }
+
 function showCoverage() {
   const scope = readScope()
   const eligible = campaignProducts().filter((p) => promoEligible(scope, p))
@@ -140,11 +149,13 @@ function showCoverage() {
     catalog.size +
     ' · Toutes configurations'
 }
+
 function promoUnits() {
   const percent = $('promoKind').value === 'percent'
   $('promoUnit').textContent = percent ? 'Valeur (%)' : 'Valeur (CHF)'
   $('promoValue').max = percent ? 100 : 999999
 }
+
 function editCampaign(c) {
   editingCampaign = c || null
   $('promoHeading').textContent = c ? 'Modifier le code' : 'Créer un code'

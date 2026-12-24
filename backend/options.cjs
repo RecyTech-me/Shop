@@ -13,7 +13,10 @@ function extractFromVariants(variants) {
   for (const v of variants || []) {
     const raw = (v.label || '').trim()
     if (!raw || raw === 'Configuration standard') continue
-    const parts = raw.split('·').map((s) => s.trim()).filter(Boolean)
+    const parts = raw
+      .split('·')
+      .map((s) => s.trim())
+      .filter(Boolean)
     if (!parts.length || !parts.every((p) => p.includes(':'))) continue
     for (const part of parts) {
       const idx = part.indexOf(':')
@@ -76,7 +79,10 @@ function resolveOrCreateVariant(db, productId, choices, centsOverride) {
   const options = loadOptions(db, productId, existingVariants)
   let label = 'Configuration standard'
   if (options.length) {
-    check(choices && typeof choices === 'object' && !Array.isArray(choices), 'Choisissez les options.')
+    check(
+      choices && typeof choices === 'object' && !Array.isArray(choices),
+      'Choisissez les options.',
+    )
     const parts = []
     for (const opt of options) {
       const picked = typeof choices[opt.name] === 'string' ? choices[opt.name].trim() : ''
@@ -114,7 +120,10 @@ function pruneEmptyVariant(db, variantId) {
   if (db.one('SELECT 1 FROM units WHERE variant=?', variantId)) return false
   if (db.one('SELECT 1 FROM lines WHERE variant=?', variantId)) return false
   if (db.one('SELECT 1 FROM components WHERE part=?', variantId)) return false
-  if (db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'") && db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', variantId, variantId))
+  if (
+    db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'") &&
+    db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', variantId, variantId)
+  )
     return false
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='archived_options'"))
     db.run('DELETE FROM archived_options WHERE variant=?', variantId)

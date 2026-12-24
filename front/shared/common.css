@@ -10,19 +10,23 @@
   color: var(--green);
   border-radius: 10px;
 }
+
 .jump:focus {
   clip-path: none;
   pointer-events: auto;
 }
+
 :focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 3px;
 }
+
 input,
 select,
 textarea {
   color-scheme: light;
 }
+
 textarea {
   font: 500 16px/1.45 var(--body);
   width: 100%;
@@ -34,10 +38,12 @@ textarea {
   resize: vertical;
   margin-top: 7px;
 }
+
 input,
 textarea {
   scroll-margin-block: 60px;
 }
+
 .co-panel p,
 .basket-info,
 .co-item > div,
@@ -45,6 +51,7 @@ textarea {
 .co-panel h2 {
   overflow-wrap: anywhere;
 }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -54,6 +61,7 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
 @media (max-width: 600px) {
   .basket-actions button,
   .foot-links a,

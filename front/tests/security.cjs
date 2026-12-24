@@ -5,6 +5,7 @@ const http = require('node:http')
 const serve = require('../serve.cjs')
 const { pathToFileURL } = require('node:url')
 const path = require('node:path')
+
 async function run() {
   const server = serve(0)
   await once(server, 'listening')

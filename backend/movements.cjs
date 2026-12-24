@@ -1,6 +1,7 @@
 const { check } = require('./db.cjs')
 const { text } = require('./orders.cjs')
 const { prepare, retire } = require('./after-sales.cjs')
+
 function move(db, actor, input) {
   prepare(db)
   const { operation, variant, units } = input

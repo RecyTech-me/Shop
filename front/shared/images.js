@@ -46,6 +46,7 @@ const originalPhotos = {
 }
 // Share in-flight downloads, but each view owns its image node.
 const pendingPhotos = new Map()
+
 function loadOriginal(key, priority) {
   if (!pendingPhotos.has(key)) {
     const request = fetchOriginal(key, priority).finally(() => pendingPhotos.delete(key))
@@ -53,6 +54,7 @@ function loadOriginal(key, priority) {
   }
   return pendingPhotos.get(key).then((image) => image.cloneNode())
 }
+
 function fetchOriginal(key, priority) {
   if (key === 'optiplex7060')
     return decodePhoto(
@@ -62,6 +64,7 @@ function fetchOriginal(key, priority) {
     ).catch(() => decodePhoto(key, priority, originalPhotos[key]))
   return decodePhoto(key, priority, originalPhotos[key])
 }
+
 function decodePhoto(key, priority, url) {
   const image = new Image()
   image.decoding = 'async'
@@ -76,6 +79,7 @@ function decodePhoto(key, priority, url) {
     return image
   })
 }
+
 function improvePhoto(frame, priority) {
   if (!frame.isConnected || frame.dataset.loading || !Image.prototype.decode) return
   frame.dataset.loading = 'true'
@@ -125,6 +129,7 @@ const photoObserver =
         { rootMargin: '200px' },
       )
     : null
+
 function refreshPhotos(root, detail = false) {
   for (const frame of root.querySelectorAll('[data-photo]')) {
     if (!detail && photoObserver) photoObserver.observe(frame)

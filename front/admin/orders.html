@@ -1,17 +1,40 @@
 <main class="shell" id="orders" hidden>
-<div class="orders-top">
-<h1 id="ordersTitle" tabindex="-1">Commandes</h1>
-<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input id="findOrder" type="search" autocomplete="off" placeholder="N° de commande, nom ou e-mail" aria-label="Rechercher une commande"></label>
-<a id="newSale" class="basket-save" href="#nouvelle">Nouvelle commande</a>
-</div>
-<div id="orderFilters" role="group" aria-label="Filtrer les commandes"></div>
-<section class="orders-table" aria-label="Liste des commandes">
-<div class="order-row order-head"><span><button data-order-sort="date">Date <span aria-hidden="true"></span></button></span><span>Client</span><span>Statut</span><span>Paiement</span><span><button data-order-sort="amount">Montant <span aria-hidden="true"></span></button></span><span></span></div>
-<div id="orderRows"></div>
-<div id="noOrders" hidden><p>Aucune commande trouvée.</p><button id="clearOrders">Réinitialiser les filtres</button></div>
-</section>
-<nav id="orderPages" aria-label="Pages des commandes" hidden>
-<button type="button" id="prevOrders" aria-label="Page précédente"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><span id="pageLabel"></span><button type="button" id="nextOrders" aria-label="Page suivante"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
-</nav>
-<span id="orderCount" role="status"></span>
+  <div class="orders-top">
+    <h1 id="ordersTitle" tabindex="-1">Commandes</h1>
+    <label class="find-order"
+      ><svg aria-hidden="true"><use href="#search" /></svg
+      ><input
+        id="findOrder"
+        type="search"
+        autocomplete="off"
+        placeholder="N° de commande, nom ou e-mail"
+        aria-label="Rechercher une commande"
+    /></label>
+    <a id="newSale" class="basket-save" href="#nouvelle">Nouvelle commande</a>
+  </div>
+  <div id="orderFilters" role="group" aria-label="Filtrer les commandes"></div>
+  <section class="orders-table" aria-label="Liste des commandes">
+    <div class="order-row order-head">
+      <span
+        ><button data-order-sort="date">Date <span aria-hidden="true"></span></button></span
+      ><span>Client</span><span>Statut</span><span>Paiement</span
+      ><span
+        ><button data-order-sort="amount">Montant <span aria-hidden="true"></span></button></span
+      ><span></span>
+    </div>
+    <div id="orderRows"></div>
+    <div id="noOrders" hidden>
+      <p>Aucune commande trouvée.</p>
+      <button id="clearOrders">Réinitialiser les filtres</button>
+    </div>
+  </section>
+  <nav id="orderPages" aria-label="Pages des commandes" hidden>
+    <button type="button" id="prevOrders" aria-label="Page précédente">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></svg></button
+    ><span id="pageLabel"></span
+    ><button type="button" id="nextOrders" aria-label="Page suivante">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" /></svg>
+    </button>
+  </nav>
+  <span id="orderCount" role="status"></span>
 </main>

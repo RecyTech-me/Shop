@@ -5,6 +5,7 @@ const { database } = require('../db.cjs'),
 const { start } = require('../server.cjs')
 const { once } = require('node:events')
 const password = crypto.randomUUID()
+
 async function setup(t) {
   const db = database(':memory:')
   await configure(db, password)
@@ -96,7 +97,9 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
   ])
   assert(!JSON.stringify(listing).includes('private-note'))
   const { chromium } = require(
-    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+    require.resolve('playwright', {
+      paths: [require('node:path').resolve(__dirname, '../../front')],
+    }),
   )
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -154,8 +157,13 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
         await page.reload()
         await page.waitForSelector('#orderState:has-text("En préparation")')
         assert(await page.isHidden('#cancelOrder'))
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-        const code = db.transaction(() => issue(db, page.url().split('/').at(-1), 'demo@example.org'))
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          true,
+        )
+        const code = db.transaction(() =>
+          issue(db, page.url().split('/').at(-1), 'demo@example.org'),
+        )
         assert.ok(code)
         const recovery = await browser.newPage()
         await recovery.goto(origin + '/#suivi')
@@ -214,7 +222,9 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
 test('admin creates a draft, adds stock, publishes it and checks the storefront', async (t) => {
   const { origin, db } = await setup(t)
   const { chromium } = require(
-    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+    require.resolve('playwright', {
+      paths: [require('node:path').resolve(__dirname, '../../front')],
+    }),
   )
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -319,7 +329,10 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
   assert.equal(adminJsRes.headers.get('cache-control'), 'public, max-age=31536000, immutable')
   const adminJsEtag = adminJsRes.headers.get('etag')
   assert.ok(adminJsEtag)
-  assert.equal((await fetch(origin + adminJsUrl, { headers: { 'If-None-Match': adminJsEtag } })).status, 304)
+  assert.equal(
+    (await fetch(origin + adminJsUrl, { headers: { 'If-None-Match': adminJsEtag } })).status,
+    304,
+  )
   await page.click('#adminNav a[href="#promos"]')
   await page.click('#createPromo')
   await page.fill('#promoName', 'LOCAL10')
@@ -430,7 +443,9 @@ test('migrated staff login, rejected password, reload, logout and re-login', asy
     db.close()
   })
   const { chromium } = require(
-    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+    require.resolve('playwright', {
+      paths: [require('node:path').resolve(__dirname, '../../front')],
+    }),
   )
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -493,7 +508,8 @@ test('multi-criteria picker, shared limits, different lines and cart editing', a
       ).lastInsertRowid,
     ),
   )
-  for (const id of variants.slice(0, 3)) db.run('INSERT INTO shared_stock VALUES(?,?)', id, variants[0])
+  for (const id of variants.slice(0, 3))
+    db.run('INSERT INTO shared_stock VALUES(?,?)', id, variants[0])
   for (let i = 0; i < 2; i++)
     db.run(
       "INSERT INTO units(variant,identifier,kind) VALUES(?,?,'internal')",
@@ -512,7 +528,9 @@ test('multi-criteria picker, shared limits, different lines and cart editing', a
   assert.equal(sum(line(0), line(1)), 9500)
   assert.throws(() => sum(line(0), line(1), line(2)), /Stock insuffisant/)
   const { chromium } = require(
-    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+    require.resolve('playwright', {
+      paths: [require('node:path').resolve(__dirname, '../../front')],
+    }),
   )
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
@@ -615,7 +633,9 @@ test('release probes serve storefront, admin, selector assets and catalogue', as
 test('connected admin screens render dashboard, promos, stats tabs, settings and categories', async (t) => {
   const { origin } = await setup(t)
   const { chromium } = require(
-    require.resolve('playwright', { paths: [require('node:path').resolve(__dirname, '../../front')] }),
+    require.resolve('playwright', {
+      paths: [require('node:path').resolve(__dirname, '../../front')],
+    }),
   )
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,

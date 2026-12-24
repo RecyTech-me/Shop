@@ -2,9 +2,11 @@ const { check, digest } = require('./db.cjs')
 
 const exists = (db, table) =>
   !!db.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", table)
+
 function isLatitude(p) {
   return p?.category === 1 && !p.pack && /latitude/i.test(p.name + ' ' + p.slug)
 }
+
 function tagInventory(db, product) {
   const laptop = db.one('SELECT id,name,slug,category,pack FROM products WHERE id=?', product)
   check(isLatitude(laptop), 'Latitude introuvable.')
@@ -26,7 +28,13 @@ function tagInventory(db, product) {
   // This imported configuration was already sold before the migration.
   const sold =
     laptop.slug === 'dell-latitude-e5550' ? variants.find((v) => v.code === 'legacy-7')?.id : null
-  return { revision: digest(JSON.stringify([variants, pools, units])), variants, pools, units, sold }
+  return {
+    revision: digest(JSON.stringify([variants, pools, units])),
+    variants,
+    pools,
+    units,
+    sold,
+  }
 }
 
 // A completed sale without a serial only tells us which configuration needs review.
@@ -189,7 +197,12 @@ function assignTags(db, actor, input) {
   }
   for (const { unit, tag, variant } of planned) {
     if (unit.variant === variant && unit.kind === 'serial' && !pools.length) continue
-    db.run("UPDATE units SET identifier=?,kind='serial',variant=? WHERE id=?", tag, variant, unit.id)
+    db.run(
+      "UPDATE units SET identifier=?,kind='serial',variant=? WHERE id=?",
+      tag,
+      variant,
+      unit.id,
+    )
     db.event(actor, 'assign-tag', tag + ' · ' + variants.find((v) => v.id === variant).label)
   }
 }

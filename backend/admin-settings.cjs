@@ -10,6 +10,7 @@ const fields = {
   bic: 'bank_bic',
   sender: null,
 }
+
 function issuer(db) {
   const result = { name: 'RecyTech', support: 'contact@recytech.me' }
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='legacy_records'")) {
@@ -26,10 +27,13 @@ function issuer(db) {
     for (const { key, value } of db.all('SELECT * FROM document_settings')) result[key] = value
   return { ...result, sameAddress: !result.sender, revision: digest(JSON.stringify(result)) }
 }
+
 function saveIssuer(db, user, input) {
   check(user.role === 'superadmin', 'Accès réservé à la direction.', 403)
   check(input.revision === issuer(db).revision, 'Paramètres modifiés ailleurs. Actualisez.', 409)
-  db.run('CREATE TABLE IF NOT EXISTS document_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL) STRICT')
+  db.run(
+    'CREATE TABLE IF NOT EXISTS document_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL) STRICT',
+  )
   for (const key of Object.keys(fields)) {
     if (!Object.hasOwn(input, key)) continue
     const value = text(input[key], 300, ['name', 'support'].includes(key))

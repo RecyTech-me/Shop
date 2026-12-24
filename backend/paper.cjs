@@ -16,6 +16,7 @@ const methods = {
   manual: 'Vente manuelle',
 }
 let logo
+
 async function pdf({ order: o, issuer: i, subtotal, saving }, invoice, label = null) {
   logo ??= await sharp(asset('logo-paper.svg')).resize(150).png().toBuffer()
   const title = label !== null ? 'Étiquette d’adresse' : invoice ? 'Facture' : 'Bon de livraison'
@@ -111,7 +112,15 @@ async function pdf({ order: o, issuer: i, subtotal, saving }, invoice, label = n
       : 'Expédition'
   const next =
     Math.max(
-      write(invoice ? 'Facturation' : o.pickup ? 'Retrait' : 'Livraison', x, y, half, 11, true, green),
+      write(
+        invoice ? 'Facturation' : o.pickup ? 'Retrait' : 'Livraison',
+        x,
+        y,
+        half,
+        11,
+        true,
+        green,
+      ),
       write(mode, right - half, y, half, 11, true, green, 'right'),
     ) + 4
   const to = join(
@@ -172,7 +181,8 @@ async function pdf({ order: o, issuer: i, subtotal, saving }, invoice, label = n
     )
     if (l.addons?.length) {
       for (const a of l.addons) {
-        const qty = l.addonCents && l.addons.length === 1 && l.addonCents === a.cents ? 1 : l.quantity
+        const qty =
+          l.addonCents && l.addons.length === 1 && l.addonCents === a.cents ? 1 : l.quantity
         article(a.label, l.name, qty, a.cents * qty)
       }
     } else if (l.accessory) article('Câble vidéo', l.name, 1, 500)

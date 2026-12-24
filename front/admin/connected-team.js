@@ -16,15 +16,18 @@ const routePermissions = {
   promos: 'promotions',
   statistiques: 'stats',
 }
+
 function permitted(page) {
   return !routePermissions[page] || data.rights.includes(routePermissions[page])
 }
+
 function applyRights() {
   for (const link of document.querySelectorAll('#adminNav a,#dashboard a'))
     link.hidden = !permitted(link.hash.slice(1).split('/')[0])
   $('dashboard').querySelector('.dash-columns').hidden = !permitted('commandes')
   $('dashRevenue').parentElement.hidden = !permitted('statistiques')
 }
+
 function accountFields(parent, label, type, value = '') {
   const wrap = el('label', label, 'wide'),
     input = Object.assign(el('input'), { type, value, required: true, maxLength: 256 })
@@ -33,6 +36,7 @@ function accountFields(parent, label, type, value = '') {
   parent.append(wrap)
   return input
 }
+
 function drawTeam(box) {
   box.replaceChildren()
   const self = el('section', '', 'my-account'),
@@ -97,7 +101,8 @@ function drawTeam(box) {
       button(
         user ? 'Enregistrer les accès' : 'Créer le compte',
         () => {
-          if (user && !confirm('Modifier les accès de ' + user.name + ' et fermer ses sessions ?')) return
+          if (user && !confirm('Modifier les accès de ' + user.name + ' et fermer ses sessions ?'))
+            return
           api('staff', {
             action: user ? 'update' : 'create',
             name: name.value,

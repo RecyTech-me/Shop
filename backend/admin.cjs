@@ -2,6 +2,7 @@ const { isLatitude, tagOptions, assignTags } = require('./service-tags.cjs')
 const { check } = require('./db.cjs')
 const { read, text, day } = require('./orders.cjs')
 const { productList, categories } = require('./products.cjs')
+
 function dashboard(db) {
   const service = require('./after-sales.cjs')
   service.prepare(db)
@@ -101,10 +102,12 @@ function dashboard(db) {
     stock,
   }
 }
+
 function reconcile(db, user, input) {
   check(user.role === 'superadmin', 'Accès réservé au superadmin.', 403)
   check(
-    Number.isSafeInteger(input.issue) && db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'"),
+    Number.isSafeInteger(input.issue) &&
+      db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'"),
   )
   const note = text(input.note, 500)
   check(
@@ -120,9 +123,13 @@ function reconcile(db, user, input) {
   )
   db.event(user.name, 'reconcile', input.issue)
 }
+
 function stock(db, actor, input) {
   if (input.action === 'move') return require('./movements.cjs').move(db, actor, input)
-  if (input.action === 'unblock' && db.one("SELECT 1 FROM sqlite_master WHERE name='retired_units'"))
+  if (
+    input.action === 'unblock' &&
+    db.one("SELECT 1 FROM sqlite_master WHERE name='retired_units'")
+  )
     check(!db.one('SELECT 1 FROM retired_units WHERE unit=?', input.unit), 'Exemplaire sorti.', 409)
   if (input.action === 'bulk') {
     check(
@@ -139,7 +146,11 @@ function stock(db, actor, input) {
   if (input.action === 'reconfigure') {
     check(Number.isSafeInteger(input.unit) && Number.isSafeInteger(input.product))
     if (db.one("SELECT 1 FROM sqlite_master WHERE name='retired_units'"))
-      check(!db.one('SELECT 1 FROM retired_units WHERE unit=?', input.unit), 'Exemplaire sorti.', 409)
+      check(
+        !db.one('SELECT 1 FROM retired_units WHERE unit=?', input.unit),
+        'Exemplaire sorti.',
+        409,
+      )
     const unit = db.one(
       `SELECT u.id,u.identifier,u.variant,v.product,v.label FROM units u JOIN variants v ON v.id=u.variant
        WHERE u.id=? AND v.product=?
@@ -228,7 +239,10 @@ function stock(db, actor, input) {
   )
   for (const value of serials) {
     const serial = text(value, 100, input.action === 'batch')
-    check(serial || input.noSerial === true, 'Indiquez le numéro de série ou confirmez son absence.')
+    check(
+      serial || input.noSerial === true,
+      'Indiquez le numéro de série ou confirmez son absence.',
+    )
     const identifier = serial || 'INT-' + crypto.randomUUID()
     const result = db.run(
       'INSERT INTO units(variant,identifier,kind) VALUES(?,?,?) ON CONFLICT DO NOTHING',
@@ -240,6 +254,7 @@ function stock(db, actor, input) {
     db.event(actor, 'add-unit', result.lastInsertRowid)
   }
 }
+
 function operate(db, actor, input) {
   const row = db.one('SELECT * FROM orders WHERE ref=?', text(input.ref, 20))
   check(row && row.version === input.version, 'Cette commande a changé. Actualisez.', 409)
@@ -316,7 +331,8 @@ function operate(db, actor, input) {
         409,
       )
       check(
-        db.run("UPDATE attempts SET state=? WHERE sale=? AND state='due'", action, id).changes === 1,
+        db.run("UPDATE attempts SET state=? WHERE sale=? AND state='due'", action, id).changes ===
+          1,
         'Tentative introuvable.',
         409,
       )
@@ -383,6 +399,7 @@ function updateTracking(db, row, input) {
   })
   db.run('UPDATE orders SET parcels=? WHERE id=?', JSON.stringify(parcels), id)
 }
+
 function saveNotes(db, id, input) {
   db.run(
     'CREATE TABLE IF NOT EXISTS dispatch_notes(sale INTEGER PRIMARY KEY REFERENCES orders, handoff TEXT, preparation TEXT, staffNote TEXT) STRICT',
@@ -395,6 +412,7 @@ function saveNotes(db, id, input) {
     text(input.staffNote ?? '', 2000, false),
   )
 }
+
 function parsed(value) {
   try {
     return JSON.parse(value)
@@ -402,6 +420,7 @@ function parsed(value) {
     return null
   }
 }
+
 function hydrateArchive(o) {
   const meta = parsed(o.metadata) || {}
   delete o.metadata
@@ -411,7 +430,9 @@ function hydrateArchive(o) {
   for (const l of o.lines) {
     const options = parsed(l.options)
     if (Array.isArray(options))
-      l.configuration = options.map((x) => [x?.name, x?.value].filter(Boolean).join(' · ')).join(', ')
+      l.configuration = options
+        .map((x) => [x?.name, x?.value].filter(Boolean).join(' · '))
+        .join(', ')
     delete l.options
   }
   Object.assign(o, {
@@ -439,6 +460,7 @@ function hydrateArchive(o) {
     manualCents: meta.manual?.discount_cents || 0,
   })
 }
+
 function saveTemplate(db, user, input) {
   const { kind, revision } = input
   if (['created', 'team', 'paid'].includes(kind))
@@ -461,7 +483,8 @@ function saveTemplate(db, user, input) {
     'CREATE TABLE IF NOT EXISTS message_templates(kind TEXT PRIMARY KEY,subject TEXT NOT NULL,body TEXT NOT NULL,revision INTEGER NOT NULL) STRICT',
   )
   check(
-    (db.one('SELECT revision FROM message_templates WHERE kind=?', kind)?.revision ?? 0) === revision,
+    (db.one('SELECT revision FROM message_templates WHERE kind=?', kind)?.revision ?? 0) ===
+      revision,
     'Modèle modifié ailleurs. Actualisez.',
     409,
   )
@@ -474,6 +497,7 @@ function saveTemplate(db, user, input) {
   )
   db.event(user.name, 'template', kind)
 }
+
 function deleteUnpaidOrder(db, user, input) {
   check(user.role === 'superadmin', 'Accès réservé au superadmin.', 403)
   const row = db.one('SELECT * FROM orders WHERE ref=?', text(input.ref, 20))
@@ -485,9 +509,12 @@ function deleteUnpaidOrder(db, user, input) {
     409,
   )
   const id = row.id
-  const hasTable = (name) => !!db.one("SELECT 1 FROM sqlite_master WHERE name=?", name)
+  const hasTable = (name) => !!db.one('SELECT 1 FROM sqlite_master WHERE name=?', name)
   if (hasTable('service_cases'))
-    db.run('DELETE FROM service_cases WHERE claim IN (SELECT id FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?))', id)
+    db.run(
+      'DELETE FROM service_cases WHERE claim IN (SELECT id FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?))',
+      id,
+    )
   db.run('DELETE FROM allocations WHERE line IN (SELECT id FROM lines WHERE sale=?)', id)
   db.run('DELETE FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?)', id)
   db.run('DELETE FROM lines WHERE sale=?', id)
@@ -503,12 +530,23 @@ function deleteUnpaidOrder(db, user, input) {
   if (hasTable('checkout'))
     db.run('DELETE FROM checkout WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)', id)
   if (hasTable('sattleme_invoices'))
-    db.run('DELETE FROM sattleme_invoices WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)', id)
+    db.run(
+      'DELETE FROM sattleme_invoices WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)',
+      id,
+    )
   db.run('DELETE FROM attempts WHERE sale=?', id)
   db.run('DELETE FROM orders WHERE id=?', id)
   db.event(user.name, 'delete-order', row.ref)
 }
-module.exports = { saveTemplate, saveNotes, reconcile, dashboard, operate, stock, deleteUnpaidOrder }
+module.exports = {
+  saveTemplate,
+  saveNotes,
+  reconcile,
+  dashboard,
+  operate,
+  stock,
+  deleteUnpaidOrder,
+}
 
 function legacyHistory(db) {
   const history =
@@ -525,6 +563,7 @@ function legacyHistory(db) {
   }
   return history
 }
+
 function importHistory(db) {
   if (!db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'")) return
   db.transaction(() => require('./import-orders.cjs').importOrders(db, legacyHistory(db)))

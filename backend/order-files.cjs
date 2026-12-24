@@ -1,11 +1,13 @@
 const { check } = require('./db.cjs')
 const { issuer } = require('./admin-settings.cjs')
 const { read } = require('./orders.cjs')
+
 function prepare(db) {
   db.run(
     'CREATE TABLE IF NOT EXISTS mail_documents(mail INTEGER PRIMARY KEY REFERENCES mail,invoice INTEGER,delivery INTEGER,snapshot TEXT NOT NULL) STRICT',
   )
 }
+
 function attach(db, row, id, input) {
   if (!input.invoice && !input.delivery) return
   check(!row.cancelled && row.payment !== 'failed', 'Documents indisponibles.')
@@ -22,6 +24,7 @@ function attach(db, row, id, input) {
     JSON.stringify(snapshot),
   )
 }
+
 async function printable(db, ref, type, parcel) {
   const row = db.one('SELECT * FROM orders WHERE ref=?', ref)
   check(row && !row.cancelled && row.payment !== 'failed', 'Document indisponible.', 404)
@@ -44,6 +47,7 @@ async function printable(db, ref, type, parcel) {
   )
 }
 const { pdf } = require('./paper.cjs')
+
 async function files(db, id) {
   if (!db.one("SELECT 1 FROM sqlite_master WHERE name='mail_documents'")) return []
   const row = db.one('SELECT * FROM mail_documents WHERE mail=?', id)

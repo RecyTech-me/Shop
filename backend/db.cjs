@@ -10,9 +10,11 @@ class Problem extends Error {
     this.status = status
   }
 }
+
 function check(condition, message = 'Données invalides.', status = 400) {
   if (!condition) throw new Problem(status, message)
 }
+
 function database(file = location, clock = Date.now) {
   if (file === location) fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(file, { allowExtension: false })
@@ -68,6 +70,7 @@ function database(file = location, clock = Date.now) {
     throw error
   }
 }
+
 function seed({ run, one }) {
   const { products, productModels, bundleParts, demoWeights, campaigns } = fixtures
   for (const [name, label, category, price, stock, , slug, , pack] of products) {
@@ -81,7 +84,9 @@ function seed({ run, one }) {
       model?.description || label,
       pack ? 1 : 0,
     ).lastInsertRowid
-    for (const v of model?.variants || [{ id: 'base', name: 'Configuration standard', price, stock }]) {
+    for (const v of model?.variants || [
+      { id: 'base', name: 'Configuration standard', price, stock },
+    ]) {
       const variant = run(
         'INSERT INTO variants(product,code,label,cents,grams) VALUES(?,?,?,?,?)',
         id,

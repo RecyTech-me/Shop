@@ -44,7 +44,9 @@ async function verify() {
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(3, Math.ceil(availableParallelism() / 2)) }, worker))
+  await Promise.all(
+    Array.from({ length: Math.min(3, Math.ceil(availableParallelism() / 2)) }, worker),
+  )
 }
 verify().catch((error) => {
   console.error(error)

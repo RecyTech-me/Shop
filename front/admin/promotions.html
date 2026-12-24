@@ -1,29 +1,89 @@
 <main class="shell" id="promotions" hidden>
-<div class="orders-top"><h1 id="promoTitle" tabindex="-1">Codes promo</h1>
-<button class="basket-save" id="createPromo">+ Créer un code</button></div>
-<div id="promoList" class="orders-table"></div>
-<dialog id="promoDialog" aria-labelledby="promoHeading">
-<form id="promoForm" class="co-panel" autocomplete="off">
-<h2 id="promoHeading"></h2>
-<div class="co-fields">
-<label class="wide">Code<input id="promoName" placeholder="Ex. RENTREE15" required maxlength="32" pattern="[a-zA-Z0-9_\-]{1,32}" title="Lettres, chiffres, tirets ou tirets bas"></label>
-<label>Réduction<select id="promoKind"><option value="percent">Pourcentage</option><option value="fixed">Montant fixe</option></select></label>
-<label><span id="promoUnit">Valeur (%)</span><input id="promoValue" required type="number" step="0.01" min="0.01" inputmode="decimal"></label>
-<label class="wide">Produits concernés<select id="promoScope" data-icon="grid"><option value="all">Tous les produits</option><option value="only">Uniquement ces produits</option><option value="except">Tous sauf ces produits</option><option value="categories">Certaines catégories</option></select></label>
-</div>
-<div id="promoTarget"></div>
-<div id="promoExcept"></div>
-<p id="promoCoverage" role="status"></p>
-<div class="co-fields">
-<label>Début inclus<input type="date" id="promoStart"></label>
-<label>Fin incluse<input type="date" id="promoEnd"></label>
-<label>Minimum éligible (CHF)<input type="number" min="0" step="0.01" id="promoMinimum" placeholder="Aucun" inputmode="decimal"></label>
-<label>Utilisations maximum<input type="number" min="1" max="999999" step="1" id="promoLimit" placeholder="Illimité" inputmode="numeric"></label>
-<label>Partenaire (facultatif)<input id="promoPartner" maxlength="80" placeholder="Ex. François Colin"></label>
-<label>Commission partenaire (%)<input type="number" min="0" max="100" step="0.01" id="promoCommission" placeholder="0" inputmode="decimal"></label>
-</div>
-<label class="co-check"><input type="checkbox" id="promoEnabled">Activer ce code</label>
-<p id="promoError" role="alert"></p>
-<div class="track-actions"><button type="button" id="cancelPromo">Annuler</button><button class="basket-save" id="savePromo">Enregistrer</button></div>
-</form></dialog>
+  <div class="orders-top">
+    <h1 id="promoTitle" tabindex="-1">Codes promo</h1>
+    <button class="basket-save" id="createPromo">+ Créer un code</button>
+  </div>
+  <div id="promoList" class="orders-table"></div>
+  <dialog id="promoDialog" aria-labelledby="promoHeading">
+    <form id="promoForm" class="co-panel" autocomplete="off">
+      <h2 id="promoHeading"></h2>
+      <div class="co-fields">
+        <label class="wide"
+          >Code<input
+            id="promoName"
+            placeholder="Ex. RENTREE15"
+            required
+            maxlength="32"
+            pattern="[a-zA-Z0-9_\-]{1,32}"
+            title="Lettres, chiffres, tirets ou tirets bas"
+        /></label>
+        <label
+          >Réduction<select id="promoKind">
+            <option value="percent">Pourcentage</option>
+            <option value="fixed">Montant fixe</option>
+          </select></label
+        >
+        <label
+          ><span id="promoUnit">Valeur (%)</span
+          ><input id="promoValue" required type="number" step="0.01" min="0.01" inputmode="decimal"
+        /></label>
+        <label class="wide"
+          >Produits concernés<select id="promoScope" data-icon="grid">
+            <option value="all">Tous les produits</option>
+            <option value="only">Uniquement ces produits</option>
+            <option value="except">Tous sauf ces produits</option>
+            <option value="categories">Certaines catégories</option>
+          </select></label
+        >
+      </div>
+      <div id="promoTarget"></div>
+      <div id="promoExcept"></div>
+      <p id="promoCoverage" role="status"></p>
+      <div class="co-fields">
+        <label>Début inclus<input type="date" id="promoStart" /></label>
+        <label>Fin incluse<input type="date" id="promoEnd" /></label>
+        <label
+          >Minimum éligible (CHF)<input
+            type="number"
+            min="0"
+            step="0.01"
+            id="promoMinimum"
+            placeholder="Aucun"
+            inputmode="decimal"
+        /></label>
+        <label
+          >Utilisations maximum<input
+            type="number"
+            min="1"
+            max="999999"
+            step="1"
+            id="promoLimit"
+            placeholder="Illimité"
+            inputmode="numeric"
+        /></label>
+        <label
+          >Partenaire (facultatif)<input
+            id="promoPartner"
+            maxlength="80"
+            placeholder="Ex. François Colin"
+        /></label>
+        <label
+          >Commission partenaire (%)<input
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            id="promoCommission"
+            placeholder="0"
+            inputmode="decimal"
+        /></label>
+      </div>
+      <label class="co-check"><input type="checkbox" id="promoEnabled" />Activer ce code</label>
+      <p id="promoError" role="alert"></p>
+      <div class="track-actions">
+        <button type="button" id="cancelPromo">Annuler</button
+        ><button class="basket-save" id="savePromo">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
 </main>

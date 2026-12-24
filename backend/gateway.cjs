@@ -19,7 +19,10 @@ function gateway(legacy, ready, db) {
           OR EXISTS(SELECT 1 FROM allocations a JOIN lines l ON a.line=l.id WHERE l.sale=o.id) LIMIT 1`)
         ok = linked && !!db.one('SELECT 1 FROM staff LIMIT 1')
       } catch {}
-      res.writeHead(ok ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.writeHead(ok ? 200 : 503, {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-store',
+      })
       res.end(
         JSON.stringify({
           status: ok ? 'ok' : 'error',
@@ -64,6 +67,7 @@ function gateway(legacy, ready, db) {
     return false
   }
 }
+
 function boot(live, folder) {
   process.umask(0o077)
   const load = require('node:module').createRequire(path.join(live, 'server.js'))

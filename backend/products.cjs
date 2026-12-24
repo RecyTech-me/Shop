@@ -12,7 +12,10 @@ function productList(db) {
     for (const { product, tag } of db.all('SELECT product,tag FROM product_tags ORDER BY tag'))
       (items.get(product).tags ??= []).push(tag)
   require('./product-life.cjs').annotate(db, items)
-  require('./catalog.cjs').attachSpecs(db, new Map([...items.values()].map((item) => [item.slug, item])))
+  require('./catalog.cjs').attachSpecs(
+    db,
+    new Map([...items.values()].map((item) => [item.slug, item])),
+  )
   const { loadOptions } = require('./options.cjs')
   return [...items.values()].map((item) => {
     const withOptions = {
@@ -28,7 +31,8 @@ function productList(db) {
 function saveProduct(db, actor, input) {
   const current = input.id == null ? null : productList(db).find((p) => p.id === input.id)
   check(current !== undefined, 'Produit introuvable.', 404)
-  if (current) check(current.revision === input.revision, 'Fiche modifiée ailleurs. Actualisez.', 409)
+  if (current)
+    check(current.revision === input.revision, 'Fiche modifiée ailleurs. Actualisez.', 409)
   const pack = current ? !!current.pack : input.category === categories.length - 1
   check(!current?.archived || !input.published, 'Restaurez la fiche avant publication.')
   const name = text(input.name, 120)
@@ -58,11 +62,15 @@ function saveProduct(db, actor, input) {
     const codes = new Set()
     const labels = new Set()
     rows = variants.map((v, index) => {
-      check(v && Number.isSafeInteger(v.cents) && v.cents > 0 && v.cents <= 9999900, 'Prix invalide.')
+      check(
+        v && Number.isSafeInteger(v.cents) && v.cents > 0 && v.cents <= 9999900,
+        'Prix invalide.',
+      )
       const code = text(v.code, 40)
       const label = text(v.label, 100)
       check(
-        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) && (!existing[index] || existing[index].code === code),
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) &&
+          (!existing[index] || existing[index].code === code),
         'Code de configuration invalide.',
       )
       check(!codes.has(code) && !labels.has(label.toLowerCase()), 'Configuration en double.')
@@ -92,7 +100,9 @@ function saveProduct(db, actor, input) {
       /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && !Object.hasOwn(Object.prototype, slug),
       'Adresse invalide. Utilisez des lettres minuscules, chiffres et tirets.',
     )
-    check(Number.isInteger(input.category) && input.category > 0 && input.category < categories.length)
+    check(
+      Number.isInteger(input.category) && input.category > 0 && input.category < categories.length,
+    )
     check(!db.one('SELECT 1 FROM products WHERE slug=?', slug), 'Adresse déjà utilisée.', 409)
     id = db.run(
       'INSERT INTO products(slug,name,label,description,category,pack,published) VALUES(?,?,?,?,?,?,?)',
@@ -156,7 +166,10 @@ function saveProduct(db, actor, input) {
     if (input.tags.length || current?.tags) {
       db.run('DELETE FROM product_tags WHERE product=?', id)
       for (const tag of input.tags) {
-        check(db.one('SELECT 1 FROM catalog_tags WHERE tag=?', text(tag, 50)), 'Catégorie introuvable.')
+        check(
+          db.one('SELECT 1 FROM catalog_tags WHERE tag=?', text(tag, 50)),
+          'Catégorie introuvable.',
+        )
         db.run('INSERT INTO product_tags VALUES(?,?)', id, tag)
       }
     }
@@ -205,9 +218,11 @@ function saveProduct(db, actor, input) {
     db.run('INSERT OR REPLACE INTO product_addons VALUES(?,?)', id, JSON.stringify(addons))
   }
   db.event(actor, current ? 'edit-product' : 'create-product', id)
-  if (published !== Boolean(current?.published)) db.event(actor, published ? 'publish' : 'unpublish', id)
+  if (published !== Boolean(current?.published))
+    db.event(actor, published ? 'publish' : 'unpublish', id)
   return id
 }
+
 function addCategory(db, user, input) {
   const action = input.action || 'add'
   db.run('CREATE TABLE IF NOT EXISTS catalog_tags(tag TEXT PRIMARY KEY COLLATE NOCASE) STRICT')
@@ -217,7 +232,11 @@ function addCategory(db, user, input) {
   if (action === 'delete') {
     const tag = text(input.tag, 50)
     db.run('DELETE FROM product_tags WHERE tag=?', tag)
-    check(db.run('DELETE FROM catalog_tags WHERE tag=?', tag).changes, 'Catégorie introuvable.', 404)
+    check(
+      db.run('DELETE FROM catalog_tags WHERE tag=?', tag).changes,
+      'Catégorie introuvable.',
+      404,
+    )
     db.event(user.name, 'delete-category', tag)
     return
   }
@@ -232,7 +251,11 @@ function addCategory(db, user, input) {
     if (oldTag.toLowerCase() === nextTag.toLowerCase()) {
       db.run('UPDATE catalog_tags SET tag=? WHERE tag=?', nextTag, oldTag)
     } else {
-      check(!db.one('SELECT 1 FROM catalog_tags WHERE tag=?', nextTag), 'Catégorie déjà présente.', 409)
+      check(
+        !db.one('SELECT 1 FROM catalog_tags WHERE tag=?', nextTag),
+        'Catégorie déjà présente.',
+        409,
+      )
       db.run('INSERT INTO catalog_tags VALUES(?)', nextTag)
       db.run('UPDATE product_tags SET tag=? WHERE tag=?', nextTag, oldTag)
       db.run('DELETE FROM catalog_tags WHERE tag=?', oldTag)
@@ -246,7 +269,10 @@ function addCategory(db, user, input) {
     !categories.some(([name]) => name.toLowerCase() === tag.toLowerCase()),
     'Catégorie déjà présente.',
   )
-  check(db.run('INSERT OR IGNORE INTO catalog_tags VALUES(?)', tag).changes, 'Catégorie déjà présente.')
+  check(
+    db.run('INSERT OR IGNORE INTO catalog_tags VALUES(?)', tag).changes,
+    'Catégorie déjà présente.',
+  )
   db.event(user.name, 'category', tag)
 }
 module.exports = { addCategory, productList, saveProduct, categories }

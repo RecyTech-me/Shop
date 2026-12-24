@@ -49,7 +49,10 @@ function cleanReferrer(raw, ownHost) {
     }
   }
   host = host.replace(/^www\./, '')
-  const own = (ownHost || '').split(':')[0].toLowerCase().replace(/^www\./, '')
+  const own = (ownHost || '')
+    .split(':')[0]
+    .toLowerCase()
+    .replace(/^www\./, '')
   if (!host || host === own || !HOST_RE.test(host) || !host.includes('.')) return 'direct'
   return host
 }
@@ -74,7 +77,8 @@ function recordVisit(db, req, options = {}) {
     .digest('hex')
     .slice(0, 32)
   const isNew =
-    db.run('INSERT OR IGNORE INTO traffic_seen(day,visitor) VALUES(?,?)', today, visitor).changes === 1
+    db.run('INSERT OR IGNORE INTO traffic_seen(day,visitor) VALUES(?,?)', today, visitor)
+      .changes === 1
   db.run(
     'INSERT INTO traffic_daily(day,visitors,views) VALUES(?,?,1) ON CONFLICT(day) DO UPDATE SET visitors=visitors+?,views=views+1',
     today,

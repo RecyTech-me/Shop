@@ -1,4 +1,5 @@
 const stepDate = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
 function renderProgress(record) {
   const { stage, payment, pickup, method, cancelled, dates } = record
   const waiting = payment === 'due' && method === 'transfer'

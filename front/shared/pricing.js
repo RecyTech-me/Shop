@@ -1,14 +1,17 @@
 const cablePrice = 5
+
 function addonLabels(x) {
   if (Array.isArray(x.addons)) return x.addons.map((a) => (typeof a === 'string' ? a : a.label))
   return x.accessory ? ['Câble vidéo'] : []
 }
+
 function addonKey(x) {
   return addonLabels(x)
     .map((s) => s.toLowerCase())
     .sort()
     .join('|')
 }
+
 function lineTotal(x) {
   if (Array.isArray(x.addons)) {
     const extra = x.addons.reduce((s, a) => s + (a.cents || 0), 0)
@@ -19,6 +22,7 @@ function lineTotal(x) {
 const promoToday = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(new Date())
 const cleanCode = (value) => value.trim().toUpperCase()
+
 function campaignState(c, date = promoToday()) {
   if (!c.enabled) return 'Désactivé'
   if (c.start && c.start > date) return 'Planifié'
@@ -26,6 +30,7 @@ function campaignState(c, date = promoToday()) {
   if (c.limit && c.uses >= c.limit) return 'Épuisé'
   return 'Actif'
 }
+
 function promoEligible(c, p) {
   return (
     p &&
@@ -35,6 +40,7 @@ function promoEligible(c, p) {
       c.include.includes(c.scope === 'categories' ? String(p[2]) : p[6]))
   )
 }
+
 function offer(code, lines, lookup = itemProduct) {
   const c = campaigns.find((x) => x.code === cleanCode(code))
   if (!c) return { error: 'Code inconnu.' }
@@ -56,6 +62,7 @@ function offer(code, lines, lookup = itemProduct) {
   return cents ? { code: c.code, cents } : { error: 'Montant éligible insuffisant.' }
 }
 const paymentRules = {}
+
 function discountTotals(
   lines,
   method,
@@ -75,6 +82,7 @@ function discountTotals(
     total: (net - saving + Math.round(fee * 100)) / 100,
   }
 }
+
 function usePromo(promo) {
   if (promo) campaigns.find((c) => c.code === promo.code).uses++
 }
@@ -84,6 +92,7 @@ const checkoutMethods = {
   transfer: 'Virement bancaire',
   cash: 'Espèces au retrait',
 }
+
 function orderAmounts(method, record = order) {
   if (record.totalCents != null && record.method === method && record.subtotalCents != null)
     return {

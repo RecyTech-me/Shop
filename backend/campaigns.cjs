@@ -1,5 +1,6 @@
 const { check, digest } = require('./db.cjs')
 const { categories } = require('./products.cjs')
+
 function list(db) {
   return db
     .all(
@@ -20,6 +21,7 @@ function list(db) {
       }
     })
 }
+
 function save(db, user, input) {
   const {
     code,
@@ -52,7 +54,10 @@ function save(db, user, input) {
   )
   check(typeof enabled === 'boolean' && integer(limit, 999999) && integer(minimum, 99999900))
   check(
-    typeof partner === 'string' && partner.trim().length <= 80 && !partner.includes('\0') && integer(commission, 10000),
+    typeof partner === 'string' &&
+      partner.trim().length <= 80 &&
+      !partner.includes('\0') &&
+      integer(commission, 10000),
     'Commission partenaire invalide.',
   )
   const date = (s) =>

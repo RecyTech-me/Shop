@@ -1,4 +1,5 @@
 let order
+
 function showOrder() {
   $('tracking').hidden = false
   renderOrder()
@@ -6,6 +7,7 @@ function showOrder() {
   $('trackTitle').focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
+
 function renderOrder() {
   const { stage, payment, pickup, method, cancelled } = order
   const waiting = renderProgress(order)

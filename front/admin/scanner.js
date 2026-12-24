@@ -1,5 +1,6 @@
 let cameraStream = null,
   scanSession = 0
+
 function stopScanner() {
   scanSession++
   cameraStream?.getTracks().forEach((t) => t.stop())
@@ -9,6 +10,7 @@ function stopScanner() {
   $('saleCamera').querySelector('span').textContent = 'Scanner'
   $('saleCamera').setAttribute('aria-pressed', 'false')
 }
+
 async function startScanner() {
   const status = $('saleStatus'),
     button = $('saleCamera')

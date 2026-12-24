@@ -7,13 +7,18 @@ function importOrders(db, history) {
   if (db.one("SELECT 1 FROM sqlite_master WHERE name='notify_created'"))
     require('./providers.cjs').prepareNotices(db)
   for (const o of history) {
-    const existing = db.one("SELECT ref FROM orders WHERE owner='legacy' AND request=?", String(o.id))
+    const existing = db.one(
+      "SELECT ref FROM orders WHERE owner='legacy' AND request=?",
+      String(o.id),
+    )
     if (existing) {
       check(existing.ref === o.ref, 'Référence historique modifiée.')
       continue
     }
     check(!db.one('SELECT 1 FROM orders WHERE ref=?', o.ref), 'Conflit de référence historique.')
-    const created = Date.parse(o.created.includes(' ') ? o.created.replace(' ', 'T') + 'Z' : o.created)
+    const created = Date.parse(
+      o.created.includes(' ') ? o.created.replace(' ', 'T') + 'Z' : o.created,
+    )
     const method = {
       stripe: 'card',
       swissbitcoinpay: 'bitcoin',

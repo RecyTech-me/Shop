@@ -6,6 +6,7 @@ function getModel(p) {
     }
   )
 }
+
 function getVariants(p) {
   return (
     getModel(p).variants || [{ id: 'base', name: 'Configuration standard', price: p[3], stock: p[4] }]
@@ -19,6 +20,7 @@ for (const product of products) {
   productModels[key] = model
 }
 const itemProduct = (x) => products.find((p) => p[6] === x.product)
+
 function makeLine(p, v, cable, n) {
   if (Array.isArray(cable)) {
     const allowed = new Map((getModel(p).addons || []).map((a) => [a.label.toLowerCase(), a]))

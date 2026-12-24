@@ -4,6 +4,7 @@ let order,
   sequence = 1000,
   action = '',
   opener
+
 function captureOrder() {
   const pickup = $('pickup').checked
   const method = Object.keys(checkoutMethods).find((key) => $(key + 'Pay').checked)
@@ -27,34 +28,38 @@ function captureOrder() {
   sessionOrders.set(key, order)
   $('followOrder').href = '#suivi/' + key
 }
+
 function showOrder() {
   currentProduct = null
   editing = -1
   let copyTimer
-$('copyRef')?.addEventListener('click', async () => {
-  if (!order?.ref || !navigator.clipboard?.writeText) return
-  try {
-    await navigator.clipboard.writeText(order.ref)
-    $('copyRef').textContent = 'Référence copiée'
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => {
-      if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
-    }, 2000)
-  } catch {}
-})
-for (const id of ['checkout', 'cartPage', 'listing', 'productPage']) $(id).hidden = true
+  $('copyRef')?.addEventListener('click', async () => {
+    if (!order?.ref || !navigator.clipboard?.writeText) return
+    try {
+      await navigator.clipboard.writeText(order.ref)
+      $('copyRef').textContent = 'Référence copiée'
+      clearTimeout(copyTimer)
+      copyTimer = setTimeout(() => {
+        if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
+      }, 2000)
+    } catch {}
+  })
+  for (const id of ['checkout', 'cartPage', 'listing', 'productPage']) $(id).hidden = true
   $('tracking').hidden = false
   renderOrder()
   transitionTo($('tracking'))
   $('trackTitle').focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
+
 function canEdit() {
   return !order.cancelled && order.stage === 0
 }
+
 function canPay() {
   return canEdit() && order.payment === 'failed'
 }
+
 function renderOrder(message = '') {
   action = ''
   $('trackForm').hidden = true
@@ -196,6 +201,7 @@ function renderOrder(message = '') {
     }
   }
 }
+
 function editFields(keys) {
   const fields = document.createElement('div')
   fields.className = 'co-fields'
@@ -208,6 +214,7 @@ function editFields(keys) {
   }
   $('actionFields').append(fields)
 }
+
 function paymentPreview() {
   const method = $('actionFields').querySelector(':checked').value
   $('actionNote').textContent = 'Total à régler · ' + format(orderAmounts(method).total)
@@ -216,6 +223,7 @@ function paymentPreview() {
       ? 'Confirmer le choix'
       : 'Simuler le paiement'
 }
+
 function beginAction(id) {
   if (id === 'resolvePayment' && !canPay()) return
   if (['editContact', 'editDelivery', 'cancelOrder'].includes(id) && !canEdit()) return
@@ -277,10 +285,7 @@ function beginAction(id) {
       '<label>Article<select id="supportItem"></select></label><label>Motif<textarea id="supportReason" rows="3" required maxlength="1000"></textarea></label>'
     order.lines.forEach((x, i) =>
       $('supportItem').add(
-        new Option(
-          [x.name, x.configuration, ...addonLabels(x)].filter(Boolean).join(' · '),
-          i,
-        ),
+        new Option([x.name, x.configuration, ...addonLabels(x)].filter(Boolean).join(' · '), i),
       ),
     )
     $('saveAction').textContent = connected ? 'Envoyer la demande' : 'Simuler la demande'
@@ -309,6 +314,7 @@ for (const id of [
   'askWarranty',
 ])
   $(id).addEventListener('click', () => beginAction(id))
+
 function closeAction() {
   renderOrder()
   opener.focus()
@@ -359,6 +365,7 @@ let stripeScriptPromise = null,
   stripeEmbeddedRef = '',
   stripeMountSeq = 0,
   stripePollTimer = null
+
 function clearStripeWidget() {
   stripeMountSeq++
   if (stripePollTimer) {
@@ -378,6 +385,7 @@ function clearStripeWidget() {
     box.replaceChildren()
   }
 }
+
 function loadStripeClient(key) {
   if (stripeClient && stripeClientKey === key) return Promise.resolve(stripeClient)
   const ready =
@@ -400,27 +408,32 @@ function loadStripeClient(key) {
     return stripeClient
   })
 }
+
 function pollStripePaid(ref, attempt = 0) {
   clearStripeWidget()
   const seq = stripeMountSeq
   $('orderNote').textContent = 'Paiement confirmé. Mise à jour de votre commande…'
-  stripePollTimer = setTimeout(async () => {
-    if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
-    try {
-      await syncStore()
-      const updated = sessionOrders.get(ref)
+  stripePollTimer = setTimeout(
+    async () => {
       if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
-      if (updated && updated.payment === 'paid') {
-        order = updated
-        renderOrder('Paiement confirmé.')
-        render()
-        return
-      }
-    } catch {}
-    if (attempt < 8) pollStripePaid(ref, attempt + 1)
-    else $('orderNote').textContent = 'Paiement reçu. Rechargez la page dans un instant.'
-  }, attempt === 0 ? 600 : 1200)
+      try {
+        await syncStore()
+        const updated = sessionOrders.get(ref)
+        if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
+        if (updated && updated.payment === 'paid') {
+          order = updated
+          renderOrder('Paiement confirmé.')
+          render()
+          return
+        }
+      } catch {}
+      if (attempt < 8) pollStripePaid(ref, attempt + 1)
+      else $('orderNote').textContent = 'Paiement reçu. Rechargez la page dans un instant.'
+    },
+    attempt === 0 ? 600 : 1200,
+  )
 }
+
 async function mountStripeWidget(current) {
   if (stripeEmbedded && stripeEmbeddedRef === current.ref) return
   clearStripeWidget()

@@ -9,6 +9,7 @@ function prepare(db) {
     'CREATE TABLE IF NOT EXISTS retired_units(unit INTEGER PRIMARY KEY REFERENCES units,reason TEXT NOT NULL) STRICT',
   )
 }
+
 function details(db, o) {
   for (const r of o.requests) {
     const s = db.one('SELECT * FROM service_cases WHERE claim=?', r.id)
@@ -16,6 +17,7 @@ function details(db, o) {
   }
   return o
 }
+
 function processCase(db, actor, row, input) {
   const { step, claim } = input
   check(!row.cancelled && row.stage === 3 && Number.isSafeInteger(claim))
@@ -82,7 +84,10 @@ function processCase(db, actor, row, input) {
       check(!r.disposition && ['stock', 'client', 'exit'].includes(input.destination))
       r.disposition = input.destination
       if (row.owner === 'legacy')
-        check(r.disposition !== 'stock', 'Vérifiez cet appareil dans Stock avant toute remise en vente.')
+        check(
+          r.disposition !== 'stock',
+          'Vérifiez cet appareil dans Stock avant toute remise en vente.',
+        )
       else if (r.disposition !== 'client') {
         check(
           db.run(
@@ -154,6 +159,7 @@ function processCase(db, actor, row, input) {
   )
   db.run('UPDATE claims SET status=? WHERE id=?', status, claim)
 }
+
 function retire(db, unit, reason) {
   check(reason, 'Motif de sortie requis.')
   db.run('INSERT INTO retired_units VALUES(?,?)', unit, reason)

@@ -2,6 +2,7 @@ function issuerDetails() {
   const { name, support, billing, holder, bank, iban, bic } = shopPreferences
   return { name, support, billing, holder, bank, iban, bic }
 }
+
 function refreshDocuments() {
   const blocked = order.cancelled || order.expired || order.payment === 'failed'
   $('orderDocs').hidden = !!blocked
@@ -17,12 +18,14 @@ function refreshDocuments() {
     !!(order.pickup || !order.street || !order.postal || !order.town)
   if (blocked && $('docDialog').open) $('docDialog').close()
 }
+
 function selectPaper(label) {
   $('paper').hidden = label
   $('addressPaper').hidden = !label
   $('docDialog').setAttribute('aria-labelledby', label ? 'addressHeading' : 'docHeading')
 }
 $('addressDoc').onclick = () => showLabel(0)
+
 function showLabel(i) {
   if ($('orderDocs').hidden || order.pickup) return
   selectPaper(true)
@@ -45,6 +48,7 @@ function showLabel(i) {
   $('docDialog').showModal()
   $('docDialog').scrollTop = 0
 }
+
 function renderPaper(invoice) {
   const o = order
   if ($('orderDocs').hidden) return
@@ -128,6 +132,7 @@ function renderPaper(invoice) {
     sum('Total', format(total))
   }
 }
+
 function openDocument(invoice) {
   if ($('orderDocs').hidden) return
   renderPaper(invoice)

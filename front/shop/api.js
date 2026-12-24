@@ -1,5 +1,6 @@
 // The static design preview has no network permissions.
 const connected = document.documentElement.hasAttribute('data-connected')
+
 async function shopRequest(path, input) {
   const response = await fetch(
     '/api/' + path,
@@ -17,12 +18,14 @@ let externalServices = false,
 const publishedSlugs = new Set()
 const adminGearSvg =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2h5l.7 3 2 .9 2.7-1.2 2.5 4.2-2.3 2v2.2l2.3 2-2.5 4.2-2.7-1.2-2 .9-.7 3h-5l-.7-3-2-.9-2.7 1.2-2.5-4.2 2.3-2v-2.2l-2.3-2 2.5-4.2 2.7 1.2 2-.9z"/><circle cx="12" cy="12" r="3.6"/></svg>'
+
 function closeAdminMenu() {
   const menu = $('shopAdminMenu'),
     toggle = $('shopAdminToggle')
   if (menu) menu.hidden = true
   if (toggle) toggle.setAttribute('aria-expanded', 'false')
 }
+
 function renderAdminBar() {
   const nav = $('shopAdminNav')
   const wrap = $('shopAdminMenuWrap')
@@ -115,10 +118,12 @@ if (connected) {
 }
 let initialVisitSent = false,
   lastVisitedProduct = ''
+
 function currentProductSlug() {
   const m = /^#produit\/([a-z0-9-]+)$/i.exec(location.hash)
   return m ? m[1].toLowerCase() : ''
 }
+
 async function syncStore() {
   const qs = new URLSearchParams(location.search)
   const src = qs.get('src') || qs.get('utm_source')
@@ -234,6 +239,7 @@ async function syncStore() {
   }
 }
 let pendingCheckout
+
 async function submitConnected() {
   const method = $('paymentMethods').querySelector(':checked').value
   const pickup = $('pickup').checked
@@ -265,6 +271,7 @@ async function submitConnected() {
   order = record
   $('followOrder').href = '#suivi/' + record.ref
 }
+
 async function changeConnected() {
   const record = order
   const change = { action, ref: record.ref, version: record.version }

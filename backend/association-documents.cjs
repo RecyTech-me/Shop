@@ -5,7 +5,9 @@ const crypto = require('node:crypto')
 function cssVersion() {
   const file = path.resolve(__dirname, '../front/dist/index.css')
   if (!fs.existsSync(file)) return ''
-  return '?v=' + crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10)
+  return (
+    '?v=' + crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10)
+  )
 }
 
 const PREFIX = '/association-documents'

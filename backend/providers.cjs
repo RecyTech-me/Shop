@@ -18,6 +18,7 @@ function prepare(db) {
     prepareNotices(db)
   })
 }
+
 function prepareNotices(db) {
   // Upgrade existing triggers under the same write lock as the historical import.
   for (const [name, when, title] of [
@@ -31,6 +32,7 @@ function prepareNotices(db) {
         '${title} · '||new.ref,printf('Commande %s · %.2f CHF',new.ref,new.total/100.0)); END`)
   }
 }
+
 async function checkout(db, provider, owner, ref) {
   const row = db.transaction(() => {
     const r = db.one(
@@ -91,7 +93,8 @@ async function checkout(db, provider, owner, ref) {
       : { success_url: back, cancel_url: back }),
   }
   const session = await provider.stripe.checkout.sessions.create(params, {
-    idempotencyKey: 'recytech-v2-' + (embedded ? 'embedded-' : 'session-') + ref + '-' + row.attempt,
+    idempotencyKey:
+      'recytech-v2-' + (embedded ? 'embedded-' : 'session-') + ref + '-' + row.attempt,
   })
   if (embedded) {
     check(
@@ -102,7 +105,12 @@ async function checkout(db, provider, owner, ref) {
     db.run('UPDATE checkout SET session=?,url=NULL WHERE attempt=?', session.id, row.attempt)
   } else {
     check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
-    db.run('UPDATE checkout SET session=?,url=? WHERE attempt=?', session.id, session.url, row.attempt)
+    db.run(
+      'UPDATE checkout SET session=?,url=? WHERE attempt=?',
+      session.id,
+      session.url,
+      row.attempt,
+    )
   }
   check(
     db.one(
@@ -115,6 +123,7 @@ async function checkout(db, provider, owner, ref) {
   )
   return embedded ? { clientSecret: session.client_secret } : { url: session.url }
 }
+
 function webhook(db, provider, raw, signature) {
   let event
   try {
@@ -151,6 +160,7 @@ function webhook(db, provider, raw, signature) {
     db.event('stripe', decision, row.id)
   })
 }
+
 async function sendNext(db, provider) {
   const lease = token()
   const msg = db.transaction(() => {

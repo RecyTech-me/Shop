@@ -26,6 +26,7 @@ function openStore(file) {
   }
   return database(file)
 }
+
 function mailTransport(env, servername) {
   const port = Number(env.SMTP_PORT)
   check(
@@ -52,6 +53,7 @@ function mailTransport(env, servername) {
     disableUrlAccess: true,
   })
 }
+
 function services(env) {
   const origin = env.SHOP_ORIGIN
   check(
@@ -79,6 +81,7 @@ function services(env) {
     secret: env.STRIPE_V2_WEBHOOK_SECRET,
   }
 }
+
 async function main(env) {
   process.umask(0o077)
   const provider = services(env)

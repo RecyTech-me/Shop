@@ -1,6 +1,7 @@
 const { DatabaseSync, backup } = require('node:sqlite')
 const fs = require('node:fs'),
   path = require('node:path')
+
 async function snapshot(source, target) {
   const db = new DatabaseSync(source, { readOnly: true })
   try {

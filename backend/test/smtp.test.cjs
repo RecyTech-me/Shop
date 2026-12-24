@@ -75,7 +75,12 @@ test('SMTP settings require superadmin, verification and fresh credentials for a
   await login('superadmin')
   const view = await (await request('dashboard')).json()
   assert(!JSON.stringify(view).includes(secret))
-  const input = { ...view.notifications.smtp, password: '', action: 'test', from: 'new@example.org' }
+  const input = {
+    ...view.notifications.smtp,
+    password: '',
+    action: 'test',
+    from: 'new@example.org',
+  }
   assert.equal((await request('smtp', input)).status, 200)
   assert(!fs.existsSync(file))
   assert.equal((await request('smtp', { ...input, host: 'other.example.org' })).status, 400)

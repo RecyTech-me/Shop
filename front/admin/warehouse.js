@@ -66,6 +66,7 @@ for (const menu of document.querySelectorAll('#inventory .stock-menu')) {
   })
   window.addEventListener('hashchange', () => closeStockMenu())
 }
+
 function warehouseTotals(groups) {
   let available = 0,
     cents = 0
@@ -76,6 +77,7 @@ function warehouseTotals(groups) {
   }
   return { available, cents }
 }
+
 function drawWarehouseStats(data) {
   filteredGroups = data.flatMap((d) => d.groups)
   $('exportFiltered').hidden =

@@ -16,6 +16,7 @@ function readConfig(env, file) {
     revision: saved.revision || 'initial',
   }
 }
+
 function settings(c) {
   return {
     SMTP_HOST: c.host,
@@ -26,6 +27,7 @@ function settings(c) {
     SMTP_PASSWORD: c.password,
   }
 }
+
 function persist(file, c) {
   const tmp = file + '.' + randomUUID()
   try {
@@ -56,9 +58,11 @@ function relay(config, make, resolve = lookup) {
     close() {},
   }
 }
+
 function manage(provider, initial, file, make, resolve) {
   let current = initial
-  const transportFor = (c) => (c.revision === 'initial' ? make(settings(c)) : relay(c, make, resolve))
+  const transportFor = (c) =>
+    c.revision === 'initial' ? make(settings(c)) : relay(c, make, resolve)
   if (initial.revision !== 'initial') provider.transport = transportFor(initial)
   provider.from = initial.from
   return {

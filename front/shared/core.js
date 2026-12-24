@@ -6,6 +6,7 @@ const normalizeText = (value) =>
   value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('fr').trim()
 const svg = (id) => '<svg aria-hidden="true"><use href="#' + escapeHTML(id) + '"/></svg>'
 let visiblePage = null
+
 function transitionTo(page) {
   if (visiblePage === page) return
   if (visiblePage) {
@@ -15,6 +16,7 @@ function transitionTo(page) {
   visiblePage = page
 }
 let savedTimer
+
 function notifySaved(message) {
   clearTimeout(savedTimer)
   $('savedNotice').textContent = message
@@ -46,6 +48,7 @@ document.querySelector('.jump').onclick = (e) => {
     main.focus()
   }
 }
+
 function setPageTitle() {
   const main = document.querySelector('main:not([hidden])')
   const title = main && [...main.querySelectorAll('h1')].find((h) => !h.closest('[hidden]'))

@@ -22,6 +22,7 @@ const headers = {
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': require('./policy.cjs')(),
 }
+
 function serve(port = 4173, app = null, publicHost = null, stripe = false) {
   const responseHeaders = app
     ? {
@@ -73,7 +74,8 @@ function serve(port = 4173, app = null, publicHost = null, stripe = false) {
           if (ext !== 'html') {
             const hash = crypto.createHash('sha256').update(data).digest('hex')
             const etag = '"' + hash.slice(0, 16) + '"'
-            const versioned = new URLSearchParams(req.url.split('?')[1] || '').get('v') === hash.slice(0, 10)
+            const versioned =
+              new URLSearchParams(req.url.split('?')[1] || '').get('v') === hash.slice(0, 10)
             extra.ETag = etag
             extra['Cache-Control'] = file.startsWith('assets/')
               ? 'public, max-age=86400'

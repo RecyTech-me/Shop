@@ -1,38 +1,89 @@
 <main class="shell" id="analytics" hidden>
-<a class="back-link" href="#accueil"><svg aria-hidden="true"><use href="#arrow"/></svg>Tableau de bord</a>
-<div class="orders-top"><h1 tabindex="-1" id="statsTitle">Statistiques des ventes</h1><button id="statsExport" class="basket-save">Exporter en CSV</button></div>
-<form class="co-panel" id="statsForm">
-<div class="co-fields">
-<label>Période<select id="statsPeriod"><option value="all">Toutes les dates</option><option value="1">Aujourd’hui</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="custom">Dates personnalisées</option></select></label>
-<label>Mode de paiement<select id="statsMethod" data-icon="pay"><option value="">Tous les modes</option><option value="card">Carte bancaire</option><option value="transfer">Virement bancaire</option><option value="bitcoin">Bitcoin</option><option value="cash">Espèces</option></select></label>
-<label hidden>Du<input id="statsFrom" type="date"></label><label hidden>Au<input id="statsTo" type="date"></label>
-</div></form>
-<p id="statsCount" role="status"></p>
-<div id="statsPanels"></div>
+  <a class="back-link" href="#accueil"
+    ><svg aria-hidden="true"><use href="#arrow" /></svg>Tableau de bord</a
+  >
+  <div class="orders-top">
+    <h1 tabindex="-1" id="statsTitle">Statistiques des ventes</h1>
+    <button id="statsExport" class="basket-save">Exporter en CSV</button>
+  </div>
+  <form class="co-panel" id="statsForm">
+    <div class="co-fields">
+      <label
+        >Période<select id="statsPeriod">
+          <option value="all">Toutes les dates</option>
+          <option value="1">Aujourd’hui</option>
+          <option value="7">7 derniers jours</option>
+          <option value="30">30 derniers jours</option>
+          <option value="custom">Dates personnalisées</option>
+        </select></label
+      >
+      <label
+        >Mode de paiement<select id="statsMethod" data-icon="pay">
+          <option value="">Tous les modes</option>
+          <option value="card">Carte bancaire</option>
+          <option value="transfer">Virement bancaire</option>
+          <option value="bitcoin">Bitcoin</option>
+          <option value="cash">Espèces</option>
+        </select></label
+      >
+      <label hidden>Du<input id="statsFrom" type="date" /></label
+      ><label hidden>Au<input id="statsTo" type="date" /></label>
+    </div>
+  </form>
+  <p id="statsCount" role="status"></p>
+  <div id="statsPanels"></div>
 </main>
 <dialog id="dispatchDialog" aria-labelledby="dispatchTitle">
-<form class="co-panel" id="dispatchForm" method="dialog">
-<h2 id="dispatchTitle">Gestion de la commande</h2>
-<div class="co-fields">
-<label>Téléphone<input id="dispatchPhone" type="tel" maxlength="40"></label>
-<label>Montant reçu (CHF)<input id="actualReceived" type="number" min="0" max="9999999" step="0.01"></label>
-<label class="wide">Date de commande<input type="date" id="placedDate" required></label>
-<label class="wide" id="handoffLabel">Rendez-vous de retrait<input id="handoff" maxlength="250"></label>
-<div class="wide" id="parcelFields"><div id="parcelRows"><div class="co-fields"><label id="carrierLabel">Transporteur<input id="carrier" maxlength="90" placeholder="La Poste"></label>
-<label id="trackingLabel">N° de suivi<input id="parcelRef" maxlength="120"></label></div></div>
-<button class="pref-link" type="button" id="addParcel">+ Ajouter un colis</button>
-<p id="parcelError" role="alert"></p></div>
-<label class="wide">Instructions de préparation<textarea id="preparation" rows="2" maxlength="1500"></textarea></label>
-<label class="wide">Note interne<textarea id="staffNote" rows="3" maxlength="2000"></textarea></label>
-</div>
-<div class="mail-buttons"><button type="button" id="dispatchCancel">Annuler</button><button class="basket-save">Enregistrer</button></div>
-</form></dialog>
+  <form class="co-panel" id="dispatchForm" method="dialog">
+    <h2 id="dispatchTitle">Gestion de la commande</h2>
+    <div class="co-fields">
+      <label>Téléphone<input id="dispatchPhone" type="tel" maxlength="40" /></label>
+      <label
+        >Montant reçu (CHF)<input id="actualReceived" type="number" min="0" max="9999999" step="0.01"
+      /></label>
+      <label class="wide">Date de commande<input type="date" id="placedDate" required /></label>
+      <label class="wide" id="handoffLabel"
+        >Rendez-vous de retrait<input id="handoff" maxlength="250"
+      /></label>
+      <div class="wide" id="parcelFields">
+        <div id="parcelRows">
+          <div class="co-fields">
+            <label id="carrierLabel"
+              >Transporteur<input id="carrier" maxlength="90" placeholder="La Poste"
+            /></label>
+            <label id="trackingLabel">N° de suivi<input id="parcelRef" maxlength="120" /></label>
+          </div>
+        </div>
+        <button class="pref-link" type="button" id="addParcel">+ Ajouter un colis</button>
+        <p id="parcelError" role="alert"></p>
+      </div>
+      <label class="wide"
+        >Instructions de préparation<textarea id="preparation" rows="2" maxlength="1500"></textarea>
+      </label>
+      <label class="wide"
+        >Note interne<textarea id="staffNote" rows="3" maxlength="2000"></textarea>
+      </label>
+    </div>
+    <div class="mail-buttons">
+      <button type="button" id="dispatchCancel">Annuler</button
+      ><button class="basket-save">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="categoriesDialog" aria-labelledby="tagsTitle">
-<form class="co-panel" id="tagsForm">
-<div class="co-heading"><h2 id="tagsTitle">Catégories complémentaires</h2><button type="button" class="pref-link" id="closeTags">Fermer</button></div>
-<p>Ajoutez des catégories aux fiches sans changer le type de matériel ni ses options.</p>
-<div id="tagsRows"></div>
-<div class="co-fields"><label class="wide">Nouvelle catégorie<input required maxlength="50" id="tagName" placeholder="Ex. Bureautique"></label></div>
-<p id="tagsError" role="status"></p>
-<button class="basket-save">Ajouter</button>
-</form></dialog>
+  <form class="co-panel" id="tagsForm">
+    <div class="co-heading">
+      <h2 id="tagsTitle">Catégories complémentaires</h2>
+      <button type="button" class="pref-link" id="closeTags">Fermer</button>
+    </div>
+    <p>Ajoutez des catégories aux fiches sans changer le type de matériel ni ses options.</p>
+    <div id="tagsRows"></div>
+    <div class="co-fields">
+      <label class="wide"
+        >Nouvelle catégorie<input required maxlength="50" id="tagName" placeholder="Ex. Bureautique"
+      /></label>
+    </div>
+    <p id="tagsError" role="status"></p>
+    <button class="basket-save">Ajouter</button>
+  </form>
+</dialog>

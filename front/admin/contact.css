@@ -3,12 +3,14 @@
   column-gap: 12px;
   row-gap: 0;
 }
+
 #mailHistory,
 #composeRecipient {
   font-size: 14px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
 #mailHistory button {
   display: flex;
   align-items: center;
@@ -21,9 +23,11 @@
   border-top: 1px solid var(--line);
   color: var(--ink);
 }
+
 #mailHistory button:last-child {
   padding-bottom: 0;
 }
+
 #mailHistory button:hover b,
 #composeClose,
 #composeCancel,
@@ -31,12 +35,14 @@
 .contact-attachment button {
   color: var(--green);
 }
+
 #mailHistory small {
   display: block;
   margin-top: 5px;
   font-size: 13px;
   color: var(--muted);
 }
+
 .contact-status {
   background: #f1f5ed;
   color: var(--muted);
@@ -45,6 +51,7 @@
   border-radius: 20px;
   font-weight: 700;
 }
+
 #contactDialog,
 .contact-attachment {
   margin: auto;
@@ -57,26 +64,32 @@
   max-height: 92dvh;
   overscroll-behavior: contain;
 }
+
 #contactDialog::backdrop,
 .contact-attachment::backdrop {
   background: #102f2466;
 }
+
 #composeForm {
   padding: 20px 26px 0;
 }
+
 #composeClose {
   font-size: 26px;
   width: 44px;
   min-height: 44px;
 }
+
 #composeRecipient {
   margin: 0 0 22px;
 }
+
 #composeForm label,
 #composeFiles legend {
   font-size: 14px;
   font-weight: 700;
 }
+
 #composeForm #composeKind,
 #composeForm input:not([type='checkbox']),
 #composeForm textarea {
@@ -91,37 +104,44 @@
   resize: vertical;
   margin: 7px 0 16px;
 }
+
 #composeForm .rt-select {
   margin: 7px 0 16px;
 }
+
 #composeForm textarea:read-only {
   border: 0;
   padding: 0;
   field-sizing: content;
   min-height: 80px;
 }
+
 #composeFiles {
   border: none;
   padding: 0;
   margin: 0;
   min-width: 0;
 }
+
 #composeFiles label {
   display: inline-flex;
   vertical-align: middle;
   margin: 0 18px 0 0;
   font-weight: 500;
 }
+
 #composeDetails {
   white-space: pre-wrap;
   font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
 #composeDetails:not(:empty) {
   padding: 14px 0;
   border-top: 1px solid var(--line);
 }
+
 #composeForm .mail-buttons {
   background: white;
   position: sticky;
@@ -130,6 +150,7 @@
   margin-top: 12px;
   padding: 14px 0;
 }
+
 #composeCancel,
 #sentFiles button,
 .contact-attachment button {
@@ -137,12 +158,15 @@
   font-weight: 700;
   min-height: 44px;
 }
+
 #sentFiles button {
   display: block;
 }
+
 .contact-attachment button {
   margin: 12px 20px 0;
 }
+
 @media (max-width: 560px) {
   #composeForm {
     padding: 14px 15px 0;
@@ -163,26 +187,31 @@
     height: 170px;
   }
 }
+
 #composeFiles label.co-check {
   align-items: center;
   gap: 8px;
   min-height: 44px;
   cursor: pointer;
 }
+
 #composeFiles legend {
   padding: 0;
 }
+
 #composeForm #composeSubject {
   resize: none;
   min-height: 46px;
   field-sizing: content;
 }
+
 #composeForm #composeSubject:read-only {
   padding: 0;
   min-height: 24px;
   border: none;
   font-weight: 700;
 }
+
 #composeForm textarea {
   scroll-margin-bottom: 90px;
 }

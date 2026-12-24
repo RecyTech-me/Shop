@@ -77,7 +77,9 @@ function setupLinksUI() {
   }
   $('linkSlug').oninput = () => {
     manualSlug = true
-    $('linkSlug').value = $('linkSlug').value.toLowerCase().replace(/[^a-z0-9-]/g, '')
+    $('linkSlug').value = $('linkSlug')
+      .value.toLowerCase()
+      .replace(/[^a-z0-9-]/g, '')
     updatePreview()
   }
   $('linkCancel').onclick = () => dialog.close()
@@ -342,10 +344,7 @@ function drawTrafficView() {
   const byDay = new Map(dailyRows.map((r) => [r.day, r]))
   const startDay = from || dailyRows[0]?.day || to
   const endDay = to || dailyRows[dailyRows.length - 1]?.day || startDay
-  const spanDays = Math.max(
-    1,
-    Math.round((Date.parse(endDay) - Date.parse(startDay)) / 86400000) + 1,
-  )
+  const spanDays = Math.max(1, Math.round((Date.parse(endDay) - Date.parse(startDay)) / 86400000) + 1)
   const buckets = []
   if (spanDays <= 62) {
     const cur = new Date(startDay + 'T00:00:00Z')

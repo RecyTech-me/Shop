@@ -1,23 +1,120 @@
 <main class="shell" id="listing">
-<div class="heading-row"><div><h1 tabindex="-1">La boutique</h1></div><label class="search"><svg><use href="#search"/></svg><input id="searchInput" type="search" placeholder="Rechercher un produit…" aria-label="Rechercher un produit"></label></div>
-<nav class="categories" id="categoryNav" aria-label="Catégories de produits"></nav>
-<div class="filterrow"><span class="results" id="results" role="status"></span><div class="filteractions"><button class="control" id="filterButton" aria-controls="filterPanel" aria-expanded="false"><svg><use href="#filter"/></svg>Filtres</button><div class="sort" id="sortControl"><select id="sortOrderField" data-icon="sort" data-trigger="sortButton" data-panel="sortMenu" aria-label="Trier les produits"><option value="default">Pertinence</option><option value="priceUp">Prix croissant</option><option value="priceDown">Prix décroissant</option><option value="name">Nom A–Z</option></select></div></div></div>
-<div class="filterpanel" id="filterPanel"><label>Prix min. (CHF)<input type="number" id="minPrice" min="0" step="0.01" placeholder="0"></label><label>Prix max. (CHF)<input type="number" id="maxPrice" min="0" step="0.01" placeholder="200"></label><button class="reset" id="reset" aria-label="Réinitialiser les prix">Réinitialiser</button></div>
-<p id="priceError" role="alert"></p><div class="catalogue" id="products"></div>
+  <div class="heading-row">
+    <div><h1 tabindex="-1">La boutique</h1></div>
+    <label class="search"
+      ><svg><use href="#search" /></svg
+      ><input
+        id="searchInput"
+        type="search"
+        placeholder="Rechercher un produit…"
+        aria-label="Rechercher un produit"
+    /></label>
+  </div>
+  <nav class="categories" id="categoryNav" aria-label="Catégories de produits"></nav>
+  <div class="filterrow">
+    <span class="results" id="results" role="status"></span>
+    <div class="filteractions">
+      <button class="control" id="filterButton" aria-controls="filterPanel" aria-expanded="false">
+        <svg><use href="#filter" /></svg>Filtres
+      </button>
+      <div class="sort" id="sortControl">
+        <select
+          id="sortOrderField"
+          data-icon="sort"
+          data-trigger="sortButton"
+          data-panel="sortMenu"
+          aria-label="Trier les produits"
+        >
+          <option value="default">Pertinence</option>
+          <option value="priceUp">Prix croissant</option>
+          <option value="priceDown">Prix décroissant</option>
+          <option value="name">Nom A–Z</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="filterpanel" id="filterPanel">
+    <label
+      >Prix min. (CHF)<input type="number" id="minPrice" min="0" step="0.01" placeholder="0" /></label
+    ><label
+      >Prix max. (CHF)<input type="number" id="maxPrice" min="0" step="0.01" placeholder="200" /></label
+    ><button class="reset" id="reset" aria-label="Réinitialiser les prix">Réinitialiser</button>
+  </div>
+  <p id="priceError" role="alert"></p>
+  <div class="catalogue" id="products"></div>
 </main>
 <main class="shell" id="productPage" hidden>
-<div class="product-topbar"><a class="back-link" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Retour à la boutique</a><div class="product-admin-actions" id="productAdminActions" hidden><a id="editProductLink" class="admin-edit-btn" href="/admin#produits">Modifier le produit</a><a id="manageStockLink" class="admin-stock-link" href="/admin#stock">Gérer le stock</a></div></div>
-<div class="product-layout">
-  <div class="product-intro"><h1 id="detailTitle" tabindex="-1"></h1><span class="product-price" id="unitPrice"></span></div>
-  <div class="gallery"><button class="product-visual" type="button" aria-label="Agrandir la photo" id="detailVisual"></button><div id="thumbnails" aria-label="Photos du produit" role="group"></div></div>
-  <section class="purchase" aria-label="Configuration et achat">
-    <fieldset id="configuration"><legend>Configuration</legend><div class="option-grid" id="variantOptions"></div></fieldset>
-    <p class="included-power" id="includedPower" hidden><svg aria-hidden="true"><use href="#check"/></svg><span id="powerLabel"></span></p><fieldset id="accessoryField"><legend>Accessoires en option</legend><div id="addonOptions"><label class="accessory-option"><input id="videoCable" type="checkbox"><span>Câble vidéo</span><strong>+ 5.00 CHF</strong></label></div></fieldset>
-    <div class="purchase-summary"><div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div><div class="quantity" aria-label="Quantité"><button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button><output id="qtyValue" aria-live="polite">1</output><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button></div></div>
-    <div id="buySlot"><button class="add-to-cart" id="addButton" type="button"><span><svg aria-hidden="true"><use href="#bag"/></svg>Ajouter au panier</span><strong id="addTotal"></strong></button></div>
-    <div class="purchase-info"><span><svg aria-hidden="true"><use href="#shield"/></svg>Garantie 12 mois</span><span><svg aria-hidden="true"><use href="#truck"/></svg>Livraison ou retrait</span></div>
-    <section class="product-description" id="productDescription" hidden><h2>Description</h2><p></p></section>
-  </section>
-  <section class="product-specs"><h2>Caractéristiques</h2><dl id="specList"></dl><div id="packContents" hidden></div></section>
-</div>
+  <div class="product-topbar">
+    <a class="back-link" href="#catalogue"
+      ><svg aria-hidden="true"><use href="#arrow" /></svg>Retour à la boutique</a
+    >
+    <div class="product-admin-actions" id="productAdminActions" hidden>
+      <a id="editProductLink" class="admin-edit-btn" href="/admin#produits">Modifier le produit</a
+      ><a id="manageStockLink" class="admin-stock-link" href="/admin#stock">Gérer le stock</a>
+    </div>
+  </div>
+  <div class="product-layout">
+    <div class="product-intro">
+      <h1 id="detailTitle" tabindex="-1"></h1>
+      <span class="product-price" id="unitPrice"></span>
+    </div>
+    <div class="gallery">
+      <button
+        class="product-visual"
+        type="button"
+        aria-label="Agrandir la photo"
+        id="detailVisual"
+      ></button>
+      <div id="thumbnails" aria-label="Photos du produit" role="group"></div>
+    </div>
+    <section class="purchase" aria-label="Configuration et achat">
+      <fieldset id="configuration">
+        <legend>Configuration</legend>
+        <div class="option-grid" id="variantOptions"></div>
+      </fieldset>
+      <p class="included-power" id="includedPower" hidden>
+        <svg aria-hidden="true"><use href="#check" /></svg><span id="powerLabel"></span>
+      </p>
+      <fieldset id="accessoryField">
+        <legend>Accessoires en option</legend>
+        <div id="addonOptions">
+          <label class="accessory-option"
+            ><input id="videoCable" type="checkbox" /><span>Câble vidéo</span
+            ><strong>+ 5.00 CHF</strong></label
+          >
+        </div>
+      </fieldset>
+      <div class="purchase-summary">
+        <div class="stock"><span class="dot"></span><span id="detailStock" role="status"></span></div>
+        <div class="quantity" aria-label="Quantité">
+          <button id="decreaseQty" type="button" aria-label="Diminuer la quantité">−</button
+          ><output id="qtyValue" aria-live="polite">1</output
+          ><button id="increaseQty" type="button" aria-label="Augmenter la quantité">+</button>
+        </div>
+      </div>
+      <div id="buySlot">
+        <button class="add-to-cart" id="addButton" type="button">
+          <span
+            ><svg aria-hidden="true"><use href="#bag" /></svg>Ajouter au panier</span
+          ><strong id="addTotal"></strong>
+        </button>
+      </div>
+      <div class="purchase-info">
+        <span
+          ><svg aria-hidden="true"><use href="#shield" /></svg>Garantie 12 mois</span
+        ><span
+          ><svg aria-hidden="true"><use href="#truck" /></svg>Livraison ou retrait</span
+        >
+      </div>
+      <section class="product-description" id="productDescription" hidden>
+        <h2>Description</h2>
+        <p></p>
+      </section>
+    </section>
+    <section class="product-specs">
+      <h2>Caractéristiques</h2>
+      <dl id="specList"></dl>
+      <div id="packContents" hidden></div>
+    </section>
+  </div>
 </main>

@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto')
 const { check, digest } = require('./db.cjs')
 const { quote, totals, day } = require('./catalog.cjs')
 const hour = 3600000
+
 function text(value, max, required = true) {
   check(
     typeof value === 'string' &&
@@ -12,6 +13,7 @@ function text(value, max, required = true) {
   )
   return value.trim()
 }
+
 function contact(data, pickup, walkIn = false) {
   check(data && typeof data === 'object')
   const result = {}
@@ -33,13 +35,21 @@ function contact(data, pickup, walkIn = false) {
     address('billStreet', 'billPostal', 'billTown')
   return result
 }
+
 function deadline(method, created, db) {
   if (method === 'cash') return null
   const rules = require('./shop-rules.cjs').rules(db)
-  return created + (method === 'transfer' ? rules.transferDays * 24 * hour : rules.onlineMinutes * 60000)
+  return (
+    created + (method === 'transfer' ? rules.transferDays * 24 * hour : rules.onlineMinutes * 60000)
+  )
 }
+
 function release(db, id, expired) {
-  db.run('UPDATE orders SET cancelled=?,expires=NULL,version=version+1 WHERE id=?', expired ? 2 : 1, id)
+  db.run(
+    'UPDATE orders SET cancelled=?,expires=NULL,version=version+1 WHERE id=?',
+    expired ? 2 : 1,
+    id,
+  )
   db.run(
     'UPDATE allocations SET released=? WHERE released IS NULL AND line IN (SELECT id FROM lines WHERE sale=?)',
     db.now(),
@@ -47,6 +57,7 @@ function release(db, id, expired) {
   )
   db.run("UPDATE attempts SET state='closed' WHERE sale=? AND state IN ('due','failed')", id)
 }
+
 function expire(db) {
   for (const row of db.all(
     "SELECT id FROM orders WHERE expires<=? AND stage=0 AND payment IN ('due','failed') AND cancelled=0",
@@ -56,6 +67,7 @@ function expire(db) {
     db.event('system', 'expire', row.id)
   }
 }
+
 function read(db, row, staff = false) {
   const lines = db.all(
     `SELECT l.id,l.name,l.label configuration,l.quantity,l.unit,l.addon,p.slug product,v.code variant
@@ -121,6 +133,7 @@ function read(db, row, staff = false) {
     requests,
   }
 }
+
 function attempt(db, id, method, total) {
   db.run(
     "INSERT INTO attempts(sale,method,amount,state,created) VALUES(?,?,?,'due',?)",
@@ -132,7 +145,10 @@ function attempt(db, id, method, total) {
 }
 // Caller owns BEGIN IMMEDIATE. Validate and allocate under the same write lock.
 function create(db, owner, input, staffSale = false) {
-  check(typeof input.key === 'string' && /^[a-f0-9-]{36}$/.test(input.key), 'Clé de commande invalide.')
+  check(
+    typeof input.key === 'string' && /^[a-f0-9-]{36}$/.test(input.key),
+    'Clé de commande invalide.',
+  )
   const fingerprint = digest(JSON.stringify(input))
   const previous = db.one('SELECT * FROM orders WHERE owner=? AND request=?', owner, input.key)
   if (previous) {
@@ -143,7 +159,10 @@ function create(db, owner, input, staffSale = false) {
   const staffDiscount = staffSale && input.manualCents
   if (staffDiscount) {
     check(
-      !q.code && Number.isSafeInteger(staffDiscount) && staffDiscount > 0 && staffDiscount <= q.subtotal,
+      !q.code &&
+        Number.isSafeInteger(staffDiscount) &&
+        staffDiscount > 0 &&
+        staffDiscount <= q.subtotal,
       'Remise invalide.',
     )
     Object.assign(
@@ -190,7 +209,9 @@ function create(db, owner, input, staffSale = false) {
   for (const [index, { v, quantity, addon, addons, parts }] of q.lines.entries()) {
     const serials = staffSale ? (input.lines[index].serials ?? []) : []
     check(
-      Array.isArray(serials) && serials.length <= quantity && (!serials.length || (!v.pack && !v.pool)),
+      Array.isArray(serials) &&
+        serials.length <= quantity &&
+        (!serials.length || (!v.pack && !v.pool)),
       'Sélection de série invalide.',
     )
     const line = db.run(
@@ -238,6 +259,7 @@ function create(db, owner, input, staffSale = false) {
   db.event('customer', 'create', id)
   return read(db, db.one('SELECT * FROM orders WHERE id=?', id))
 }
+
 function customer(db, row, input) {
   check(!row.cancelled && row.version === input.version, 'Rechargez la commande.', 409)
   const a = input.action

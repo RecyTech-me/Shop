@@ -6,6 +6,7 @@
   max-width: 100%;
   width: 100%;
 }
+
 .rt-select select.rt-native {
   position: absolute !important;
   inset: 0 !important;
@@ -17,30 +18,38 @@
   margin: 0 !important;
   padding: 0 !important;
 }
+
 label > .rt-select {
   margin-top: 7px;
 }
+
 #demoTools .rt-select {
   width: min(100%, 265px);
   margin: 0;
 }
+
 #dialogFields .rt-select {
   grid-column: 1/-1;
 }
+
 #trackForm .rt-select {
   margin-bottom: 14px;
 }
+
 #sortControl {
   width: 188px;
   flex: none;
 }
+
 #sortControl .rt-select {
   margin: 0;
 }
+
 #stockPage .stock-category {
   width: 228px;
   min-width: 0;
 }
+
 main .rt-select .rt-trigger,
 dialog .rt-select .rt-trigger {
   display: flex;
@@ -57,43 +66,52 @@ dialog .rt-select .rt-trigger {
   font: 650 14px/1.4 var(--body);
   text-align: left;
 }
+
 .rt-trigger span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
 .rt-trigger svg {
   color: var(--green);
   width: 18px;
   height: 18px;
   flex: none;
 }
+
 .rt-trigger svg:last-child {
   margin-left: auto;
   width: 16px;
   color: inherit;
 }
+
 .rt-trigger[aria-expanded='true'] svg:last-child {
   transform: rotate(180deg);
 }
+
 .rt-select .rt-trigger:is(:hover:not(:disabled), [aria-expanded='true']) {
   border-color: var(--green);
   color: var(--green);
   background: #f4faf1;
 }
+
 .rt-select .rt-trigger.rt-filtered:not([aria-expanded='true']) {
   background: var(--tint);
   color: var(--green);
   border-color: var(--green);
 }
+
 .rt-select .rt-trigger:disabled {
   cursor: default;
   background: #f2f5f1;
   color: var(--muted);
 }
+
 .rt-select .rt-native:user-invalid + .rt-trigger {
   border-color: #963724;
 }
+
 .rt-list[popover] {
   position: fixed;
   inset: auto;
@@ -110,6 +128,7 @@ dialog .rt-select .rt-trigger {
   scroll-padding: 6px;
   font: 550 14px/1.4 var(--body);
 }
+
 .rt-list .rt-option {
   display: flex;
   align-items: center;
@@ -123,14 +142,17 @@ dialog .rt-select .rt-trigger {
   font: inherit;
   color: inherit;
 }
+
 .rt-option:is(:hover, .rt-current):not(:disabled) {
   background: #f1f6ef;
 }
+
 .rt-option[aria-selected='true']:not(:disabled) {
   background: var(--tint);
   color: var(--green);
   font-weight: 700;
 }
+
 .rt-option[aria-selected='true']:after {
   content: '';
   flex: none;
@@ -141,19 +163,23 @@ dialog .rt-select .rt-trigger {
   border-width: 0 0 2px 2px;
   transform: rotate(-45deg);
 }
+
 .rt-option.rt-current[aria-selected='false'] {
   outline: 2px solid var(--green);
   outline-offset: -2px;
 }
+
 .rt-option:disabled {
   color: #6b776e;
   cursor: not-allowed;
 }
+
 @media (max-width: 940px) {
   #stockPage .stock-category {
     width: 100%;
   }
 }
+
 @media (max-width: 720px) {
   #sortControl {
     width: 155px;
@@ -164,6 +190,7 @@ dialog .rt-select .rt-trigger {
     font-size: 13px;
   }
 }
+
 @media (max-width: 420px) {
   #sortControl {
     width: 136px;
@@ -172,6 +199,7 @@ dialog .rt-select .rt-trigger {
     display: none;
   }
 }
+
 .search input[type='search'],
 .find-order input[type='search'] {
   appearance: none;
@@ -181,6 +209,7 @@ dialog .rt-select .rt-trigger {
   line-height: normal;
   align-self: center;
 }
+
 .search input[type='search']::placeholder,
 .find-order input[type='search']::placeholder {
   font: inherit;
@@ -188,10 +217,12 @@ dialog .rt-select .rt-trigger {
   color: var(--muted);
   opacity: 1;
 }
+
 .co-fields .rt-select .rt-trigger,
 .edit-row .rt-select .rt-trigger {
   min-height: 48px;
 }
+
 .sale-fields .rt-select .rt-trigger,
 .sale-side .rt-select .rt-trigger {
   min-height: 46px;

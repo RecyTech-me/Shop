@@ -1,5 +1,11 @@
 // Only the connected local app needs same-origin requests.
-function policy(script = "'self'", styles = "'self'", portable = false, connected = false, stripe = false) {
+function policy(
+  script = "'self'",
+  styles = "'self'",
+  portable = false,
+  connected = false,
+  stripe = false,
+) {
   const local = portable ? '' : "'self' "
   const scriptSrc = script + (stripe ? ' https://js.stripe.com' : '')
   const connectSrc = connected
@@ -22,7 +28,11 @@ function policy(script = "'self'", styles = "'self'", portable = false, connecte
     'img-src ' + imgSrc,
     'font-src ' + local + 'data:',
     'media-src blob:',
-    ...(stripe ? ['frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com'] : []),
+    ...(stripe
+      ? [
+          'frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://*.stripe.com',
+        ]
+      : []),
     ...(portable ? [] : ["frame-ancestors 'none'"]),
   ].join('; ')
 }

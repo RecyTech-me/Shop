@@ -4,6 +4,7 @@ const { check, database, digest } = require('./db.cjs')
 const token = () => randomBytes(32).toString('base64url')
 const derive = (password, salt) =>
   promisify(scrypt)(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 })
+
 async function configure(db, password) {
   check(
     typeof password === 'string' && password.length >= 14 && password.length <= 256,
@@ -21,20 +22,30 @@ async function configure(db, password) {
     db.event('console', 'reset-password', 'admin')
   })
 }
+
 async function login(db, password) {
   check(typeof password === 'string' && password.length <= 256)
   const account = db.one("SELECT * FROM accounts WHERE name='admin'")
   check(account, 'Compte local non configuré.', 403)
   const computed = await derive(password, account.salt)
-  check(timingSafeEqual(computed, Buffer.from(account.verifier, 'hex')), 'Identifiants invalides.', 401)
+  check(
+    timingSafeEqual(computed, Buffer.from(account.verifier, 'hex')),
+    'Identifiants invalides.',
+    401,
+  )
   const secret = token()
   db.transaction(() => {
-    check(db.one('SELECT 1 FROM accounts WHERE verifier=?', account.verifier), 'Session invalide.', 401)
+    check(
+      db.one('SELECT 1 FROM accounts WHERE verifier=?', account.verifier),
+      'Session invalide.',
+      401,
+    )
     db.run("INSERT INTO sessions VALUES(?,'admin',?)", digest(secret), db.now() + 3600000)
     db.event('admin', 'login', 'admin')
   })
   return secret
 }
+
 function issue(db, ref, email) {
   const row = db.one('SELECT * FROM orders WHERE ref=?', ref)
   if (

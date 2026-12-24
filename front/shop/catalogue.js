@@ -1,6 +1,7 @@
 const weightLabel = (g) => (g / 1000).toLocaleString('fr-CH', { maximumFractionDigits: 3 }) + ' kg'
 const isFeatured = (p) => !!(connected ? getModel(p).featured : p[8])
 const isPack = (p) => !!(connected ? getModel(p).pack : p[8])
+
 function productWeight(p) {
   if (connected || p[6] !== 'noel') return getModel(p).weightGrams
   return bundleParts.reduce((n, [key]) => n + productModels[key].weightGrams, 0)
@@ -8,11 +9,13 @@ function productWeight(p) {
 const itemVariant = (x) => getVariants(itemProduct(x)).find((v) => v.id === x.variant)
 let active = 0,
   sortOrder = 'default'
+
 function priceMatches(v) {
   const min = $('minPrice').value,
     max = $('maxPrice').value
   return (!min || v.price >= Number(min)) && (!max || v.price <= Number(max))
 }
+
 function render() {
   const query = normalizeText($('searchInput').value),
     min = $('minPrice').value,
@@ -109,6 +112,7 @@ $('filterButton').addEventListener('click', () => {
   const open = $('filterPanel').classList.toggle('open')
   $('filterButton').setAttribute('aria-expanded', open)
 })
+
 function reset() {
   active = 0
   $('searchInput').value = ''
@@ -122,6 +126,7 @@ $('reset').addEventListener('click', () => {
   $('maxPrice').value = ''
   render()
 })
+
 function setSort(order) {
   sortOrder = order
   const select = $('sortOrderField')
@@ -149,6 +154,7 @@ const cartItems = [],
   choices = new Map()
 let listingY = 0,
   lastCard = ''
+
 function returnHome() {
   listingY = 0
   lastCard = ''
@@ -182,6 +188,7 @@ $('products').addEventListener('click', (e) => {
     lastCard = link.hash
   }
 })
+
 function getAvailable(p, v, ignoreLine, totalPool = false) {
   if (connected && !publishedSlugs.has(p[6])) return 0
   if (connected && v?.parts?.length)
@@ -244,6 +251,7 @@ function getAvailable(p, v, ignoreLine, totalPool = false) {
   }
   return Math.max(0, v.stock - used)
 }
+
 function listingProduct(p) {
   const available = getVariants(p).filter((v) => getAvailable(p, v) > 0 && priceMatches(v))
   const prices = new Set(available.map((v) => v.price)),
@@ -255,9 +263,11 @@ function listingProduct(p) {
   card[5] = prices.size > 1
   return card
 }
+
 function productPrice() {
   return getVariants(currentProduct)[selectedVariant].price
 }
+
 function updatePurchase() {
   const variants = getVariants(currentProduct),
     v = variants[selectedVariant],
@@ -326,6 +336,7 @@ function updatePurchase() {
     addons: selectedAddons.map((a) => a.label),
   })
 }
+
 function updateProductAdmin(p) {
   const box = $('productAdminActions')
   if (!box) return
@@ -340,6 +351,7 @@ function updateProductAdmin(p) {
   stock.hidden = !canStock
   stock.href = '/admin#stock/' + encodeURIComponent(p[6])
 }
+
 function showProduct(p) {
   currentProduct = p
   updateProductAdmin(p)
@@ -349,9 +361,7 @@ function showProduct(p) {
   accessory = saved?.accessory ?? false
   const model = getModel(p),
     variants = getVariants(p)
-  selectedAddons = connected
-    ? (model.addons || []).filter((a) => saved?.addons?.includes(a.label))
-    : []
+  selectedAddons = connected ? (model.addons || []).filter((a) => saved?.addons?.includes(a.label)) : []
   const match = variants.findIndex((v) => getAvailable(p, v) > 0 && priceMatches(v))
   if (!saved?.explicit && match >= 0 && !priceMatches(variants[selectedVariant])) {
     selectedVariant = match
@@ -490,6 +500,7 @@ $('increaseQty').addEventListener('click', () => {
   quantity++
   updatePurchase()
 })
+
 function updateDock() {
   const slot = $('buySlot'),
     button = $('addButton')

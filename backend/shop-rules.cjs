@@ -14,6 +14,7 @@ const defaults = {
   onlineMinutes: 60,
   transferDays: 7,
 }
+
 function rules(db) {
   const row =
     db.one("SELECT 1 FROM sqlite_master WHERE name='shop_rules'") &&
@@ -21,6 +22,7 @@ function rules(db) {
   const data = row ? JSON.parse(row.data) : defaults
   return { ...data, revision: digest(JSON.stringify(data)) }
 }
+
 function save(db, user, input) {
   const previous = rules(db)
   check(user.rights.includes('settings'), 'Accès refusé.', 403)
@@ -59,7 +61,10 @@ function save(db, user, input) {
     data.cashRate <= 100 && data.bitcoinRate <= 100 && (data.card || data.transfer),
     'Conservez la carte ou le virement pour les livraisons.',
   )
-  check(data.transfer || data.cash, 'Conservez les espèces ou le virement pour les ventes manuelles.')
+  check(
+    data.transfer || data.cash,
+    'Conservez les espèces ou le virement pour les ventes manuelles.',
+  )
   db.run('CREATE TABLE IF NOT EXISTS shop_rules(id INTEGER PRIMARY KEY,data TEXT NOT NULL) STRICT')
   db.run('INSERT OR REPLACE INTO shop_rules VALUES(1,?)', JSON.stringify(data))
   db.event(user.name, 'settings', 'shop')

@@ -1,6 +1,7 @@
 #dashboard {
   padding: 36px 0 50px;
 }
+
 #dashboard .basket-save {
   display: inline-flex;
   align-items: center;
@@ -8,11 +9,13 @@
   gap: 10px;
   min-height: 46px;
 }
+
 #dashboard .basket-save:before {
   content: '+';
   font-size: 21px;
   font-weight: 500;
 }
+
 #dashFigures,
 .dash-columns {
   display: grid;
@@ -20,9 +23,11 @@
   margin-top: 24px;
   font-variant-numeric: tabular-nums;
 }
+
 #dashFigures {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
 #dashFigures > * {
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -32,37 +37,45 @@
   padding: 22px;
   align-content: space-between;
 }
+
 #dashFigures > div {
   background: var(--tint);
   border-color: transparent;
 }
+
 #dashFigures span {
   font-size: 15px;
   font-weight: 700;
 }
+
 #dashFigures strong {
-  font: 800 clamp(24px, 2.35vw, 34px)/1.15 var(--heading);
+  font: 800 clamp(24px, 2.35vw, 34px) / 1.15 var(--heading);
   letter-spacing: -0.6px;
   color: var(--green);
   overflow-wrap: anywhere;
 }
+
 #dashFigures small,
 #dashRecent small {
   font-size: 13px;
   color: var(--muted);
 }
+
 #dashFigures a:hover {
   border-color: var(--green);
 }
+
 .dash-columns {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   align-items: start;
 }
+
 .dash-columns h2 {
   font: 800 23px var(--heading);
   letter-spacing: -0.4px;
   margin: 0;
 }
+
 .dash-columns section > h2,
 .dash-bar {
   display: flex;
@@ -72,6 +85,7 @@
   min-height: 74px;
   padding: 12px 22px;
 }
+
 #dashAll {
   font-size: 14px;
   font-weight: 700;
@@ -81,6 +95,7 @@
   align-items: center;
   min-height: 44px;
 }
+
 #dashRecent a,
 #dashWork a {
   display: grid;
@@ -91,31 +106,39 @@
   padding: 12px 22px;
   font-size: 15px;
 }
+
 #dashWork a {
   grid-template-columns: 1fr auto 18px;
   font-weight: 600;
 }
+
 #dashWork svg {
   width: 18px;
   height: 18px;
   color: var(--green);
 }
+
 #dashWork b {
   font-size: 17px;
 }
+
 #dashRecent a {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
 }
+
 #dashRecent a > span:first-child {
   overflow-wrap: anywhere;
 }
+
 #dashRecent small {
   display: block;
   margin-top: 4px;
 }
+
 #dashRecent p {
   padding: 22px;
 }
+
 #dashRecent .stage {
   font-size: 13px;
   font-weight: 700;
@@ -123,13 +146,16 @@
   border-radius: 18px;
   justify-self: start;
 }
+
 #dashRecent .stage:is([data-tone='closed'], [data-tone='cancelled']) {
   background: #edf1ee;
 }
+
 #dashRecent a:hover,
 #dashWork a:hover {
   background: #f3faf2;
 }
+
 @media (max-width: 1050px) {
   #dashFigures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -145,6 +171,7 @@
     padding-inline: 16px;
   }
 }
+
 @media (max-width: 900px) {
   #dashboard {
     padding-top: 22px;
@@ -156,6 +183,7 @@
     min-height: 52px;
   }
 }
+
 @media (max-width: 620px) {
   #dashboard .orders-top h1 {
     font-size: clamp(29px, 8vw, 36px);
@@ -198,6 +226,7 @@
     padding-block: 8px;
   }
 }
+
 @supports (grid-template-rows: subgrid) {
   #dashFigures > * {
     grid-row: span 3;

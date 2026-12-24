@@ -14,6 +14,7 @@ function attachSpecs(db, products) {
       if (product) product.specs = JSON.parse(row.specs)
     }
 }
+
 function legacySpecs(db, products) {
   if (!db.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_records'")) return
   const rows = db.all(`SELECT p.slug, json_extract(r.data,'$.info_rows_json') AS specs
@@ -40,6 +41,7 @@ function legacySpecs(db, products) {
     product.specs = [...specs]
   }
 }
+
 function catalog(db, withSpecs = false) {
   const active = db.one("SELECT 1 FROM sqlite_master WHERE name='archived_options'")
     ? ' AND NOT EXISTS(SELECT 1 FROM archived_options WHERE variant=v.id)'
@@ -100,7 +102,11 @@ function catalog(db, withSpecs = false) {
   }
   if (withSpecs) attachSpecs(db, products)
   const addonRows = db.one("SELECT 1 FROM sqlite_master WHERE name='product_addons'")
-    ? new Map(db.all('SELECT product,addons FROM product_addons').map((x) => [x.product, JSON.parse(x.addons)]))
+    ? new Map(
+        db
+          .all('SELECT product,addons FROM product_addons')
+          .map((x) => [x.product, JSON.parse(x.addons)]),
+      )
     : new Map()
   const withOptions = db.one("SELECT 1 FROM sqlite_master WHERE name='product_options'")
     ? new Set(db.all('SELECT product FROM product_options').map((x) => x.product))
@@ -111,7 +117,11 @@ function catalog(db, withSpecs = false) {
       if (stocked.length) product.variants = stocked
     }
     if (addonRows.has(product.id)) product.addons = addonRows.get(product.id)
-    else if (!product.pack && !product.variants[0]?.cableVariant && [3, 5].includes(product.category))
+    else if (
+      !product.pack &&
+      !product.variants[0]?.cableVariant &&
+      [3, 5].includes(product.category)
+    )
       product.addons = [{ label: 'Câble vidéo', cents: 500 }]
     else product.addons = []
   }
@@ -124,6 +134,7 @@ function catalog(db, withSpecs = false) {
     [...products.entries()].sort(([, a], [, b]) => Number(b.featured) - Number(a.featured)),
   )
 }
+
 function landing(db, origin) {
   return [...catalog(db, true).values()].map((p) => {
     const available = p.variants.filter((v) => v.stock > 0)
@@ -145,7 +156,9 @@ function landing(db, origin) {
       price_html: min === max ? '' : 'Dès ' + min + ' CHF',
       price_range: min === max ? null : { min_price: min, max_price: max },
       currency: 'CHF',
-      categories: [{ id: category, name: category, slug: category.toLowerCase().replaceAll(' ', '-') }],
+      categories: [
+        { id: category, name: category, slug: category.toLowerCase().replaceAll(' ', '-') },
+      ],
       bundle_items: p.variants[0].parts.map(({ item, qty }) => ({
         product_id: item.id,
         slug: item.slug,
@@ -179,6 +192,7 @@ function landing(db, origin) {
     }
   })
 }
+
 function promotion(db, code, lines) {
   if (!code) return 0
   const row = db.one('SELECT rules FROM promotions WHERE code=?', code)
@@ -203,8 +217,11 @@ function promotion(db, code, lines) {
     )
     .reduce((sum, l) => sum + l.amount, 0)
   check(eligible > 0 && eligible >= c.minimum, 'Code non applicable.')
-  return c.kind === 'fixed' ? Math.min(eligible, c.amount) : Math.round((eligible * c.amount) / 10000)
+  return c.kind === 'fixed'
+    ? Math.min(eligible, c.amount)
+    : Math.round((eligible * c.amount) / 10000)
 }
+
 function totals(subtotal, discount, fee, method, pickup, rules = {}) {
   check(
     ['cash', 'card', 'transfer', 'bitcoin'].includes(method) &&
@@ -218,6 +235,7 @@ function totals(subtotal, discount, fee, method, pickup, rules = {}) {
     : 0
   return { subtotal, discount, fee, saving, total: net - saving + fee }
 }
+
 function quote(db, input) {
   check(
     Array.isArray(input.lines) &&
@@ -247,7 +265,10 @@ function quote(db, input) {
       const allowed = new Map((product.addons || []).map((a) => [a.label.toLowerCase(), a]))
       const picked = new Set()
       for (const raw of l.addons) {
-        check(typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 80, 'Option indisponible.')
+        check(
+          typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 80,
+          'Option indisponible.',
+        )
         const key = raw.trim().toLowerCase()
         check(allowed.has(key) && !picked.has(key), 'Option indisponible.')
         picked.add(key)
@@ -272,7 +293,11 @@ function quote(db, input) {
     for (const { item, qty } of parts) {
       if (item.orderLimit) {
         const count = (perVariant.get(item.vid) || 0) + qty * l.quantity
-        check(count <= item.orderLimit, 'Un seul exemplaire par configuration pour ce produit.', 409)
+        check(
+          count <= item.orderLimit,
+          'Un seul exemplaire par configuration pour ce produit.',
+          409,
+        )
         perVariant.set(item.vid, count)
       }
       const n = (used.get(item.pool ?? item.vid) || 0) + qty * l.quantity
@@ -307,7 +332,14 @@ function quote(db, input) {
       grams,
       ...(index >= shipping.estimatedFrom && { estimated: true }),
     })),
-    ...totals(subtotal, discount, Math.round(shipping.fee * 100), input.method, input.pickup, rules),
+    ...totals(
+      subtotal,
+      discount,
+      Math.round(shipping.fee * 100),
+      input.method,
+      input.pickup,
+      rules,
+    ),
   }
 }
 module.exports = { attachSpecs, catalog, landing, quote, totals, day }

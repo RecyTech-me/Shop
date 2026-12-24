@@ -6,6 +6,7 @@ const shippingRules = {
   heavyFee: 21,
   cable: 150,
 }
+
 function quoteDelivery(lines, rules = shippingRules) {
   const units = []
   for (const line of lines) {
@@ -46,6 +47,7 @@ function quoteDelivery(lines, rules = shippingRules) {
     fee: parcels.reduce((n, g) => n + (g <= rules.lightLimit ? rules.lightFee : rules.heavyFee), 0),
   }
 }
+
 function shipmentSummary(o) {
   const parcels = o.parcels?.length ? o.parcels : [o]
   return parcels

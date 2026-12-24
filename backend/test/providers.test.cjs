@@ -25,6 +25,7 @@ const provider = {
     },
   },
 }
+
 function fixture(t) {
   let now = Date.now()
   const db = database(':memory:', () => now)
@@ -302,7 +303,10 @@ test('Association documents render in shop style and require admin session', (t)
   assert.equal(page.status, 200)
   assert.match(page.body.toString(), /\/index\.css/)
   assert.match(page.body.toString(), /Documents du comité/)
-  const pdf = run('/association-documents/committee/' + encodeURIComponent('pv-comité-04.04.2025.pdf'), true)
+  const pdf = run(
+    '/association-documents/committee/' + encodeURIComponent('pv-comité-04.04.2025.pdf'),
+    true,
+  )
   assert.equal(pdf.status, 200)
   assert.equal(pdf.headers['Content-Type'], 'application/pdf')
   assert.equal(run('/association-documents/committee/..%2F..%2F.env', true).status, 404)
@@ -323,7 +327,10 @@ test('sattle.me creates checkout link, reuses open invoice and settles via polli
       contact: { firstName: 'Test', lastName: 'Sattle', contactEmail: 'sattle@example.org' },
     }),
   )
-  const service = bitcoin.configure({ SATTLEME_INTEGRATION_KEY: 'sattleme_ck_test123' }, provider.origin)
+  const service = bitcoin.configure(
+    { SATTLEME_INTEGRATION_KEY: 'sattleme_ck_test123' },
+    provider.origin,
+  )
   assert.equal(service.kind, 'sattleme')
   let created = 0,
     state = 'open'

@@ -19,12 +19,18 @@ function orderSnapshot(db, saleId) {
   const row = db.one('SELECT * FROM orders WHERE id=?', saleId)
   if (!row) return null
   const contact = JSON.parse(row.contact)
-  const lines = db.all('SELECT id,name,label,unit,quantity,addon FROM lines WHERE sale=? ORDER BY id', saleId)
+  const lines = db.all(
+    'SELECT id,name,label,unit,quantity,addon FROM lines WHERE sale=? ORDER BY id',
+    saleId,
+  )
   const hasAddons = !!db.one("SELECT 1 FROM sqlite_master WHERE name='line_addons'")
   const addonMap = hasAddons
     ? new Map(
         db
-          .all('SELECT la.line,la.addons FROM line_addons la JOIN lines l ON l.id=la.line WHERE l.sale=?', saleId)
+          .all(
+            'SELECT la.line,la.addons FROM line_addons la JOIN lines l ON l.id=la.line WHERE l.sale=?',
+            saleId,
+          )
           .map((x) => [x.line, JSON.parse(x.addons)]),
       )
     : new Map()
@@ -71,7 +77,9 @@ function formatOrderBody(db, saleId, kind, origin = DEFAULT_ORIGIN) {
     'Paiement : ' + (methodLabels[row.method] || row.method),
   )
   if (!row.pickup && contact.street) {
-    parts.push('Adresse de livraison : ' + contact.street + ', ' + contact.postal + ' ' + contact.town)
+    parts.push(
+      'Adresse de livraison : ' + contact.street + ', ' + contact.postal + ' ' + contact.town,
+    )
   }
   if (row.method === 'transfer' && kind === 'created') {
     const bank = issuer(db)

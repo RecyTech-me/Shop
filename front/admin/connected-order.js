@@ -1,5 +1,6 @@
 let shopPreferences
 const savingLabel = () => 'Remise de paiement'
+
 function resetDossier() {
   for (const d of document.querySelectorAll('dialog[open]')) d.close()
   shopPreferences = null
@@ -44,6 +45,7 @@ function resetDossier() {
   }
   $('operations').querySelector('.op-buttons').replaceChildren()
 }
+
 function connectedOrder(o) {
   order = o
   renderOrder()
@@ -78,12 +80,7 @@ function connectedOrder(o) {
   const ops = $('operations').querySelector('.op-buttons')
   ops.replaceChildren()
   orderActions(o, ops)
-  if (
-    data.role === 'superadmin' &&
-    !o.archived &&
-    o.payment !== 'paid' &&
-    o.payment !== 'refunded'
-  ) {
+  if (data.role === 'superadmin' && !o.archived && o.payment !== 'paid' && o.payment !== 'refunded') {
     ops.append(
       button(
         'Supprimer la commande',
@@ -200,11 +197,7 @@ function connectedOrder(o) {
     const row = el('details', '', 'rt-mail-item')
     const sum = el('summary')
     const head = el('div', '', 'rt-mail-summary')
-    const st = el(
-      'span',
-      m.sent ? 'Envoyé' : data.external ? 'En attente' : 'Local',
-      'rt-history-badge',
-    )
+    const st = el('span', m.sent ? 'Envoyé' : data.external ? 'En attente' : 'Local', 'rt-history-badge')
     st.dataset.tone = m.sent ? 'ready' : data.external ? 'warn' : 'info'
     head.append(el('strong', m.subject), st, el('time', fmtMailTime(m.created), 'rt-history-time'))
     sum.append(head)
@@ -212,10 +205,7 @@ function connectedOrder(o) {
     const meta = el('div', '', 'rt-history-meta')
     meta.append(
       el('span', 'À : ' + m.recipient),
-      el(
-        'span',
-        m.sent ? 'Envoyé' : data.external ? 'En attente d’envoi' : 'Enregistré localement',
-      ),
+      el('span', m.sent ? 'Envoyé' : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
     )
     bodyWrap.append(meta, el('p', m.body, 'rt-mail-text'))
     const foot = el('div', '', 'rt-mail-foot')
@@ -235,6 +225,7 @@ function connectedOrder(o) {
   $('trackTitle').focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
+
 function editShipment(o, save) {
   $('actualReceived').disabled = o.payment !== 'paid'
   $('actualReceived').value = o.received == null ? '' : o.received / 100
@@ -292,6 +283,7 @@ function editShipment(o, save) {
   }
   $('dispatchDialog').showModal()
 }
+
 function orderActions(o, ops) {
   const act = (action, extra = {}) => api('order', { ref: o.ref, version: o.version, action, ...extra })
   const confirmAction = (title, action, primary = true) => {
@@ -308,7 +300,8 @@ function orderActions(o, ops) {
       primary ? 'basket-save op-primary' : 'nav-pill-link op-secondary',
     )
     btn.append(title)
-    if (primary) btn.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
+    if (primary)
+      btn.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
     ops.append(btn)
   }
   ops.classList.remove('op-confirming')

@@ -2,6 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const ver = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 10)
+
 function pages() {
   const read = (file) => fs.readFileSync(path.resolve(__dirname, file), 'utf8')
   const shared = (name) => read('../front/shared/' + name)

@@ -1,5 +1,6 @@
 let simulated = false,
   checkoutAttempt = 0
+
 function checkoutFields() {
   const pickup = $('pickup').checked
   $('deliveryTitle').textContent = pickup ? 'Retrait' : 'Adresse de livraison'
@@ -14,6 +15,7 @@ function checkoutFields() {
   if (!choices.some((input) => input.checked && !input.disabled))
     choices.find((input) => !input.disabled).checked = true
 }
+
 function checkoutPrice() {
   const pickup = $('pickup').checked
   const method =
@@ -35,12 +37,12 @@ function checkoutPrice() {
   $('coTotal').textContent = format(discountTotals(cartItems, method, basketCode.current, fee).total)
   $('verifyPayment').textContent = checkoutMethods[method]
 }
+
 function checkoutLine(x) {
   const p = itemProduct(x)
-  const options = [
-    !p || getVariants(p).length > 1 ? x.configuration : '',
-    ...addonLabels(x),
-  ].filter(Boolean)
+  const options = [!p || getVariants(p).length > 1 ? x.configuration : '', ...addonLabels(x)].filter(
+    Boolean,
+  )
   return (
     '<div class="co-item"><div class="basket-image" aria-hidden="true">' +
     (p ? photo(p) : '') +
@@ -55,6 +57,7 @@ function checkoutLine(x) {
     '</strong></div>'
   )
 }
+
 function reviewContact() {
   const val = (id) => $(id).value.trim()
   $('verifyContact').textContent =
@@ -87,6 +90,7 @@ $('reviewPanel').addEventListener('click', (event) => {
   if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
     editSection = link.dataset.edit
 })
+
 function openCheckout(step) {
   $('submitState').textContent = ''
   $('simulateButton').textContent = connected ? 'Confirmer la commande' : 'Simuler la commande'

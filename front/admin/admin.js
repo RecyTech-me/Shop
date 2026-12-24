@@ -17,6 +17,7 @@ let data,
 const staffMode = document.documentElement.dataset.staff !== 'false'
 $('usernameField').hidden = !staffMode
 $('username').required = staffMode
+
 function lock(message = '') {
   stockQuery = ''
   data = null
@@ -30,11 +31,13 @@ function lock(message = '') {
   else $('password').focus()
 }
 let noticeTimer
+
 function clearNotice() {
   clearTimeout(noticeTimer)
   $('notice').classList.remove('saved-notice')
   $('notice').replaceChildren()
 }
+
 function showNotice(message, onUndo = null) {
   clearNotice()
   const box = $('notice')
@@ -54,6 +57,7 @@ function showNotice(message, onUndo = null) {
   }
   noticeTimer = setTimeout(clearNotice, onUndo ? 6500 : 3500)
 }
+
 function buildUndo(path, input, prev, files) {
   if (!input || !prev) return null
   if (path === 'rules' && prev.rules) {
@@ -87,7 +91,11 @@ function buildUndo(path, input, prev, files) {
       return () =>
         api(
           'stock',
-          { variant: input.variant, unit: input.unit, action: input.action === 'block' ? 'unblock' : 'block' },
+          {
+            variant: input.variant,
+            unit: input.unit,
+            action: input.action === 'block' ? 'unblock' : 'block',
+          },
           false,
           [],
           true,
@@ -127,7 +135,13 @@ function buildUndo(path, input, prev, files) {
       return (next) => {
         const prod = next.products.find((p) => p.id === input.id)
         if (prod)
-          api('lifecycle', { action: inverse, id: prod.id, revision: prod.revision, variant: input.variant }, false, [], true)
+          api(
+            'lifecycle',
+            { action: inverse, id: prod.id, revision: prod.revision, variant: input.variant },
+            false,
+            [],
+            true,
+          )
       }
   }
   if (path === 'product' && input.id != null && !files.length) {
@@ -187,7 +201,10 @@ function buildUndo(path, input, prev, files) {
             staffNote: old.staffNote || '',
             parcels: old.pickup
               ? null
-              : (old.parcels || []).map((p) => ({ carrier: p.carrier || '', parcelRef: p.parcelRef || '' })),
+              : (old.parcels || []).map((p) => ({
+                  carrier: p.carrier || '',
+                  parcelRef: p.parcelRef || '',
+                })),
           },
           false,
           [],
@@ -197,6 +214,7 @@ function buildUndo(path, input, prev, files) {
   }
   return null
 }
+
 async function api(path, input, afterLogin = false, files = [], undoing = false) {
   if (busy) return
   busy = true
@@ -303,6 +321,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
     busy = false
   }
 }
+
 function productEditor(list, item, pack) {
   const form = el('form', '', 'editor-layout')
   const left = el('div', '', 'editor-left'),
@@ -381,7 +400,11 @@ function productEditor(list, item, pack) {
   const basePrice = field(
     priceFields,
     'Prix en CHF',
-    item?.baseCents ? (item.baseCents / 100).toFixed(2) : item?.variants?.[0] ? (item.variants[0].cents / 100).toFixed(2) : '',
+    item?.baseCents
+      ? (item.baseCents / 100).toFixed(2)
+      : item?.variants?.[0]
+        ? (item.variants[0].cents / 100).toFixed(2)
+        : '',
     {
       type: 'number',
       min: '0.01',
@@ -480,19 +503,20 @@ function productEditor(list, item, pack) {
   function addAddon(labelText = '', cents = '') {
     const row = el('div', '', 'co-fields spec-edit')
     const opt = field(row, 'Option', labelText, { maxLength: 80, placeholder: 'Ex. Câble vidéo' }),
-      cost = field(
-        row,
-        'Prix en CHF',
-        cents === '' || cents == null ? '' : (cents / 100).toFixed(2),
-        { type: 'number', min: '0', max: '99999', step: '0.01' },
-      )
+      cost = field(row, 'Prix en CHF', cents === '' || cents == null ? '' : (cents / 100).toFixed(2), {
+        type: 'number',
+        min: '0',
+        max: '99999',
+        step: '0.01',
+      })
     opt.parentElement.className = cost.parentElement.className = ''
     row.readAddon = () => ({ label: opt.value, cents: Math.round(cost.valueAsNumber * 100) })
     row.append(button('Retirer', () => row.remove()))
     addons.append(row)
   }
   const initialAddons =
-    item?.addons ?? (!pack && [3, 5].includes(item?.category) ? [{ label: 'Câble vidéo', cents: 500 }] : [])
+    item?.addons ??
+    (!pack && [3, 5].includes(item?.category) ? [{ label: 'Câble vidéo', cents: 500 }] : [])
   for (const a of initialAddons) addAddon(a.label, a.cents)
   const addonTools = el('div', '', 'variant-actions')
   addonTools.append(button('Ajouter une option', () => addAddon()))
@@ -591,7 +615,9 @@ function productEditor(list, item, pack) {
   const publicationHeading = el('div', '', 'publication-heading')
   publicationHeading.append(el('h2', 'Publication'))
   if (item && !item.pack) {
-    const stockLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), { href: '#stock/' + item.slug })
+    const stockLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), {
+      href: '#stock/' + item.slug,
+    })
     stockLink.append('Gérer le stock')
     stockLink.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
     publicationHeading.append(stockLink)
@@ -685,6 +711,7 @@ function productEditor(list, item, pack) {
 let chosenGroup,
   stockQuery = ''
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
 function parseOptionLabel(label) {
   const map = new Map()
   for (const part of (label || '').split('·')) {
@@ -693,6 +720,7 @@ function parseOptionLabel(label) {
   }
   return map
 }
+
 function openReconfigureDialog(product, item, unit) {
   const options = product.options || []
   if (!options.length) return
@@ -711,7 +739,9 @@ function openReconfigureDialog(product, item, unit) {
     const sel = el('select')
     sel.add(new Option('— Aucune —', ''))
     for (const v of opt.values) sel.add(new Option(v, v))
-    const matched = opt.values.find((v) => v.toLowerCase() === (current.get(opt.name.toLowerCase()) || '').toLowerCase())
+    const matched = opt.values.find(
+      (v) => v.toLowerCase() === (current.get(opt.name.toLowerCase()) || '').toLowerCase(),
+    )
     sel.value = matched || ''
     lbl.append(sel)
     fields.append(lbl)
@@ -737,6 +767,7 @@ function openReconfigureDialog(product, item, unit) {
   dialog.replaceChildren(form)
   dialog.showModal()
 }
+
 function inventoryUnits(item, row, product) {
   const details = el('div', '', 'inventory')
   const summary = el('h3')
@@ -839,12 +870,15 @@ function inventoryUnits(item, row, product) {
   }
   return apply
 }
+
 function renderUnits(list, product) {
   const links = el('div', '', 'product-links')
   const back = Object.assign(el('a', '', 'back-link'), { href: '#stock' })
   back.innerHTML = '<svg aria-hidden="true"><use href="#arrow"/></svg>'
   back.append('Retour au stock')
-  const prodLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), { href: '#produits/' + product.slug })
+  const prodLink = Object.assign(el('a', '', 'pref-link nav-pill-link'), {
+    href: '#produits/' + product.slug,
+  })
   prodLink.append('Gérer le produit')
   prodLink.insertAdjacentHTML('beforeend', '<svg aria-hidden="true"><use href="#arrow"/></svg>')
   links.append(back, prodLink)
@@ -858,9 +892,7 @@ function renderUnits(list, product) {
   layout.append(rail, units)
   const allGroups = data.stock.filter((item) => item.product === product.id)
   const hasOptions = (product.options || []).length > 0
-  const groups = hasOptions
-    ? allGroups.filter((g) => g.units.length > 0)
-    : allGroups
+  const groups = hasOptions ? allGroups.filter((g) => g.units.length > 0) : allGroups
   const tags = data.tagOptions.find((x) => x.product === product.id)
   if (tags && allGroups.some((g) => g.pool)) tagEditor(list, tags, allGroups)
   if (hasOptions) {
@@ -872,7 +904,11 @@ function renderUnits(list, product) {
       const title = el('div')
       title.append(
         el('h2', 'Ajouter du stock'),
-        el('p', 'Choisissez les options de chaque appareil — la configuration est créée automatiquement.', 'options-helper'),
+        el(
+          'p',
+          'Choisissez les options de chaque appareil — la configuration est créée automatiquement.',
+          'options-helper',
+        ),
       )
       const btns = el('div', '', 'unit-form-actions')
       btns.append(
@@ -975,10 +1011,7 @@ function renderUnits(list, product) {
           })
         }
       }
-      quick.append(
-        el('h2', batch ? 'Ajouter un lot d’exemplaires' : 'Ajouter un exemplaire'),
-        form,
-      )
+      quick.append(el('h2', batch ? 'Ajouter un lot d’exemplaires' : 'Ajouter un exemplaire'), form)
       ;(batch ? serials : serial).focus()
     }
     renderQuickIdle()

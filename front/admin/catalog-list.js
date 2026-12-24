@@ -62,12 +62,14 @@ for (const [k, name] of Object.entries({
   $('catalogFilters').append(btn)
 }
 $('findProduct').oninput = productList
+
 function actionButton(label, fn) {
   const b = makeText('button', label)
   b.type = 'button'
   b.onclick = fn
   return b
 }
+
 function field(label, value, type = 'text') {
   const input = document.createElement('input')
   input.type = type

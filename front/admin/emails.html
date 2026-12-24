@@ -1,25 +1,57 @@
 <dialog id="emails" aria-labelledby="mailTitle">
-<div class="orders-top mail-header"><h1 id="mailTitle" tabindex="-1">Modèles d’e‑mails</h1>
-<div class="mail-header-actions"><div class="mail-choice"><select id="mailKind" aria-label="Modèle d’e-mail" data-icon="list"></select></div><button type="button" class="pref-link" id="closeTemplates">Fermer</button></div></div>
-<div class="mail-grid">
-<form id="mailForm" class="co-panel">
-<div class="mail-bar"><h2>Contenu</h2><button type="button" id="mailRestore">Rétablir le modèle</button></div>
-<p id="mailContext"></p>
-<label for="mailSubject">Objet</label>
-<input id="mailSubject" required maxlength="150" autocomplete="off">
-<div class="mail-bar"><label for="mailBody">Message</label>
-<div class="mail-insert"><select id="mailToken" aria-label="Insérer une variable"><option value="">Insérer une variable</option></select></div></div>
-<textarea id="mailBody" rows="9" required maxlength="4000"></textarea>
-<p id="mailStatus" role="status"></p>
-<div class="mail-buttons"><button type="button" id="mailCancel">Annuler</button><button id="mailSave" class="basket-save">Enregistrer</button></div>
-</form>
-<section class="co-panel mail-side">
-<div class="mail-bar"><h2>Aperçu</h2><div id="mailScenario"><select aria-label="Exemple de paiement" id="mailPayment"><option value="0">Carte bancaire</option><option value="9">Bitcoin</option><option value="1">Espèces au retrait</option><option value="3">Virement bancaire</option></select></div></div>
-<h3 id="mailPreviewSubject"></h3>
-<p id="mailEnvelope"></p><div class="mail-letter">
-<div class="doc-brand"><img src="assets/logo-paper.svg" alt="">RecyTech</div>
-<div id="mailText"></div>
-<div id="mailSummary"></div>
-<span id="mailLink">Suivre ma commande</span>
-</div>
-</section></div></dialog>
+  <div class="orders-top mail-header">
+    <h1 id="mailTitle" tabindex="-1">Modèles d’e‑mails</h1>
+    <div class="mail-header-actions">
+      <div class="mail-choice">
+        <select id="mailKind" aria-label="Modèle d’e-mail" data-icon="list"></select>
+      </div>
+      <button type="button" class="pref-link" id="closeTemplates">Fermer</button>
+    </div>
+  </div>
+  <div class="mail-grid">
+    <form id="mailForm" class="co-panel">
+      <div class="mail-bar">
+        <h2>Contenu</h2>
+        <button type="button" id="mailRestore">Rétablir le modèle</button>
+      </div>
+      <p id="mailContext"></p>
+      <label for="mailSubject">Objet</label>
+      <input id="mailSubject" required maxlength="150" autocomplete="off" />
+      <div class="mail-bar">
+        <label for="mailBody">Message</label>
+        <div class="mail-insert">
+          <select id="mailToken" aria-label="Insérer une variable">
+            <option value="">Insérer une variable</option>
+          </select>
+        </div>
+      </div>
+      <textarea id="mailBody" rows="9" required maxlength="4000"></textarea>
+      <p id="mailStatus" role="status"></p>
+      <div class="mail-buttons">
+        <button type="button" id="mailCancel">Annuler</button
+        ><button id="mailSave" class="basket-save">Enregistrer</button>
+      </div>
+    </form>
+    <section class="co-panel mail-side">
+      <div class="mail-bar">
+        <h2>Aperçu</h2>
+        <div id="mailScenario">
+          <select aria-label="Exemple de paiement" id="mailPayment">
+            <option value="0">Carte bancaire</option>
+            <option value="9">Bitcoin</option>
+            <option value="1">Espèces au retrait</option>
+            <option value="3">Virement bancaire</option>
+          </select>
+        </div>
+      </div>
+      <h3 id="mailPreviewSubject"></h3>
+      <p id="mailEnvelope"></p>
+      <div class="mail-letter">
+        <div class="doc-brand"><img src="assets/logo-paper.svg" alt="" />RecyTech</div>
+        <div id="mailText"></div>
+        <div id="mailSummary"></div>
+        <span id="mailLink">Suivre ma commande</span>
+      </div>
+    </section>
+  </div>
+</dialog>

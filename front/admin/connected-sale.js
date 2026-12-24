@@ -12,11 +12,13 @@ $('manualToggle').onclick = () => {
   renderSale()
 }
 $('manualAmount').oninput = renderSale
+
 function manualDiscount() {
   return Math.round(($('manualAmount').valueAsNumber || 0) * 100)
 }
 let saleItems = [],
   saleKey
+
 function openSale() {
   saleItems = []
   saleKey = crypto.randomUUID()
@@ -29,6 +31,7 @@ function openSale() {
   $('manualToggle').setAttribute('aria-expanded', 'false')
   setSaleMode(true)
 }
+
 function saleScan(code) {
   stopScanner()
   $('saleSearch').value = code
@@ -50,6 +53,7 @@ $('saleSearch').setAttribute('aria-label', 'Rechercher un produit')
 for (const b of $('saleModes').children) {
   b.onclick = () => setSaleMode(b.dataset.mode !== 'ship', b.dataset.mode === 'now')
 }
+
 function setSaleMode(pickup, now = false) {
   immediateSale = now
   for (const id of ['saleFirst', 'saleLast', 'saleEmail']) $(id).required = !now
@@ -76,6 +80,7 @@ function setSaleMode(pickup, now = false) {
       )
   $('salePay').onchange()
 }
+
 function saleHitsList() {
   const box = $('saleHits'),
     term = normalizeSearch($('saleSearch').value)
@@ -159,6 +164,7 @@ $('salePay').onchange = () => {
 }
 $('salePaid').onchange = renderSale
 $('saleCancel').onclick = () => (location.hash = 'commandes')
+
 function renderSale() {
   const rows = $('saleRows')
   rows.replaceChildren()

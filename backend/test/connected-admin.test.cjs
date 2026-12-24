@@ -16,6 +16,7 @@ const input = () => ({
   paid: true,
   expected: 3500,
 })
+
 function setup(t) {
   const db = database(':memory:')
   db.run(
@@ -24,6 +25,7 @@ function setup(t) {
   t.after(() => db.close())
   return db
 }
+
 function action(db, ref, action, fields = {}) {
   const row = db.one('SELECT version FROM orders WHERE ref=?', ref)
   db.transaction(() => operate(db, user.name, { ref, action, version: row.version, ...fields }))
@@ -92,7 +94,9 @@ test('private shop rules are versioned and only change new quotes', (t) => {
   assert.throws(() => save(db, user, cfg))
   assert.equal(quote(db, order).total, 3325)
   assert.equal(dashboard(db).orders[0].totalCents, 3150)
-  assert.throws(() => save(db, user, { revision: rules(db).revision, card: false, transfer: false }))
+  assert.throws(() =>
+    save(db, user, { revision: rules(db).revision, card: false, transfer: false }),
+  )
 })
 test('inventory movements reject stale changes and protect retired stock', (t) => {
   const db = setup(t)
@@ -222,7 +226,12 @@ test('staff manual sale records per-unit universal add-ons', (t) => {
       grams: kb.variants[0].grams,
       published: true,
       addons: [{ label: 'Repose-poignet', cents: 100 }],
-      variants: kb.variants.map((v) => ({ code: v.code, label: v.label, cents: v.cents, grams: v.grams })),
+      variants: kb.variants.map((v) => ({
+        code: v.code,
+        label: v.label,
+        cents: v.cents,
+        grams: v.grams,
+      })),
     })
   })
   const ref = db.transaction(() =>
@@ -262,7 +271,12 @@ test('tracked share links count human clicks, ignore bots and attribute customer
   const links = require('../share-links.cjs')
   const { create } = require('../orders.cjs')
   db.transaction(() => {
-    links.save(db, user.name, { action: 'save', label: 'Instagram bio', slug: 'instagram', target: 'hp240c' })
+    links.save(db, user.name, {
+      action: 'save',
+      label: 'Instagram bio',
+      slug: 'instagram',
+      target: 'hp240c',
+    })
     assert.equal(links.resolve(db, 'instagram').target, 'hp240c')
     assert.equal(links.recordClick(db, 'instagram', 'cust-1', 'Mozilla/5.0'), true)
     assert.equal(links.recordClick(db, 'instagram', 'cust-2', 'Googlebot/2.1'), false)

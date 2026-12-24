@@ -1,21 +1,59 @@
 <main class="shell" id="cartPage" hidden>
-<a class="back-link" id="continueShopping" href="#catalogue"><svg aria-hidden="true"><use href="#arrow"/></svg>Continuer mes achats</a>
-<h1 id="cartTitle" tabindex="-1">Mon panier</h1>
-<div class="basket-layout" id="cartLayout">
-<section class="basket-lines" id="cartItems" aria-label="Articles du panier"></section>
-<aside class="basket-summary">
-<h2>Récapitulatif</h2>
-<p><span>Sous-total (<span id="itemCount"></span>)</span><strong id="cartTotal"></strong></p>
-<!-- promo -->
-<fieldset id="shippingOptions">
-<legend><span class="delivery-title">Mode de livraison<span id="helpWrap"><button type="button" id="feeHelp" aria-label="Tarifs de livraison" aria-describedby="feeTip" aria-expanded="false" aria-controls="feeTip"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.3"/></svg></button><span id="feeTip" role="tooltip" hidden>Par colis, emballage compris<br>Jusqu’à 10 kg inclus : 12.00 CHF<br>Au-delà de 10 kg : 21.00 CHF</span></span></span></legend>
-<label><input type="radio" name="delivery" id="ship" checked><span>Livraison</span><strong id="deliveryCost"></strong></label>
-<label><input type="radio" name="delivery" id="pickup"><span>Retrait sur rendez-vous</span><strong>Gratuit</strong></label>
-</fieldset>
-<p id="estimatedDelivery" class="estimated-delivery" role="status" hidden></p>
-<p class="basket-total"><span>Total</span><strong id="grandTotal" role="status"></strong></p>
-<button id="orderButton" class="basket-next">Passer commande<svg aria-hidden="true"><use href="#arrow"/></svg></button>
-</aside>
-</div>
-<section id="cartEmpty" class="basket-empty" hidden><svg aria-hidden="true"><use href="#bag"/></svg><h2>Votre panier est vide</h2><p>Retrouvez les appareils disponibles dans la boutique.</p><a href="#catalogue">Voir les produits</a></section>
+  <a class="back-link" id="continueShopping" href="#catalogue"
+    ><svg aria-hidden="true"><use href="#arrow" /></svg>Continuer mes achats</a
+  >
+  <h1 id="cartTitle" tabindex="-1">Mon panier</h1>
+  <div class="basket-layout" id="cartLayout">
+    <section class="basket-lines" id="cartItems" aria-label="Articles du panier"></section>
+    <aside class="basket-summary">
+      <h2>Récapitulatif</h2>
+      <p>
+        <span>Sous-total (<span id="itemCount"></span>)</span><strong id="cartTotal"></strong>
+      </p>
+      <!-- promo -->
+      <fieldset id="shippingOptions">
+        <legend>
+          <span class="delivery-title"
+            >Mode de livraison<span id="helpWrap"
+              ><button
+                type="button"
+                id="feeHelp"
+                aria-label="Tarifs de livraison"
+                aria-describedby="feeTip"
+                aria-expanded="false"
+                aria-controls="feeTip"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5M12 7.5v.3" />
+                </svg></button
+              ><span id="feeTip" role="tooltip" hidden
+                >Par colis, emballage compris<br />Jusqu’à 10 kg inclus : 12.00 CHF<br />Au-delà de 10 kg
+                : 21.00 CHF</span
+              ></span
+            ></span
+          >
+        </legend>
+        <label
+          ><input type="radio" name="delivery" id="ship" checked /><span>Livraison</span
+          ><strong id="deliveryCost"></strong
+        ></label>
+        <label
+          ><input type="radio" name="delivery" id="pickup" /><span>Retrait sur rendez-vous</span
+          ><strong>Gratuit</strong></label
+        >
+      </fieldset>
+      <p id="estimatedDelivery" class="estimated-delivery" role="status" hidden></p>
+      <p class="basket-total"><span>Total</span><strong id="grandTotal" role="status"></strong></p>
+      <button id="orderButton" class="basket-next">
+        Passer commande<svg aria-hidden="true"><use href="#arrow" /></svg>
+      </button>
+    </aside>
+  </div>
+  <section id="cartEmpty" class="basket-empty" hidden>
+    <svg aria-hidden="true"><use href="#bag" /></svg>
+    <h2>Votre panier est vide</h2>
+    <p>Retrouvez les appareils disponibles dans la boutique.</p>
+    <a href="#catalogue">Voir les produits</a>
+  </section>
 </main>
