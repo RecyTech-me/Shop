@@ -377,7 +377,7 @@ function productEditor(list, item, pack) {
     fields.append(label)
     return box
   })
-  const priceFields = el('div', '', 'co-fields')
+  const priceFields = el('div', '', 'co-fields product-base-price')
   const basePrice = field(
     priceFields,
     'Prix en CHF',

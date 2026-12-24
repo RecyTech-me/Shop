@@ -1006,22 +1006,31 @@
   min-height: 44px;
   padding: 0 22px;
 }
+.connected-admin .product-base-price label {
+  max-width: 240px;
+}
+.connected-admin .product-base-price input {
+  appearance: textfield;
+}
+.connected-admin .product-base-price input::-webkit-inner-spin-button {
+  appearance: none;
+}
 .connected-admin .options-helper {
-  margin: 14px 0 14px;
+  margin: 14px 0 16px;
   font-size: 14px;
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 .connected-admin .option-groups {
   display: grid;
   gap: 14px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .connected-admin .option-group-card {
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--paper);
+  background: #f8faf6;
   display: grid;
   gap: 12px;
 }
@@ -1035,6 +1044,12 @@
 .connected-admin .option-group-head label {
   flex: 1 1 220px;
   min-width: 0;
+}
+.connected-admin .option-group-head .link-delete {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
 }
 .connected-admin .option-group-head input,
 .connected-admin .option-value-adder input {
@@ -1071,26 +1086,33 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px 5px 13px;
+  padding: 4px 7px 4px 12px;
+  min-height: 30px;
   border-radius: 999px;
   background: #e3f2df;
-  color: var(--ink);
+  color: var(--green);
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.2;
 }
 .connected-admin .option-pill button {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: transparent;
   color: var(--green);
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1;
 }
 .connected-admin .option-pill button:hover {
-  background: #cfe6ca;
+  background: #cbe5c5;
 }
 .connected-admin .option-value-adder {
   display: flex;
@@ -1104,8 +1126,15 @@
 .connected-admin .option-value-adder .nav-pill-link {
   min-height: 44px;
   padding: 0 16px;
+  color: var(--green);
+  background: white;
+  border-color: var(--line);
   white-space: nowrap;
   flex-shrink: 0;
+}
+.connected-admin .option-value-adder .nav-pill-link:hover {
+  background: #f1f8ee;
+  border-color: var(--green);
 }
 .connected-admin .stock-quick-add {
   margin-bottom: 18px;
@@ -1311,8 +1340,17 @@
   justify-content: flex-start;
 }
 .connected-admin .variant-add button:first-child {
-  background: var(--tint);
-  border-color: transparent;
+  background: white;
+  color: var(--green);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 18px;
+  min-height: 42px;
+  font-weight: 700;
+}
+.connected-admin .variant-add button:first-child:hover {
+  background: #f1f8ee;
+  border-color: var(--green);
 }
 .connected-admin .variant-actions button:hover {
   border-color: var(--green);
