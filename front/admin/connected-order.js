@@ -148,46 +148,64 @@ function connectedOrder(o) {
   $('correspondence').hidden = false
   $('contactClient').hidden = !!o.archived || !o.contactEmail
   $('mailHistory').replaceChildren()
+  $('mailHistory').className = 'rt-mail-history'
+  const fmtMailTime = (ts) => {
+    const d = new Date(ts)
+    if (Number.isNaN(d.getTime())) return String(ts || '')
+    return (
+      d.toLocaleDateString('fr-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+      ' · ' +
+      d.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })
+    )
+  }
   for (const m of o.mail || []) {
     if (o.archived || m.historical) {
-      $('mailHistory').append(
-        el(
-          'p',
-          [
-            m.audience === 'team' ? 'Équipe' : 'Client',
-            m.status === 'sent' ? 'Envoyé' : m.status,
-            m.sent,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-        ),
-      )
+      const card = el('div', '', 'rt-history-card rt-mail-card')
+      const top = el('div', '', 'rt-history-top')
+      const who = el('span', m.audience === 'team' ? 'Équipe' : 'Client', 'rt-history-badge')
+      who.dataset.tone = 'info'
+      const st = el('span', m.status === 'sent' ? 'Envoyé' : m.status || 'Archivé', 'rt-history-badge')
+      st.dataset.tone = m.status === 'sent' ? 'ready' : 'warn'
+      top.append(who, st)
+      if (m.sent) top.append(el('time', fmtMailTime(m.sent), 'rt-history-time'))
+      card.append(top)
+      $('mailHistory').append(card)
       continue
     }
-    const row = el('details')
-    row.append(
-      el('summary', m.subject + ' · ' + new Date(m.created).toLocaleString('fr-CH')),
-      el(
-        'small',
-        m.recipient +
-          ' · ' +
-          (m.sent ? 'Envoyé' : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
-      ),
-      el('p', m.body),
+    const row = el('details', '', 'rt-mail-item')
+    const sum = el('summary')
+    const head = el('div', '', 'rt-mail-summary')
+    const st = el(
+      'span',
+      m.sent ? 'Envoyé' : data.external ? 'En attente' : 'Local',
+      'rt-history-badge',
     )
-    if (m.invoice || m.delivery)
-      row.append(
-        el(
-          'small',
-          [m.invoice ? 'Facture.pdf' : '', m.delivery ? 'Livraison.pdf' : '']
-            .filter(Boolean)
-            .join(' · '),
-        ),
-      )
-    row.append(button('Renvoyer', () => composeMessage(o, save, m)))
+    st.dataset.tone = m.sent ? 'ready' : data.external ? 'warn' : 'info'
+    head.append(el('strong', m.subject), st, el('time', fmtMailTime(m.created), 'rt-history-time'))
+    sum.append(head)
+    const bodyWrap = el('div', '', 'rt-mail-body')
+    const meta = el('div', '', 'rt-history-meta')
+    meta.append(
+      el('span', 'À : ' + m.recipient),
+      el(
+        'span',
+        m.sent ? 'Envoyé' : data.external ? 'En attente d’envoi' : 'Enregistré localement',
+      ),
+    )
+    bodyWrap.append(meta, el('p', m.body, 'rt-mail-text'))
+    const foot = el('div', '', 'rt-mail-foot')
+    if (m.invoice || m.delivery) {
+      const files = el('div', '', 'rt-mail-files')
+      if (m.invoice) files.append(el('span', 'Facture.pdf', 'option-pill'))
+      if (m.delivery) files.append(el('span', 'Livraison.pdf', 'option-pill'))
+      foot.append(files)
+    }
+    foot.append(button('Renvoyer', () => composeMessage(o, save, m), 'nav-pill-link'))
+    bodyWrap.append(foot)
+    row.append(sum, bodyWrap)
     $('mailHistory').append(row)
   }
-  if (!o.mail?.length) $('mailHistory').append(el('p', 'Aucun message enregistré.'))
+  if (!o.mail?.length) $('mailHistory').append(el('p', 'Aucun message enregistré.', 'rt-history-empty'))
   $('contactClient').onclick = () => composeMessage(o, save)
   $('trackTitle').focus({ preventScroll: true })
   window.scrollTo(0, 0)

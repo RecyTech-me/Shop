@@ -87,23 +87,35 @@ function drawCases(o, save) {
       }
     }
     if (c.history?.length) {
-      const history = el('details')
-      history.append(el('summary', 'Historique de la demande'))
-      for (const h of c.history)
-        history.append(
-          el(
-            'p',
-            [
-              new Date(h.created).toLocaleString('fr-CH'),
-              h.actor,
-              h.label,
-              h.cents ? money(h.cents) : '',
-              h.note,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          ),
-        )
+      const history = el('details', '', 'rt-history-details')
+      history.append(el('summary', 'Historique de la demande (' + c.history.length + ')'))
+      const timeline = el('div', '', 'rt-timeline')
+      for (const h of c.history) {
+        const d = new Date(h.created)
+        const when =
+          d.toLocaleDateString('fr-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+          ' · ' +
+          d.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })
+        const item = el('article', '', 'rt-history-item')
+        item.dataset.tone = h.cents ? 'warn' : 'info'
+        const card = el('div', '', 'rt-history-card')
+        const top = el('div', '', 'rt-history-top')
+        const badge = el('span', h.label, 'rt-history-badge')
+        badge.dataset.tone = h.cents ? 'warn' : 'info'
+        top.append(badge)
+        if (h.cents) top.append(el('strong', money(h.cents), 'rt-history-subject'))
+        top.append(el('time', when, 'rt-history-time'))
+        card.append(top)
+        if (h.note) card.append(el('p', h.note, 'rt-history-detail'))
+        if (h.actor) {
+          const foot = el('div', '', 'rt-history-meta')
+          foot.append(el('span', 'Par ' + h.actor))
+          card.append(foot)
+        }
+        item.append(card)
+        timeline.append(item)
+      }
+      history.append(timeline)
       box.append(history)
     }
     $('caseList').append(box)

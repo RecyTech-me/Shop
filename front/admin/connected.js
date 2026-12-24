@@ -287,35 +287,83 @@ $('historyQuery').oninput = () => {
   const q = normalizeSearch($('historyQuery').value)
   const list = $('historyRows')
   list.replaceChildren()
-  const labels = {
-    'block-unit': 'Blocage',
-    'unblock-unit': 'Déblocage',
-    'add-unit': 'Entrée en stock',
-    'move-unit': 'Mouvement',
-    'exit-unit': 'Sortie SAV',
-    'return-unit': 'Retour en stock',
-    price: 'Prix',
-    reconcile: 'Vérification',
-    'resume-stock': 'Remise en stock',
-    'assign-tag': 'Attribution',
+  list.className = 'rt-timeline'
+  const meta = {
+    'add-unit': ['Entrée en stock', 'ready'],
+    'return-unit': ['Retour en stock', 'ready'],
+    'resume-stock': ['Remise en stock', 'ready'],
+    'unblock-unit': ['Déblocage', 'ready'],
+    'block-unit': ['Blocage', 'warn'],
+    'move-unit': ['Mouvement', 'info'],
+    'reconfigure-unit': ['Options modifiées', 'info'],
+    'assign-tag': ['Attribution', 'info'],
+    price: ['Prix modifié', 'info'],
+    reconcile: ['Vérification', 'info'],
+    'exit-unit': ['Sortie SAV', 'danger'],
   }
+  const opLabels = {
+    transfer: ['Changement de configuration', 'info'],
+    exit: ['Sortie du stock', 'danger'],
+    hold: ['Mise en attente', 'warn'],
+    free: ['Remise disponible', 'ready'],
+    serial: ['Numéro corrigé', 'info'],
+  }
+  const fmtTime = (ts) => {
+    const d = new Date(ts)
+    return (
+      d.toLocaleDateString('fr-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+      ' · ' +
+      d.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })
+    )
+  }
+  let shown = 0
   for (const m of data.movements) {
     const group = m.action.endsWith('-unit')
       ? data.stock.find((g) => g.units.some((u) => u.id === Number(m.target)))
       : null
     const unit = group?.units.find((u) => u.id === Number(m.target))
-    const line = [
-      new Date(m.created).toLocaleString('fr-CH'),
-      m.actor,
-      labels[m.action] || m.action,
-      group?.name,
-      unit?.identifier || m.target,
-    ]
+    let [label, tone] = meta[m.action] || [m.action, 'info']
+    let subject = unit?.identifier || (group ? group.name : '')
+    let detail = ''
+    const rawTarget = String(m.target || '')
+    if (!unit && rawTarget.includes(' · ')) {
+      const parts = rawTarget.split(' · ')
+      subject = parts[0]
+      if (m.action === 'move-unit' && opLabels[parts[1]]) {
+        ;[label, tone] = opLabels[parts[1]]
+        detail = parts.slice(2).join(' · ')
+      } else {
+        detail = parts.slice(1).join(' · ')
+      }
+    } else if (!unit) {
+      subject = rawTarget === 'legacy' ? 'Migration historique' : rawTarget
+    } else if (group) {
+      detail = group.name + (group.label && group.label !== 'Configuration standard' ? ' · ' + group.label : '')
+    }
+    const searchable = [fmtTime(m.created), m.actor, label, subject, detail, group?.name, rawTarget]
       .filter(Boolean)
-      .join(' · ')
-    if (normalizeSearch(line).includes(q)) list.append(el('p', line))
+      .join(' ')
+    if (q && !normalizeSearch(searchable).includes(q)) continue
+    shown++
+    const item = el('article', '', 'rt-history-item')
+    item.dataset.tone = tone
+    const card = el('div', '', 'rt-history-card')
+    const top = el('div', '', 'rt-history-top')
+    const badge = el('span', label, 'rt-history-badge')
+    badge.dataset.tone = tone
+    top.append(badge)
+    if (subject) top.append(el('strong', subject, 'rt-history-subject'))
+    top.append(el('time', fmtTime(m.created), 'rt-history-time'))
+    card.append(top)
+    if (detail) card.append(el('p', detail, 'rt-history-detail'))
+    const foot = el('div', '', 'rt-history-meta')
+    if (m.actor) foot.append(el('span', 'Par ' + m.actor))
+    if (group && !detail.includes(group.name)) foot.append(el('span', group.name))
+    if (foot.childElementCount) card.append(foot)
+    item.append(card)
+    list.append(item)
   }
-  if (!list.childElementCount) list.append(el('p', 'Aucun mouvement trouvé.'))
+  if (!shown) list.append(el('p', 'Aucun mouvement trouvé.', 'rt-history-empty'))
 }
 $('historyBtn').onclick = () => (location.hash = 'stock/historique')
 $('manageCategories').onclick = () => {
