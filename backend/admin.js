@@ -808,7 +808,7 @@ function renderUnits(list, product) {
     choices.append(choice)
     rows.push({ filter, row, choice, id: item.id })
     const add = button('Ajouter un exemplaire', () => {
-      const form = el('form', '', 'co-fields')
+      const form = el('form', '', 'co-fields unit-add-form')
       const field = el('label', 'Service Tag ou numéro de série', 'wide'),
         serial = el('input')
       field.append(serial)
@@ -820,7 +820,11 @@ function renderUnits(list, product) {
       }
       const label = el('label', 'Sans numéro de série', 'co-check')
       label.prepend(missing)
-      form.append(field, label, el('button', 'Enregistrer', 'basket-save'), button('Annuler', draw))
+      const bar = el('div', '', 'unit-form-bar wide')
+      const btns = el('div', '', 'unit-form-actions')
+      btns.append(button('Annuler', draw, 'nav-pill-link'), el('button', 'Enregistrer', 'basket-save'))
+      bar.append(label, btns)
+      form.append(field, bar)
       form.onsubmit = (e) => {
         e.preventDefault()
         api('stock', { variant: item.id, serial: serial.value, noSerial: missing.checked })
@@ -832,11 +836,16 @@ function renderUnits(list, product) {
     actions.append(
       add,
       button('Ajouter un lot', () => {
-        const form = el('form', '', 'co-fields')
+        const form = el('form', '', 'co-fields unit-add-form')
         const label = el('label', 'Numéros de série (un par ligne, 100 maximum)', 'wide')
         const serials = Object.assign(el('textarea'), { required: true, rows: 5 })
         label.append(serials)
-        form.append(label, el('button', 'Enregistrer le lot', 'basket-save'), button('Annuler', draw))
+        const btns = el('div', '', 'unit-form-actions wide')
+        btns.append(
+          button('Annuler', draw, 'nav-pill-link'),
+          el('button', 'Enregistrer le lot', 'basket-save'),
+        )
+        form.append(label, btns)
         form.onsubmit = (e) => {
           e.preventDefault()
           api('stock', {

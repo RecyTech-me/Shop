@@ -976,6 +976,36 @@
 .connected-admin .unit-price input::-webkit-inner-spin-button {
   appearance: none;
 }
+.connected-admin .unit-add-form {
+  padding-top: 4px;
+}
+.connected-admin .unit-form-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.connected-admin .unit-form-bar .co-check {
+  margin: 0;
+}
+.connected-admin .unit-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.connected-admin .unit-form-actions .nav-pill-link {
+  min-height: 44px;
+  padding: 0 18px;
+}
+.connected-admin .unit-form-actions .basket-save {
+  width: auto;
+  min-height: 44px;
+  padding: 0 22px;
+}
 @container (max-width:520px) {
   .connected-admin .unit-entry .unit-code {
     flex-basis: calc(100% - 44px);

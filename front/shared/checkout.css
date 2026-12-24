@@ -147,6 +147,7 @@
 .co-methods input,
 .co-check input {
   margin: 0;
+  padding: 0;
   flex: none;
   appearance: none;
   width: 18px;
