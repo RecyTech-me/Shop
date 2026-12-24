@@ -153,6 +153,8 @@ function editCampaign(c) {
   $('promoEnd').value = c?.end || ''
   $('promoLimit').value = c?.limit || ''
   $('promoMinimum').value = c?.minimum ? c.minimum / 100 : ''
+  if ($('promoPartner')) $('promoPartner').value = c?.partner || ''
+  if ($('promoCommission')) $('promoCommission').value = c?.commission ? c.commission / 100 : ''
   $('promoEnabled').checked = c?.enabled ?? true
   promoUnits()
   drawScope(c)
@@ -176,6 +178,8 @@ $('promoForm').onsubmit = (e) => {
     enabled: $('promoEnabled').checked,
     minimum: Math.round(Number($('promoMinimum').value) * 100),
     limit: Number($('promoLimit').value),
+    partner: $('promoPartner')?.value.trim() || '',
+    commission: Math.round(Number($('promoCommission')?.value || 0) * 100),
     uses: old?.uses || 0,
     start: $('promoStart').value,
     end: $('promoEnd').value,

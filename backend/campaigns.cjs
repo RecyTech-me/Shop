@@ -13,13 +13,29 @@ function list(db) {
         end: c.end || '',
         limit: c.limit || 0,
         minimum: c.minimum || 0,
+        partner: c.partner || '',
+        commission: c.commission || 0,
         uses: (c.uses || 0) + used,
         revision: digest(rules),
       }
     })
 }
 function save(db, user, input) {
-  const { code, kind, amount, enabled, scope, include, exclude, start, end, limit, minimum } = input
+  const {
+    code,
+    kind,
+    amount,
+    enabled,
+    scope,
+    include,
+    exclude,
+    start,
+    end,
+    limit,
+    minimum,
+    partner = '',
+    commission = 0,
+  } = input
   check(typeof code === 'string' && /^[A-Z0-9_-]{1,32}$/.test(code))
   const row = db.one('SELECT rules FROM promotions WHERE code=?', code)
   check(
@@ -35,6 +51,10 @@ function save(db, user, input) {
       amount > 0,
   )
   check(typeof enabled === 'boolean' && integer(limit, 999999) && integer(minimum, 99999900))
+  check(
+    typeof partner === 'string' && partner.trim().length <= 80 && !partner.includes('\0') && integer(commission, 10000),
+    'Commission partenaire invalide.',
+  )
   const date = (s) =>
     s === '' ||
     (typeof s === 'string' &&
@@ -71,6 +91,8 @@ function save(db, user, input) {
     end,
     limit,
     minimum,
+    partner: partner.trim(),
+    commission,
     uses,
   })
   db.run(

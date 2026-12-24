@@ -3,15 +3,41 @@ function netReceived(o) {
   if (o.payment !== 'paid') return 0
   return (o.received ?? Math.round(orderAmounts(o.method, o).total * 100)) - recordedCents(o)
 }
-const methodName = (key) => (key === 'cash' ? 'Espèces' : checkoutMethods[key])
+function itemsSubtotalCents(o) {
+  if (o.subtotalCents != null) return o.subtotalCents
+  return Math.round(orderAmounts(o.method, o).subtotal * 100)
+}
+function promoCodeOf(o) {
+  return typeof o.promo === 'string' ? o.promo : o.promo?.code || ''
+}
+function partnerCampaign(o) {
+  const code = promoCodeOf(o)
+  if (!code || typeof campaigns === 'undefined') return null
+  return campaigns.find((c) => c.code === code) || null
+}
+function stripeFeeCents(o) {
+  if (o.payment !== 'paid' || o.method !== 'card') return 0
+  const gross = netReceived(o)
+  return gross > 0 ? Math.round(gross * 0.029) + 30 : 0
+}
+function partnerCommissionCents(o) {
+  if (o.payment !== 'paid' || o.cancelled) return 0
+  const camp = partnerCampaign(o)
+  if (!camp?.commission) return 0
+  return Math.round(itemsSubtotalCents(o) * (camp.commission / 10000))
+}
+function accountingNetCents(o) {
+  return netReceived(o) - stripeFeeCents(o) - partnerCommissionCents(o)
+}
+const methodName = (key) => (key === 'cash' ? 'Espèces' : checkoutMethods[key] || 'Manuel')
 const deliveryName = (o) =>
   o.archived ? 'Historique' : o.immediate ? 'Sur place' : o.pickup ? 'Retrait' : 'Livraison'
 let filteredSales = []
-function statsBlock(title, rows) {
-  const section = makeText('section', '', 'co-panel')
+function statsBlock(title, rows, wide = false) {
+  const section = makeText('section', '', wide ? 'co-panel wide' : 'co-panel')
   section.append(makeText('h2', title))
-  for (const [name, value] of rows) {
-    const row = makeText('div', '', 'stats-row')
+  for (const [name, value, emphasis] of rows) {
+    const row = makeText('div', '', emphasis ? 'stats-row stats-row-total' : 'stats-row')
     row.append(makeText('span', name), makeText('b', value))
     section.append(row)
   }
@@ -22,7 +48,7 @@ function distribution(items, group, amount = false) {
   const map = new Map()
   for (const item of items) {
     const key = group(item)
-    map.set(key, (map.get(key) || 0) + (amount ? netReceived(item) : 1))
+    map.set(key, (map.get(key) || 0) + (amount ? accountingNetCents(item) : 1))
   }
   return [...map].map(([k, v]) => [k, amount ? format(v / 100) : v])
 }
@@ -51,14 +77,22 @@ function drawStats() {
     : dashCount(filteredSales.length, 'commande', 'commandes') + ' · Par date de commande'
   if (!filteredSales.length) return
   const paid = filteredSales.filter((o) => o.payment === 'paid')
-  const net = paid.reduce((s, o) => s + netReceived(o), 0)
-  statsBlock('Encaissements nets', [
-    ['Total', format(net / 100)],
+  const grossItems = paid.reduce((s, o) => s + itemsSubtotalCents(o), 0)
+  const received = paid.reduce((s, o) => s + netReceived(o), 0)
+  const fees = paid.reduce((s, o) => s + stripeFeeCents(o), 0)
+  const commissions = paid.reduce((s, o) => s + partnerCommissionCents(o), 0)
+  const net = received - fees - commissions
+  statsBlock('Synthèse comptable', [
+    ['Chiffre d’affaires brut (articles)', format(grossItems / 100)],
+    ['Encaissé clients', format(received / 100)],
+    ['Frais Stripe (2,9 % + 0.30)', fees ? '−' + format(fees / 100) : format(0)],
+    ['Commissions partenaires', commissions ? '−' + format(commissions / 100) : format(0)],
+    ['Montant net comptable', format(net / 100), true],
     ['Commandes payées', paid.length],
-    ['Panier moyen', paid.length ? format(net / paid.length / 100) : '—'],
+    ['Panier moyen (encaissé)', paid.length ? format(received / paid.length / 100) : '—'],
   ])
   statsBlock(
-    'Encaissements par moyen',
+    'Montant net par moyen',
     distribution(paid, (o) => methodName(o.method), true),
   )
   statsBlock(
@@ -70,6 +104,56 @@ function drawStats() {
   for (const o of paid)
     if (!o.cancelled) for (const x of o.lines) units.set(x.name, (units.get(x.name) || 0) + x.quantity)
   statsBlock('Meilleures ventes en unités', [...units].sort((a, b) => b[1] - a[1]).slice(0, 10))
+  const byPartner = new Map()
+  for (const o of paid) {
+    const comm = partnerCommissionCents(o)
+    if (!comm) continue
+    const label = partnerCampaign(o)?.partner || promoCodeOf(o)
+    byPartner.set(label, (byPartner.get(label) || 0) + comm)
+  }
+  if (byPartner.size) {
+    statsBlock(
+      'Commissions par partenaire',
+      [...byPartner].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, format(v / 100)]),
+    )
+  }
+  if (paid.length) {
+    const ledgerPanel = makeText('section', '', 'co-panel wide stats-ledger-panel')
+    ledgerPanel.append(makeText('h2', 'Détail comptable par commande'))
+    const table = makeText('div', '', 'orders-table stats-ledger')
+    const head = makeText('div', '', 'ledger-row ledger-head')
+    for (const col of ['Date', 'Commande', 'Paiement', 'Encaissé', 'Frais Stripe', 'Commission', 'Net'])
+      head.append(makeText('span', col))
+    table.append(head)
+    const sorted = [...paid].sort((a, b) => b.dates[0].localeCompare(a.dates[0]))
+    for (const o of sorted) {
+      const row = makeText('div', '', 'ledger-row')
+      const dateStr = o.dates[0].split('-').reverse().join('.')
+      const refLink = makeText('a', o.ref, 'ledger-ref')
+      refLink.href = '#dossier/' + o.ref
+      const fee = stripeFeeCents(o)
+      const comm = partnerCommissionCents(o)
+      const rcpt = netReceived(o)
+      const netVal = rcpt - fee - comm
+      const numCell = (val, mobileLabel) => {
+        const span = makeText('span', '', 'ledger-num')
+        span.append(makeText('b', val), makeText('small', mobileLabel))
+        return span
+      }
+      row.append(
+        makeText('span', dateStr, 'ledger-date'),
+        refLink,
+        makeText('span', methodName(o.method), 'ledger-method'),
+        numCell(format(rcpt / 100), 'Encaissé'),
+        numCell(fee ? '−' + format(fee / 100) : '—', 'Stripe'),
+        numCell(comm ? '−' + format(comm / 100) : '—', 'Comm.'),
+        numCell(format(netVal / 100), 'Net'),
+      )
+      table.append(row)
+    }
+    ledgerPanel.append(table)
+    $('statsPanels').append(ledgerPanel)
+  }
 }
 $('statsForm').onchange = drawStats
 $('statsForm').onsubmit = (e) => {
@@ -85,8 +169,13 @@ $('statsExport').onclick = () =>
       'Remise',
       'Paiement',
       'État du paiement',
-      'Total CHF',
-      'Encaissé net CHF',
+      'Total articles CHF',
+      'Total facturé CHF',
+      'Encaissé CHF',
+      'Frais Stripe CHF',
+      'Partenaire',
+      'Commission CHF',
+      'Net comptable CHF',
     ],
     ...filteredSales.map((o) => [
       o.ref,
@@ -95,7 +184,12 @@ $('statsExport').onclick = () =>
       deliveryName(o),
       methodName(o.method),
       paymentOf(o)[1],
+      (itemsSubtotalCents(o) / 100).toFixed(2),
       orderAmounts(o.method, o).total.toFixed(2),
       (netReceived(o) / 100).toFixed(2),
+      (stripeFeeCents(o) / 100).toFixed(2),
+      partnerCampaign(o)?.partner || '',
+      (partnerCommissionCents(o) / 100).toFixed(2),
+      (accountingNetCents(o) / 100).toFixed(2),
     ]),
   ])

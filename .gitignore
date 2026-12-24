@@ -16,3 +16,4 @@ private-documents/
 *.db-*
 rehearsal-*/
 poids.json
+__pycache__/

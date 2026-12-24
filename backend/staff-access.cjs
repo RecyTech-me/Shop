@@ -58,7 +58,8 @@ function restrict(view, user) {
             requests:
               o.requests?.map((r) => ({ refund: r.refund, recorded: r.recorded, status: r.status })) ||
               [],
-            lines: o.lines.map((l) => ({ name: l.name, quantity: l.quantity })),
+            promo: o.promo,
+            lines: o.lines.map((l) => ({ name: l.name, quantity: l.quantity, price: l.price, cents: l.cents })),
           }))
         : []
     view.reviews = []
@@ -83,7 +84,7 @@ function restrict(view, user) {
     view.traffic = { daily: [], referrers: [], products: [] }
   }
   if (!allowed('templates') && !allowed('orders')) view.templates = []
-  if (!allowed('promotions') && !allowed('orders')) view.campaigns = []
+  if (!allowed('promotions') && !allowed('orders') && !allowed('stats')) view.campaigns = []
   if (!allowed('settings') && !allowed('orders'))
     view.issuer = { name: view.issuer.name, support: view.issuer.support }
   return { ...view, rights: user.rights }
