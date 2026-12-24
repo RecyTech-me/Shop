@@ -377,67 +377,94 @@ function productEditor(list, item, pack) {
     fields.append(label)
     return box
   })
-  const variants = el('div')
-  function addVariant(v, generated = false) {
-    const row = el('fieldset', '', 'co-fields variant-entry')
-    const controls = el('div', '', 'wide variant-actions')
-    row.append(el('legend', 'Configuration'))
-    const code = field(row, 'Code unique', v?.code ?? (variants.childElementCount ? '' : 'base'), {
-      maxLength: 40,
-      disabled: !!v && !generated,
-    })
-    const label = field(
-      row,
-      'Nom de configuration',
-      v?.label ?? (variants.childElementCount ? '' : 'Configuration standard'),
-      { maxLength: 100 },
-    )
-    const price = field(row, 'Prix en CHF', v ? (v.cents / 100).toFixed(2) : '', {
+  const priceFields = el('div', '', 'co-fields')
+  const basePrice = field(
+    priceFields,
+    'Prix en CHF',
+    item?.baseCents ? (item.baseCents / 100).toFixed(2) : item?.variants?.[0] ? (item.variants[0].cents / 100).toFixed(2) : '',
+    {
       type: 'number',
       min: '0.01',
       max: '99999',
       step: '0.01',
+    },
+  )
+  const optionGroups = el('div', '', 'option-groups')
+  function addOptionGroup(group = { name: '', values: [] }) {
+    const card = el('div', '', 'option-group-card')
+    const head = el('div', '', 'option-group-head')
+    const nameLabel = el('label', 'Nom de l’option')
+    const nameInput = Object.assign(el('input'), {
+      value: group.name || '',
+      maxLength: 40,
+      required: true,
+      placeholder: 'Ex. Stockage, RAM, Clavier…',
     })
-    if ((!v || generated) && variants.childElementCount)
-      controls.append(button('Retirer cette configuration', () => row.remove()))
-    const weight =
-      !pack && variants.childElementCount
-        ? field(row, 'Poids spécifique en grammes', v?.grams || '', {
-            type: 'number',
-            min: 1,
-            max: 29000,
-            required: false,
-          })
-        : null
-    if (v?.id && !pack && item.variants.length > 1)
-      controls.append(
-        button(v.archived ? 'Restaurer la configuration' : 'Archiver la configuration', () =>
-          changeProduct(
-            item,
-            v.archived ? 'restore-option' : 'archive-option',
-            v.archived ? 'Restaurer cette configuration ?' : 'Archiver cette configuration ?',
-            v.id,
-          ),
-        ),
-      )
-    if (v?.id && !item.published && item.variants.length > 1)
-      controls.append(
-        button('Supprimer la configuration', () =>
-          changeProduct(item, 'delete-option', 'Supprimer cette configuration inutilisée ?', v.id),
-        ),
-      )
-    if (controls.childElementCount) row.append(controls)
-    row.setLabel = (value) => (label.value = value)
-    row.readVariant = () => ({
-      grams: weight?.value ? weight.valueAsNumber : baseWeight(),
-      code: code.value,
-      label: label.value,
-      cents: Math.round(price.valueAsNumber * 100),
+    nameLabel.append(nameInput)
+    const removeBtn = button('Supprimer', () => card.remove(), 'link-delete')
+    head.append(nameLabel, removeBtn)
+
+    const valuesWrap = el('div', '', 'option-values-wrap')
+    const pills = el('div', '', 'option-pills')
+    const values = []
+    function renderPills() {
+      pills.replaceChildren()
+      for (const [i, val] of values.entries()) {
+        const pill = el('span', '', 'option-pill')
+        pill.append(document.createTextNode(val))
+        const del = button('×', () => {
+          values.splice(i, 1)
+          renderPills()
+        })
+        del.setAttribute('aria-label', 'Retirer ' + val)
+        pill.append(del)
+        pills.append(pill)
+      }
+    }
+    const adder = el('div', '', 'option-value-adder')
+    const valInput = Object.assign(el('input'), {
+      maxLength: 50,
+      placeholder: 'Ajouter une valeur (ex. 256 Go) puis Entrée',
     })
-    variants.append(row)
+    const commitVal = () => {
+      const parts = valInput.value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      let added = false
+      for (const p of parts) {
+        if (/[·:]/.test(p)) continue
+        if (!values.some((x) => x.toLowerCase() === p.toLowerCase())) {
+          values.push(p)
+          added = true
+        }
+      }
+      if (added || !valInput.value.trim()) {
+        valInput.value = ''
+        renderPills()
+      }
+    }
+    valInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault()
+        commitVal()
+      }
+    })
+    const addBtn = button('+ Ajouter', commitVal, 'nav-pill-link')
+    adder.append(valInput, addBtn)
+    valuesWrap.append(el('span', 'Valeurs', 'option-values-label'), pills, adder)
+    for (const v of group.values || []) values.push(v)
+    renderPills()
+    card.readOption = () => {
+      commitVal()
+      return { name: nameInput.value.trim(), values: [...values] }
+    }
+    card.append(head, valuesWrap)
+    optionGroups.append(card)
   }
-  if (item) item.variants.forEach((v) => addVariant(v))
-  else addVariant()
+  if (!pack) {
+    for (const g of item?.options || []) addOptionGroup(g)
+  }
   const specs = el('div')
   function addSpec(key = '', value = '') {
     const row = el('div', '', 'co-fields spec-edit')
@@ -501,7 +528,7 @@ function productEditor(list, item, pack) {
     addons,
     addonTools,
   )
-  config.append(el('h2', 'Configurations'), variants)
+  config.append(el('h2', pack ? 'Tarif' : 'Prix et options'), priceFields)
   gallery.append(el('h2', 'Photos'))
   const thumbs = el('div', '', 'admin-gallery')
   const positions = galleryEditor(thumbs, item)
@@ -509,9 +536,16 @@ function productEditor(list, item, pack) {
   const photoFields = el('div', '', 'co-fields')
   gallery.append(photoFields)
   if (!pack) {
+    config.append(
+      el(
+        'p',
+        'Définissez les options gratuites du produit (ex. Stockage, RAM, Clavier). Vous choisirez les valeurs pour chaque appareil lors de l’ajout en Stock — et vous pourrez ajuster le prix d’une configuration si besoin.',
+        'options-helper',
+      ),
+      optionGroups,
+    )
     const tools = el('div', '', 'variant-actions variant-add')
-    tools.append(button('Ajouter une configuration', () => addVariant()))
-    optionGroup(config, variants, addVariant, tools)
+    tools.append(button('+ Ajouter une option', () => addOptionGroup(), 'nav-pill-link'))
     config.append(tools)
   }
   const images = field(photoFields, 'Ajouter des photos', '', {
@@ -598,29 +632,38 @@ function productEditor(list, item, pack) {
   publishPanel.append(actions)
   form.onsubmit = (e) => {
     e.preventDefault()
-    api(
-      'product',
-      {
-        id: item?.id,
-        gallery: positions,
-        parts: parts?.(),
-        revision: item?.revision,
-        specs: [...specs.children].map((r) => r.readSpec()),
-        addons: [...addons.children].map((r) => r.readAddon()),
-        name: name.value,
-        label: label.value,
-        description: description.value,
-        slug: slug.value,
-        tags: tags.filter((x) => x.checked).map((x) => x.value),
-        category: Number(category.value),
-        grams: baseWeight(),
-        published: published.checked,
-        featured: featured.checked,
-        variants: Array.from(variants.children, (row) => row.readVariant()),
-      },
-      false,
-      images.files,
-    )
+    const baseCents = Math.round(basePrice.valueAsNumber * 100)
+    const payload = {
+      id: item?.id,
+      gallery: positions,
+      parts: parts?.(),
+      revision: item?.revision,
+      specs: [...specs.children].map((r) => r.readSpec()),
+      addons: [...addons.children].map((r) => r.readAddon()),
+      name: name.value,
+      label: label.value,
+      description: description.value,
+      slug: slug.value,
+      tags: tags.filter((x) => x.checked).map((x) => x.value),
+      category: Number(category.value),
+      grams: baseWeight(),
+      published: published.checked,
+      featured: featured.checked,
+    }
+    if (pack) {
+      payload.variants = [
+        {
+          code: item?.variants?.[0]?.code || 'base',
+          label: item?.variants?.[0]?.label || 'Configuration standard',
+          cents: baseCents,
+          grams: 0,
+        },
+      ]
+    } else {
+      payload.baseCents = baseCents
+      payload.options = [...optionGroups.children].map((c) => c.readOption())
+    }
+    api('product', payload, false, images.files)
   }
   const links = el('div', '', 'product-links')
   const backLink = Object.assign(el('a', '', 'back-link'), { href: '#produits' })
@@ -642,7 +685,59 @@ function productEditor(list, item, pack) {
 let chosenGroup,
   stockQuery = ''
 const normalize = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-function inventoryUnits(item, row) {
+function parseOptionLabel(label) {
+  const map = new Map()
+  for (const part of (label || '').split('·')) {
+    const idx = part.indexOf(':')
+    if (idx > 0) map.set(part.slice(0, idx).trim().toLowerCase(), part.slice(idx + 1).trim())
+  }
+  return map
+}
+function openReconfigureDialog(product, item, unit) {
+  const options = product.options || []
+  if (!options.length) return
+  let dialog = $('reconfigureDialog')
+  if (!dialog) {
+    dialog = el('dialog')
+    dialog.id = 'reconfigureDialog'
+    document.body.append(dialog)
+  }
+  const current = parseOptionLabel(item.label)
+  const form = el('form', '', 'co-panel')
+  form.method = 'dialog'
+  const fields = el('div', '', 'co-fields')
+  const selects = options.map((opt) => {
+    const lbl = el('label', opt.name)
+    const sel = el('select')
+    sel.required = true
+    for (const v of opt.values) sel.add(new Option(v, v))
+    const matched = opt.values.find((v) => v.toLowerCase() === (current.get(opt.name.toLowerCase()) || '').toLowerCase())
+    if (matched) sel.value = matched
+    lbl.append(sel)
+    fields.append(lbl)
+    return [opt.name, sel]
+  })
+  const btns = el('div', '', 'unit-form-actions')
+  btns.append(
+    button('Annuler', () => dialog.close(), 'nav-pill-link'),
+    el('button', 'Enregistrer', 'basket-save'),
+  )
+  form.append(
+    el('h2', 'Modifier les options'),
+    el('p', unit.identifier + ' · ' + product.name, 'options-helper'),
+    fields,
+    btns,
+  )
+  form.onsubmit = (e) => {
+    e.preventDefault()
+    const choices = Object.fromEntries(selects.map(([name, sel]) => [name, sel.value]))
+    dialog.close()
+    api('stock', { action: 'reconfigure', product: product.id, unit: unit.id, choices })
+  }
+  dialog.replaceChildren(form)
+  dialog.showModal()
+}
+function inventoryUnits(item, row, product) {
   const details = el('div', '', 'inventory')
   const summary = el('h3')
   const toolbar = el('div', '', 'stock-actions')
@@ -710,6 +805,8 @@ function inventoryUnits(item, row) {
           unit.blocked ? 'unit-state held' : 'unit-state',
         ),
       )
+      if (!item.pool && product?.options?.length)
+        line.append(button('Options', () => openReconfigureDialog(product, item, unit)))
       if (!item.pool) line.append(button('Gérer', () => moveUnits(item, [unit])))
       line.append(
         button(unit.blocked ? 'Débloquer' : 'Bloquer', () => {
@@ -759,9 +856,134 @@ function renderUnits(list, product) {
   choices.id = 'stockOptions'
   rail.append(el('h2', 'Configurations'), choices)
   layout.append(rail, units)
-  const groups = data.stock.filter((item) => item.product === product.id)
+  const allGroups = data.stock.filter((item) => item.product === product.id)
+  const hasOptions = (product.options || []).length > 0
+  const hasConfigured = allGroups.some((g) => g.label !== 'Configuration standard' || g.units.length > 0)
+  const groups = hasOptions && hasConfigured
+    ? allGroups.filter((g) => g.label !== 'Configuration standard' || g.units.length > 0)
+    : allGroups
   const tags = data.tagOptions.find((x) => x.product === product.id)
-  if (tags) tagEditor(list, tags, groups)
+  if (tags && allGroups.some((g) => g.pool)) tagEditor(list, tags, allGroups)
+  if (hasOptions) {
+    const quick = el('section', '', 'co-panel stock-quick-add')
+    const baseCents = product.baseCents || allGroups[0]?.cents || 0
+    const renderQuickIdle = () => {
+      quick.replaceChildren()
+      const head = el('div', '', 'stock-quick-head')
+      const title = el('div')
+      title.append(
+        el('h2', 'Ajouter du stock'),
+        el('p', 'Choisissez les options de chaque appareil — la configuration est créée automatiquement.', 'options-helper'),
+      )
+      const btns = el('div', '', 'unit-form-actions')
+      btns.append(
+        button('+ Ajouter un exemplaire', () => openQuickForm(false), 'basket-save'),
+        button('+ Ajouter un lot', () => openQuickForm(true), 'nav-pill-link'),
+      )
+      head.append(title, btns)
+      quick.append(head)
+    }
+    const openQuickForm = (batch) => {
+      quick.replaceChildren()
+      const form = el('form', '', 'co-fields unit-add-form')
+      let serial, missing, serials
+      if (batch) {
+        const lbl = el('label', 'Numéros de série (un par ligne, 100 maximum)', 'wide')
+        serials = Object.assign(el('textarea'), { required: true, rows: 4 })
+        lbl.append(serials)
+        form.append(lbl)
+      } else {
+        const fieldLbl = el('label', 'Service Tag ou numéro de série', 'wide')
+        serial = el('input')
+        fieldLbl.append(serial)
+        form.append(fieldLbl)
+      }
+      const selects = product.options.map((opt) => {
+        const lbl = el('label', opt.name)
+        const sel = el('select')
+        sel.required = true
+        for (const v of opt.values) sel.add(new Option(v, v))
+        lbl.append(sel)
+        form.append(lbl)
+        return [opt.name, sel]
+      })
+      const priceLbl = el('label', 'Prix en CHF (facultatif)')
+      const priceInput = Object.assign(el('input'), {
+        type: 'number',
+        min: '0.01',
+        max: '99999',
+        step: '0.01',
+        value: baseCents ? (baseCents / 100).toFixed(2) : '',
+      })
+      priceLbl.append(priceInput)
+      form.append(priceLbl)
+      const syncPrice = () => {
+        const label = selects.map(([n, s]) => n + ' : ' + s.value).join(' · ').toLowerCase()
+        const match = allGroups.find((g) => g.label.toLowerCase() === label)
+        priceInput.value = ((match ? match.cents : baseCents) / 100).toFixed(2)
+      }
+      for (const [, sel] of selects) sel.onchange = syncPrice
+      syncPrice()
+
+      if (batch) {
+        const btns = el('div', '', 'unit-form-actions wide')
+        btns.append(
+          button('Annuler', renderQuickIdle, 'nav-pill-link'),
+          el('button', 'Enregistrer le lot', 'basket-save'),
+        )
+        form.append(btns)
+      } else {
+        missing = el('input')
+        missing.type = 'checkbox'
+        missing.onchange = () => {
+          serial.disabled = missing.checked
+          if (missing.checked) serial.value = ''
+        }
+        const checkLbl = el('label', 'Sans numéro de série', 'co-check')
+        checkLbl.prepend(missing)
+        const bar = el('div', '', 'unit-form-bar wide')
+        const btns = el('div', '', 'unit-form-actions')
+        btns.append(
+          button('Annuler', renderQuickIdle, 'nav-pill-link'),
+          el('button', 'Enregistrer', 'basket-save'),
+        )
+        bar.append(checkLbl, btns)
+        form.append(bar)
+      }
+      form.onsubmit = (e) => {
+        e.preventDefault()
+        const choices = Object.fromEntries(selects.map(([n, s]) => [n, s.value]))
+        const cents = priceInput.value ? Math.round(priceInput.valueAsNumber * 100) : undefined
+        if (batch) {
+          api('stock', {
+            action: 'batch',
+            product: product.id,
+            choices,
+            cents,
+            serials: serials.value
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          })
+        } else {
+          api('stock', {
+            product: product.id,
+            choices,
+            cents,
+            serial: serial.value,
+            noSerial: missing.checked,
+          })
+        }
+      }
+      quick.append(
+        el('h2', batch ? 'Ajouter un lot d’exemplaires' : 'Ajouter un exemplaire'),
+        form,
+      )
+      ;(batch ? serials : serial).focus()
+    }
+    renderQuickIdle()
+    list.append(quick)
+  }
   const search = Object.assign(el('input'), {
     type: 'search',
     value: stockQuery,
@@ -789,7 +1011,7 @@ function renderUnits(list, product) {
       ),
     )
     if (item.pool && !tags) row.append(el('p', 'Stock partagé · groupe ' + item.pool))
-    const filter = inventoryUnits(item, row)
+    const filter = inventoryUnits(item, row, product)
     const choice = button(
       '',
       () => {
@@ -802,7 +1024,11 @@ function renderUnits(list, product) {
       el('b', item.label),
       el(
         'span',
-        money(item.cents) + ' · ' + (item.pool ? 'Stock partagé' : item.available + ' disponibles'),
+        money(item.cents) +
+          ' · ' +
+          (item.pool
+            ? 'Stock partagé'
+            : item.available + (item.available === 1 ? ' disponible' : ' disponibles')),
       ),
     )
     choices.append(choice)

@@ -54,7 +54,6 @@ function pages() {
       'connected-smtp',
       'connected-sale',
       'connected-products',
-      'connected-options',
       'detail',
       'documents',
       'connected-order',

@@ -13,7 +13,15 @@ function productList(db) {
       (items.get(product).tags ??= []).push(tag)
   require('./product-life.cjs').annotate(db, items)
   require('./catalog.cjs').attachSpecs(db, new Map([...items.values()].map((item) => [item.slug, item])))
-  return [...items.values()].map((item) => ({ ...item, revision: digest(JSON.stringify(item)) }))
+  const { loadOptions } = require('./options.cjs')
+  return [...items.values()].map((item) => {
+    const withOptions = {
+      ...item,
+      options: item.pack ? [] : loadOptions(db, item.id, item.variants),
+      baseCents: item.variants[0]?.cents ?? 0,
+    }
+    return { ...withOptions, revision: digest(JSON.stringify(withOptions)) }
+  })
 }
 
 // Called inside the admin transaction. Never remove or reassign a variant referenced by orders.
@@ -33,32 +41,41 @@ function saveProduct(db, actor, input) {
     'Poids hors limites (0 à 29 000 g).',
   )
   const existing = current?.variants || []
-  check(
-    Array.isArray(variants) &&
-      variants.length >= Math.max(1, existing.length) &&
-      variants.length <= (pack ? 1 : 50),
-    'Configurations invalides.',
-  )
-  const codes = new Set()
-  const labels = new Set()
-  const rows = variants.map((v, index) => {
-    check(v && Number.isSafeInteger(v.cents) && v.cents > 0 && v.cents <= 9999900, 'Prix invalide.')
-    const code = text(v.code, 40)
-    const label = text(v.label, 100)
+  const simplified = variants === undefined && input.baseCents !== undefined
+  let rows = []
+  if (simplified) {
     check(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) && (!existing[index] || existing[index].code === code),
-      'Code de configuration invalide.',
+      Number.isSafeInteger(input.baseCents) && input.baseCents > 0 && input.baseCents <= 9999900,
+      'Prix invalide.',
     )
-    check(!codes.has(code) && !labels.has(label.toLowerCase()), 'Configuration en double.')
-    codes.add(code)
-    labels.add(label.toLowerCase())
-    const weight = v.grams ?? grams
+  } else {
     check(
-      pack ? weight === 0 : Number.isInteger(weight) && weight >= 0 && weight <= 29000,
-      'Poids de configuration invalide.',
+      Array.isArray(variants) &&
+        variants.length >= Math.max(1, existing.length) &&
+        variants.length <= (pack ? 1 : 50),
+      'Configurations invalides.',
     )
-    return { code, label, cents: v.cents, grams: weight }
-  })
+    const codes = new Set()
+    const labels = new Set()
+    rows = variants.map((v, index) => {
+      check(v && Number.isSafeInteger(v.cents) && v.cents > 0 && v.cents <= 9999900, 'Prix invalide.')
+      const code = text(v.code, 40)
+      const label = text(v.label, 100)
+      check(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) && (!existing[index] || existing[index].code === code),
+        'Code de configuration invalide.',
+      )
+      check(!codes.has(code) && !labels.has(label.toLowerCase()), 'Configuration en double.')
+      codes.add(code)
+      labels.add(label.toLowerCase())
+      const weight = v.grams ?? grams
+      check(
+        pack ? weight === 0 : Number.isInteger(weight) && weight >= 0 && weight <= 29000,
+        'Poids de configuration invalide.',
+      )
+      return { code, label, cents: v.cents, grams: weight }
+    })
+  }
   let id = current?.id
   if (current) {
     db.run(
@@ -88,25 +105,45 @@ function saveProduct(db, actor, input) {
       Number(published),
     ).lastInsertRowid
   }
-  for (const [i, v] of rows.entries()) {
-    if (existing[i])
-      db.run(
-        'UPDATE variants SET label=?,cents=?,grams=? WHERE id=?',
-        v.label,
-        v.cents,
-        v.grams,
-        existing[i].id,
-      )
-    else
+  if (simplified) {
+    if (!existing.length) {
       db.run(
         'INSERT INTO variants(product,code,label,cents,grams) VALUES(?,?,?,?,?)',
         id,
-        v.code,
-        v.label,
-        v.cents,
-        v.grams,
+        'base',
+        'Configuration standard',
+        input.baseCents,
+        grams,
       )
+    } else {
+      const prevBase = existing[0].cents
+      for (const v of existing) {
+        const nextCents = existing.length === 1 || v.cents === prevBase ? input.baseCents : v.cents
+        db.run('UPDATE variants SET cents=?,grams=? WHERE id=?', nextCents, grams, v.id)
+      }
+    }
+  } else {
+    for (const [i, v] of rows.entries()) {
+      if (existing[i])
+        db.run(
+          'UPDATE variants SET label=?,cents=?,grams=? WHERE id=?',
+          v.label,
+          v.cents,
+          v.grams,
+          existing[i].id,
+        )
+      else
+        db.run(
+          'INSERT INTO variants(product,code,label,cents,grams) VALUES(?,?,?,?,?)',
+          id,
+          v.code,
+          v.label,
+          v.cents,
+          v.grams,
+        )
+    }
   }
+  if (!pack && input.options !== undefined) require('./options.cjs').saveOptions(db, id, input.options)
   if (pack && (!current || input.parts !== undefined))
     require('./product-life.cjs').compose(db, id, input.parts)
   if (input.gallery !== undefined) require('./product-life.cjs').gallery(db, id, input.gallery)

@@ -1006,6 +1006,151 @@
   min-height: 44px;
   padding: 0 22px;
 }
+.connected-admin .options-helper {
+  margin: 14px 0 14px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.connected-admin .option-groups {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.connected-admin .option-group-card {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  display: grid;
+  gap: 12px;
+}
+.connected-admin .option-group-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.connected-admin .option-group-head label {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.connected-admin .option-group-head input,
+.connected-admin .option-value-adder input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  border: 1px solid #a9b6aa;
+  border-radius: 11px;
+  height: 44px;
+  padding: 0 13px;
+  color: var(--ink);
+  background: white;
+  font: 500 15px var(--body);
+}
+.connected-admin .option-values-wrap {
+  display: grid;
+  gap: 8px;
+}
+.connected-admin .option-values-label {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.connected-admin .option-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.connected-admin .option-pills:empty {
+  display: none;
+}
+.connected-admin .option-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 13px;
+  border-radius: 999px;
+  background: #e3f2df;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.connected-admin .option-pill button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--green);
+  font-size: 16px;
+  line-height: 1;
+}
+.connected-admin .option-pill button:hover {
+  background: #cfe6ca;
+}
+.connected-admin .option-value-adder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.connected-admin .option-value-adder input {
+  flex: 1 1 0;
+  margin-top: 0;
+}
+.connected-admin .option-value-adder .nav-pill-link {
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.connected-admin .stock-quick-add {
+  margin-bottom: 18px;
+}
+.connected-admin .stock-quick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.connected-admin .stock-quick-head h2 {
+  margin: 0;
+}
+.connected-admin .stock-quick-head .options-helper {
+  margin: 4px 0 0;
+}
+.connected-admin .stock-quick-add select,
+.connected-admin #reconfigureDialog select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #a9b6aa;
+  border-radius: 11px;
+  height: 48px;
+  padding: 0 13px;
+  background: white;
+  color: var(--ink);
+  font: 500 15px var(--body);
+}
+.connected-admin #reconfigureDialog {
+  width: min(520px, 95vw);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: white;
+  color: var(--ink);
+}
+.connected-admin #reconfigureDialog::backdrop {
+  background: #102f2466;
+}
+.connected-admin #reconfigureDialog .unit-form-actions {
+  margin-top: 20px;
+}
 @container (max-width:520px) {
   .connected-admin .unit-entry .unit-code {
     flex-basis: calc(100% - 44px);

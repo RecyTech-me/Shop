@@ -131,12 +131,45 @@ function stock(db, actor, input) {
     return
   }
   if (input.action === 'assign-tags') return assignTags(db, actor, input)
-  check(Number.isSafeInteger(input.variant))
-  const variant = db.one(
-    'SELECT v.id FROM variants v JOIN products p ON p.id=v.product WHERE v.id=? AND NOT p.pack',
-    input.variant,
-  )
-  check(variant)
+  if (input.action === 'reconfigure') {
+    check(Number.isSafeInteger(input.unit) && Number.isSafeInteger(input.product))
+    if (db.one("SELECT 1 FROM sqlite_master WHERE name='retired_units'"))
+      check(!db.one('SELECT 1 FROM retired_units WHERE unit=?', input.unit), 'Exemplaire sorti.', 409)
+    const unit = db.one(
+      `SELECT u.id,u.variant,v.product FROM units u JOIN variants v ON v.id=u.variant
+       WHERE u.id=? AND v.product=?
+       AND NOT EXISTS (SELECT 1 FROM allocations WHERE unit=u.id AND released IS NULL)`,
+      input.unit,
+      input.product,
+    )
+    check(unit, 'Exemplaire indisponible ou réservé.', 409)
+    const target = require('./options.cjs').resolveOrCreateVariant(
+      db,
+      input.product,
+      input.choices,
+      input.cents,
+    )
+    db.run('UPDATE units SET variant=? WHERE id=?', target.id, unit.id)
+    db.event(actor, 'reconfigure-unit', unit.id)
+    return
+  }
+  let variant
+  if (input.variant === undefined && Number.isSafeInteger(input.product)) {
+    check(input.action === undefined || input.action === 'batch')
+    variant = require('./options.cjs').resolveOrCreateVariant(
+      db,
+      input.product,
+      input.choices,
+      input.cents,
+    )
+  } else {
+    check(Number.isSafeInteger(input.variant))
+    variant = db.one(
+      'SELECT v.id FROM variants v JOIN products p ON p.id=v.product WHERE v.id=? AND NOT p.pack',
+      input.variant,
+    )
+    check(variant)
+  }
   if (input.action === 'price') {
     check(
       Number.isSafeInteger(input.cents) &&

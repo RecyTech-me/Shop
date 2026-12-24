@@ -337,3 +337,61 @@ test('traffic tracking deduplicates daily unique visitors, ignores bots and reco
     assert.equal(view.products.find((p) => p.slug === 'hp240c').views, 2)
   })
 })
+
+test('product option groups create variants on demand in stock and support reconfiguring units', (t) => {
+  const db = setup(t)
+  const { saveProduct, productList } = require('../products.cjs')
+  let productId
+  db.transaction(() => {
+    productId = saveProduct(db, user.name, {
+      name: 'ThinkPad T480',
+      label: 'PC portable',
+      description: 'Reconditionné',
+      slug: 'thinkpad-t480',
+      category: 1,
+      grams: 1650,
+      published: true,
+      baseCents: 25000,
+      options: [
+        { name: 'Stockage', values: ['256 Go', '512 Go'] },
+        { name: 'RAM', values: ['8 Go', '16 Go'] },
+      ],
+    })
+  })
+  const created = productList(db).find((p) => p.id === productId)
+  assert.deepEqual(created.options, [
+    { name: 'Stockage', values: ['256 Go', '512 Go'] },
+    { name: 'RAM', values: ['8 Go', '16 Go'] },
+  ])
+  db.transaction(() => {
+    stock(db, user.name, {
+      product: productId,
+      choices: { Stockage: '256 Go', RAM: '16 Go' },
+      serial: 'TP-001',
+    })
+    stock(db, user.name, {
+      product: productId,
+      choices: { Stockage: '256 Go', RAM: '8 Go' },
+      serial: 'TP-002',
+    })
+  })
+  let groups = dashboard(db).stock.filter((g) => g.product === productId && g.units.length > 0)
+  assert.equal(groups.length, 2)
+  const g16 = groups.find((g) => g.label === 'Stockage : 256 Go · RAM : 16 Go')
+  const g8 = groups.find((g) => g.label === 'Stockage : 256 Go · RAM : 8 Go')
+  assert(g16 && g8)
+  assert.equal(g16.cents, 25000)
+  // Upgrade TP-002 from 8 Go to 16 Go
+  db.transaction(() => {
+    stock(db, user.name, {
+      action: 'reconfigure',
+      product: productId,
+      unit: g8.units[0].id,
+      choices: { Stockage: '256 Go', RAM: '16 Go' },
+    })
+  })
+  groups = dashboard(db).stock.filter((g) => g.product === productId && g.units.length > 0)
+  assert.equal(groups.length, 1)
+  assert.equal(groups[0].label, 'Stockage : 256 Go · RAM : 16 Go')
+  assert.equal(groups[0].units.length, 2)
+})
