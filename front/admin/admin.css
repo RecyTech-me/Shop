@@ -2054,9 +2054,13 @@
   margin-bottom: 16px;
   gap: 10px 14px;
 }
+.connected-admin #historyRows {
+  max-height: 62vh;
+  padding-right: 10px;
+}
 .connected-admin #historyRows .rt-history-item {
-  border-top: 0;
-  padding-top: 0;
+  border: 0;
+  padding: 0;
 }
 .connected-admin #closeWarehouse {
   display: inline-flex;
