@@ -2086,20 +2086,20 @@
   position: relative;
   display: grid;
   gap: 10px;
-  padding-left: 22px;
-}
-.connected-admin .rt-timeline::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  top: 14px;
-  bottom: 14px;
-  width: 2px;
-  background: #d5e2d0;
-  border-radius: 2px;
+  padding-left: 24px;
 }
 .connected-admin .rt-history-item {
   position: relative;
+}
+.connected-admin .rt-history-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 22px;
+  bottom: -26px;
+  width: 2px;
+  background: #d5e2d0;
+  z-index: 0;
 }
 .connected-admin .rt-history-item::before {
   content: '';
@@ -2112,6 +2112,7 @@
   background: var(--green);
   border: 2.5px solid var(--paper);
   box-shadow: 0 0 0 1px #c7d9c2;
+  z-index: 1;
 }
 .connected-admin .rt-history-item[data-tone='warn']::before {
   background: #c27803;
