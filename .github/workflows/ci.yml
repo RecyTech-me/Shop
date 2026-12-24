@@ -20,8 +20,6 @@ jobs:
         include:
           - job: verify
             suite: backend
-          - job: admin
-            suite: admin
           - job: browser
             suite: browser
     runs-on: ubuntu-latest

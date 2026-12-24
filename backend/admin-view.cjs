@@ -24,12 +24,12 @@ function pages() {
     admin('stock.html').replace(/<div id="stockDetail"[\s\S]*?(?=<dialog id="movementDialog")/, ''),
     admin('sale.html').replace('<!-- promo -->', shared('promo.html').replaceAll('PREFIX', 'sale')),
   ]
-  const html = read('admin.html')
+  const html = admin('admin.html')
     .replace('<!-- shared header -->', shared('symbols.html') + header)
     .replace('<!-- shared views -->', views.join('\n'))
   // Only the presentation modules are shared. Do not serve the demo data or simulated writes.
   const js = [
-    read('admin.js'),
+    admin('admin.js'),
     shared('pricing.js'),
     shared('select.js'),
     shared('progress.js'),
