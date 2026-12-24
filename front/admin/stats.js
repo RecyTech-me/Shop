@@ -8,12 +8,12 @@ function itemsSubtotalCents(o) {
   return Math.round(orderAmounts(o.method, o).subtotal * 100)
 }
 function promoCodeOf(o) {
-  return typeof o.promo === 'string' ? o.promo : o.promo?.code || ''
+  return (typeof o.promo === 'string' ? o.promo : o.promo?.code || '').trim().toUpperCase()
 }
 function partnerCampaign(o) {
   const code = promoCodeOf(o)
   if (!code || typeof campaigns === 'undefined') return null
-  return campaigns.find((c) => c.code === code) || null
+  return campaigns.find((c) => (c.code || '').trim().toUpperCase() === code) || null
 }
 function stripeFeeCents(o) {
   if (o.payment !== 'paid' || o.method !== 'card') return 0

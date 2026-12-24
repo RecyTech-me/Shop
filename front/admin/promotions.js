@@ -30,7 +30,12 @@ function showCampaigns() {
     const row = makeText('div', '', 'promo-record')
     const details = actionButton('', () => editCampaign(c))
     details.className = 'promo-link'
-    details.append(makeText('b', c.code), makeText('small', scopeSummary(c)))
+    const subtitle =
+      scopeSummary(c) +
+      (c.commission
+        ? ' · ' + (c.partner ? c.partner + ' (' + c.commission / 100 + ' %)' : 'Commission ' + c.commission / 100 + ' %')
+        : '')
+    details.append(makeText('b', c.code), makeText('small', subtitle))
     const discount = makeText(
       'strong',
       c.kind === 'percent' ? c.amount / 100 + ' %' : format(c.amount / 100),
