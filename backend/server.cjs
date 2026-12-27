@@ -248,6 +248,13 @@ function start(db, port = 4174, provider = null, gateway = null) {
         loginPending = false
       }
     }
+    // Logout must work for expired, paused or already revoked sessions too.
+    if (post && url === '/api/admin/logout') {
+      const admin = session(db, req, 'rt_admin', 'admin')
+      if (admin) db.run('DELETE FROM sessions WHERE digest=?', admin)
+      cookie('rt_admin', '', 0)
+      return json({ ok: true })
+    }
     if (url.startsWith('/api/admin/')) {
       const admin = session(db, req, 'rt_admin', 'admin')
       check(admin, 'Connexion requise.', 401)
@@ -338,11 +345,6 @@ function start(db, port = 4174, provider = null, gateway = null) {
         check(session(db, req, 'rt_admin', 'admin') === admin, 'Session expirée.', 401)
         input = payload.input
         additions = payload.photos
-      }
-      if (post && url === '/api/admin/logout') {
-        db.run('DELETE FROM sessions WHERE digest=?', admin)
-        cookie('rt_admin', '', 0)
-        return json({ ok: true })
       }
       return json(
         db.transaction(() => {

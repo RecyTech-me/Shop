@@ -14,6 +14,15 @@ const button = (name, fn, css = 'pref-link') => {
 const money = (n) => (n / 100).toFixed(2) + ' CHF'
 let data,
   busy = false
+let authEpoch = 0, loggingOut = false
+const logoutKey = 'recytech.admin.logout'
+const storedLogout = () => {
+  try { return localStorage.getItem(logoutKey)?.startsWith('pending:') || false } catch { return false }
+}
+let logoutRequired = storedLogout()
+const publishLogout = (state) => {
+  try { localStorage.setItem(logoutKey, state + ':' + crypto.randomUUID()) } catch {}
+}
 const staffMode = document.documentElement.dataset.staff !== 'false'
 $('usernameField').hidden = !staffMode
 $('username').required = staffMode
@@ -27,6 +36,10 @@ function lock(message = '') {
   $('access').hidden = false
   $('password').value = ''
   $('loginError').textContent = message
+  $('retryLogout').hidden = !logoutRequired
+  $('signIn').disabled = logoutRequired
+  $('signIn').textContent = 'Se connecter'
+  $('username').readOnly = $('password').readOnly = false
   if (staffMode && !$('username').value.trim()) $('username').focus()
   else $('password').focus()
 }
@@ -215,8 +228,52 @@ function buildUndo(path, input, prev, files) {
   return null
 }
 
+function lockForLogout(message) {
+  authEpoch++
+  busy = false
+  clearNotice()
+  lock(message)
+}
+
+async function signOut() {
+  if (loggingOut) return
+  loggingOut = logoutRequired = true
+  publishLogout('pending')
+  lockForLogout('Déconnexion en cours…')
+  $('retryLogout').disabled = true
+  try {
+    const response = await fetch('/api/admin/logout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: '{}', cache: 'no-store',
+    })
+    const body = await response.json()
+    if (!response.ok || body.ok !== true) throw Error('Déconnexion non confirmée.')
+    logoutRequired = false
+    publishLogout('confirmed')
+    lockForLogout('')
+  } catch {
+    // There may still be a live cookie. Keep private views locked and give an explicit retry.
+    lockForLogout('Déconnexion non confirmée. Votre session peut être encore active. Réessayez.')
+  } finally {
+    loggingOut = false
+    $('retryLogout').disabled = false
+  }
+}
+$('retryLogout').onclick = signOut
+window.addEventListener('storage', (event) => {
+  if (event.key !== logoutKey) return
+  logoutRequired = event.newValue?.startsWith('pending:') || false
+  lockForLogout(logoutRequired ? 'Déconnexion demandée. Confirmez-la pour continuer.' : '')
+})
+
 async function api(path, input, afterLogin = false, files = [], undoing = false) {
+  if (path === 'logout') return signOut()
+  if (logoutRequired || loggingOut) {
+    lock('Déconnexion non confirmée. Votre session peut être encore active. Réessayez.')
+    return
+  }
   if (busy) return
+  const epoch = authEpoch
   busy = true
   clearNotice()
   $('loginError').textContent = ''
@@ -246,6 +303,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
         : { cache: 'no-store' },
     )
     const body = await response.json().catch(() => null)
+    if (epoch !== authEpoch) return
     if (response.status === 401) {
       if (signingIn) lock(body?.error || 'Identifiants invalides.')
       else if (afterLogin) lock('Session non conservée. Vérifiez que les cookies sont autorisés.')
@@ -263,10 +321,6 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
       busy = false
       await api('dashboard')
       if (data) showNotice(input.action === 'create' ? 'Compte créé.' : 'Accès enregistrés.')
-      return
-    }
-    if (path === 'logout') {
-      lock()
       return
     }
     data = body
@@ -289,6 +343,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
       showNotice(msg, undoFactory ? () => undoFactory(data) : null)
     }
   } catch (error) {
+    if (epoch !== authEpoch) return
     const message =
       error instanceof TypeError ? 'Connexion au serveur impossible. Réessayez.' : error.message
     if (!data) lock(message)
@@ -312,13 +367,15 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
       $('notice').scrollIntoView({ block: 'center' })
     }
   } finally {
-    if (signingIn) {
-      $('password').value = ''
-      $('username').readOnly = $('password').readOnly = false
-      $('signIn').disabled = false
-      $('signIn').textContent = 'Se connecter'
+    if (epoch === authEpoch) {
+      if (signingIn) {
+        $('password').value = ''
+        $('username').readOnly = $('password').readOnly = false
+        $('signIn').disabled = false
+        $('signIn').textContent = 'Se connecter'
+      }
+      busy = false
     }
-    busy = false
   }
 }
 
@@ -1176,7 +1233,7 @@ $('accountForm').onsubmit = (e) => {
   if (staffMode && !username) return lock('Saisissez votre identifiant.')
   api('login', { username, password: $('password').value })
 }
-$('logout').onclick = () => api('logout', {})
+$('logout').onclick = signOut
 $('refresh').onclick = () => api('dashboard')
 window.addEventListener('hashchange', () => {
   draw()
@@ -1184,7 +1241,8 @@ window.addEventListener('hashchange', () => {
 })
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
-    lock()
+    logoutRequired = storedLogout()
+    lockForLogout('')
     api('dashboard')
   }
 })
