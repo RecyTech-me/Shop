@@ -134,6 +134,13 @@ function read(db, row, staff = false) {
   }
 }
 
+// Reconcile a lost creation response without resubmitting personal data.
+function recoverCheckout(db, owner, key) {
+  check(typeof key === 'string' && /^[a-f0-9-]{36}$/.test(key), 'Clé de commande invalide.')
+  const row = db.one('SELECT * FROM orders WHERE owner=? AND request=?', owner, key)
+  return row ? read(db, row) : null
+}
+
 function attempt(db, id, method, total) {
   db.run(
     "INSERT INTO attempts(sale,method,amount,state,created) VALUES(?,?,?,'due',?)",
@@ -330,4 +337,4 @@ function customer(db, row, input) {
   if (a !== 'cancelOrder') db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
   db.event('customer', a, row.id)
 }
-module.exports = { create, expire, read, customer, text, day }
+module.exports = { create, expire, read, customer, text, day, recoverCheckout }

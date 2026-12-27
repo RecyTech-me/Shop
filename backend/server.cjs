@@ -461,6 +461,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           }
           return {
             admin: adminInfo,
+            checkoutScope: digest('checkout:' + owner),
             external: !!provider,
             bitcoin: !!provider?.bitcoin,
             stripeKey: provider?.publishableKey || null,
@@ -587,6 +588,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
       db.transaction(() => {
         expire(db)
         if (url === '/api/orders') return create(db, owner, input)
+        if (url === '/api/orders/pending')
+          return { order: require('./orders.cjs').recoverCheckout(db, owner, input.key) }
         check(url === '/api/order', 'Route introuvable.', 404)
         const row = db.one(
           'SELECT * FROM orders WHERE owner=? AND ref=?',

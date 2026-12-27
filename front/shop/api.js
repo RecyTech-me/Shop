@@ -154,6 +154,7 @@ async function syncStore() {
   }
   const data = await shopRequest(sessionPath)
   adminSession = data.admin || null
+  checkoutScope = data.checkoutScope
   externalServices = !!data.external
   stripePublishableKey = data.stripeKey || ''
   Object.assign(shippingRules, data.rules)
@@ -238,7 +239,39 @@ async function syncStore() {
     p[3] = Math.min(p[3], item.cents / 100)
   }
 }
-let pendingCheckout
+const pendingCheckoutKey = 'recytech.shop.pending-checkout.1'
+let checkoutScope
+
+function pendingCheckout() {
+  const saved = sessionStorage.getItem(pendingCheckoutKey)
+  if (!saved) return null
+  const pending = JSON.parse(saved)
+  if (pending.scope !== checkoutScope)
+    throw Error('Session de commande expirée. Contactez RecyTech avant de renouveler cet achat.')
+  return pending
+}
+
+function acceptCheckout(record) {
+  // Clear the basket first: a reload between these operations still recovers the order.
+  sessionStorage.removeItem(cartKey)
+  sessionStorage.removeItem(pendingCheckoutKey)
+  sessionOrders.set(record.ref, record)
+  order = record
+  $('followOrder').href = '#suivi/' + record.ref
+}
+
+async function recoverPendingCheckout() {
+  // Storage-disabled visitors may browse, but cannot create an unsafe checkout.
+  try { sessionStorage.getItem(pendingCheckoutKey) } catch { return false }
+  const pending = pendingCheckout()
+  if (!pending) return false
+  const { order: record } = await shopRequest('orders/pending', { key: pending.key })
+  if (!record) return false
+  acceptCheckout(record)
+  cartItems.length = 0
+  history.replaceState(null, '', '#suivi/' + record.ref)
+  return true
+}
 
 async function submitConnected() {
   const method = $('paymentMethods').querySelector(':checked').value
@@ -263,13 +296,20 @@ async function submitConnected() {
         .total * 100,
     ),
   }
-  const payload = JSON.stringify(request)
-  if (pendingCheckout?.payload !== payload) pendingCheckout = { payload, key: crypto.randomUUID() }
-  const record = await shopRequest('orders', { ...request, key: pendingCheckout.key })
-  pendingCheckout = null
-  sessionOrders.set(record.ref, record)
-  order = record
-  $('followOrder').href = '#suivi/' + record.ref
+  let pending = pendingCheckout()
+  if (!pending) {
+    pending = { key: crypto.randomUUID(), scope: checkoutScope }
+    // Fail closed if persistent tab storage is unavailable.
+    sessionStorage.setItem(pendingCheckoutKey, JSON.stringify(pending))
+  }
+  // The key stays unchanged if the form is edited after an ambiguous failure.
+  try {
+    acceptCheckout(await shopRequest('orders', { ...request, key: pending.key }))
+  } catch (error) {
+    const { order: record } = await shopRequest('orders/pending', { key: pending.key })
+    if (!record) throw error
+    acceptCheckout(record)
+  }
 }
 
 async function changeConnected() {
