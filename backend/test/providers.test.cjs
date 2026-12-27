@@ -372,3 +372,47 @@ test('sattle.me creates checkout link, reuses open invoice and settles via polli
   assert.equal(db.one('SELECT payment FROM orders WHERE ref=?', ref).payment, 'paid')
   assert.equal(db.one('SELECT state FROM sattleme_invoices WHERE ref=?', ref).state, 'paid')
 })
+
+test('cancelled online payments have an audited external refund resolution', async (t) => {
+  const { db, ref, event } = fixture(t)
+  const { customer, read } = require('../orders.cjs')
+  const { resolve } = require('../payment-resolution.cjs')
+  const admin = { name: 'finance', role: 'superadmin' }
+  const row = () => db.one('SELECT * FROM orders WHERE ref=?', ref)
+  await checkout(db, provider, 'alice', ref)
+  event('paid-before-cancel')
+  db.transaction(() => customer(db, row(), { action: 'cancelOrder', version: row().version }))
+  const attempt = read(db, row(), true).paymentCases[0].attempt
+  const input = { ref, attempt, outcome: 'refunded', cents: 3500, reference: 'external-refund-1', confirmed: true, version: row().version }
+  assert.throws(() => db.transaction(() => resolve(db, { name:'staff', role:'admin' }, input)), /superadmin/)
+  assert.throws(() => db.transaction(() => resolve(db, admin, { ...input, cents: 3499 })))
+  db.transaction(() => resolve(db, admin, input))
+  assert.equal(row().payment, 'refunded')
+  assert.throws(() => db.transaction(() => resolve(db, admin, { ...input, version: row().version })))
+  event('duplicate-after-refund')
+  const result = read(db, row())
+  assert.deepEqual(result.paymentCases, [{ method: 'card', status: 'refunded', cents: 3500 }])
+  assert.equal(db.one('SELECT count(*) n FROM payment_resolutions').n, 1)
+})
+
+test('verified late settlement is refundable exactly once without stock reallocation', async (t) => {
+  const { db, ref, event, tick } = fixture(t)
+  const { resolve } = require('../payment-resolution.cjs')
+  const { read } = require('../orders.cjs')
+  const row = () => db.one('SELECT * FROM orders WHERE ref=?', ref)
+  await checkout(db, provider, 'alice', ref)
+  tick(3600001)
+  db.transaction(() => expire(db))
+  event('late-refund')
+  assert.equal(read(db, row()).paymentCases[0].status, 'refund-due')
+  const attempt = read(db, row(), true).paymentCases[0].attempt
+  const input = { ref, attempt, outcome:'refunded', cents:3500, reference:'external-late-refund', confirmed:true, version:row().version }
+  const admin = { name: 'finance', role: 'superadmin' }
+  assert.throws(() => db.transaction(() => resolve(db, admin, { ...input, outcome:'no-funds', cents:0 })))
+  db.transaction(() => resolve(db, admin, input))
+  event('late-refund-replay')
+  assert.equal(row().payment, 'refunded')
+  assert.equal(db.one('SELECT count(*) n FROM allocations WHERE released IS NULL').n, 0)
+  assert.equal(read(db, row()).paymentCases[0].status, 'refunded')
+  assert.equal(db.one('SELECT count(*) n FROM payment_resolutions').n, 1)
+})

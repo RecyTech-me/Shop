@@ -159,6 +159,26 @@ function renderOrder(message = '') {
       ]
   $('paymentBadge').dataset.state =
     cancelled && payment !== 'refunded' ? (payment === 'paid' ? 'due' : 'cancelled') : payment
+  const paymentCases = order.paymentCases || []
+  const pendingCase = paymentCases.some((c) => c.status === 'review' || c.status === 'refund-due')
+  const casePanel = $('paymentCases')
+  casePanel.replaceChildren()
+  casePanel.hidden = !paymentCases.length
+  for (const c of paymentCases) {
+    const item = document.createElement('p')
+    item.textContent = checkoutMethods[c.method] + ' · ' + {
+      'refund-due': 'Remboursement à traiter par RecyTech',
+      review: 'Paiement en cours de rapprochement par RecyTech',
+      refunded: 'Remboursement externe enregistré',
+      closed: 'Rapprochement clôturé',
+    }[c.status] + (c.cents === null ? '' : ' · ' + format(c.cents / 100))
+    casePanel.append(item)
+  }
+  if (cancelled && pendingCase) {
+    $('orderNote').textContent = 'RecyTech doit vérifier ou rembourser un paiement lié à cette commande.'
+    $('paymentBadge').textContent = 'À rapprocher'
+    $('paymentBadge').dataset.state = 'due'
+  }
   $('orderMethod').textContent = checkoutMethods[method]
   $('transferInfo').hidden = !waiting || !!cancelled
   if (!$('transferInfo').hidden) {

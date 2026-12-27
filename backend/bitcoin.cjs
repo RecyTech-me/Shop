@@ -9,6 +9,7 @@ function configure(env, origin) {
 }
 
 function prepare(db) {
+  require('./payment-resolution.cjs').prepare(db)
   db.run(
     `CREATE TABLE IF NOT EXISTS sattleme_invoices(attempt INTEGER PRIMARY KEY REFERENCES attempts,ref TEXT NOT NULL,invoice TEXT NOT NULL CHECK(json_valid(invoice)),url TEXT NOT NULL,state TEXT NOT NULL) STRICT`,
   )
@@ -62,9 +63,18 @@ async function checkout(db, service, owner, ref) {
     } else if (mod.OrderPaidError && error instanceof mod.OrderPaidError) {
       db.transaction(() => {
         const current = db.one('SELECT * FROM orders WHERE id=?', order.id)
-        if (current && current.payment === 'due' && !current.cancelled) {
+        // A provider ref may have been used by an earlier attempt. Keep the original mapping.
+        const attempt = db.one("SELECT a.* FROM attempts a JOIN sattleme_invoices s ON s.attempt=a.id WHERE a.sale=? AND s.ref=? ORDER BY a.id LIMIT 1", order.id, ref)
+          || db.one('SELECT * FROM attempts WHERE id=?', order.attempt)
+        if (!current || !attempt || ['paid','refunded'].includes(attempt.state)) return
+        const resolution = require('./payment-resolution.cjs')
+        resolution.receipt(db, attempt.id, attempt.amount)
+        if (attempt.state === 'due' && current.method === 'bitcoin' && current.payment === 'due' && !current.cancelled && current.expires > db.now()) {
           operate(db, 'bitcoin', { ref, version: current.version, action: 'paid' })
           db.event('bitcoin', 'paid', order.id)
+        } else {
+          resolution.markLate(db, current, attempt.id, attempt.amount)
+          db.event('bitcoin', 'review', order.id)
         }
       })
       return { url: redirectUrl }
@@ -116,13 +126,15 @@ async function pollPending(db, service) {
     if (status.state !== 'paid' && status.state !== 'expired') continue
     db.transaction(() => {
       const current = db.one(
-        `SELECT o.*,a.state attemptState,s.state invoiceState FROM sattleme_invoices s
+        `SELECT o.*,a.state attemptState,a.amount attemptAmount,s.state invoiceState FROM sattleme_invoices s
          JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale WHERE s.attempt=?`,
         row.attempt,
       )
       if (!current || current.invoiceState !== 'open') return
       let decision = 'review'
       if (status.state === 'paid') {
+        const resolution = require('./payment-resolution.cjs')
+        resolution.receipt(db, row.attempt, current.attemptAmount)
         if (
           current.attemptState === 'due' &&
           current.method === 'bitcoin' &&
@@ -131,6 +143,10 @@ async function pollPending(db, service) {
         ) {
           operate(db, 'bitcoin', { ref: current.ref, version: current.version, action: 'paid' })
           decision = 'paid'
+        } else if (['paid','refunded'].includes(current.attemptState)) {
+          decision = current.attemptState
+        } else {
+          resolution.markLate(db, current, row.attempt, current.attemptAmount)
         }
       } else if (status.state === 'expired') {
         if (status.received && status.received !== '0') {

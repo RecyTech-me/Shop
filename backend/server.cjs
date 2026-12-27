@@ -349,7 +349,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
           expire(db)
           let saleRef
           if (post && url === '/api/admin/order') {
-            if (input.action === 'delete') {
+            if (input.action === 'payment-resolution') {
+              check(provider, 'Prestataire indisponible.', 409)
+              require('./payment-resolution.cjs').resolve(db, user, input)
+            } else if (input.action === 'delete') {
               require('./admin.cjs').deleteUnpaidOrder(db, user, input)
             } else {
               if (provider && ['paid', 'failed', 'refund'].includes(input.action)) {
@@ -386,9 +389,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
             photos.append(db, id, additions)
           } else if (post && url === '/api/admin/stock') stock(db, user.name, input)
           else check(!post && url === '/api/admin/dashboard', 'Route introuvable.', 404)
+          const view = dashboard(db)
           return permissions.restrict(
             {
-              ...dashboard(db),
+              ...view,
               rules: require('./shop-rules.cjs').rules(db),
               saleRef,
               external: !!provider,
@@ -410,9 +414,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
                       .map((u) => permissions.access(db, u))
                   : [],
               reviews: provider
-                ? db.all(
-                    "SELECT o.ref,e.id FROM stripe_events e JOIN checkout c ON c.session=e.session JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE e.decision='review' UNION ALL SELECT o.ref,'sattle.me '||s.attempt FROM sattleme_invoices s JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale WHERE s.state='review'",
-                  )
+                ? view.orders.flatMap((o) => (o.paymentCases || [])
+                    .filter((c) => ['review','refund-due'].includes(c.status))
+                    .map((c) => ({ ref: o.ref, id: c.providerRef })))
                 : [],
             },
             user,

@@ -16,6 +16,7 @@ const brand = document.querySelector('header .brand')
 const shortDate = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function stateOf(o) {
+  if ((o.paymentCases || []).some((c) => ['refund-due','review'].includes(c.status))) return ['issue', 'Paiement à rapprocher']
   if (o.archived && o.stage === 3) return ['closed', 'Terminée']
   if (!o.cancelled && o.payment === 'due' && ['card', 'bitcoin'].includes(o.method))
     return ['wait', 'Paiement attendu']

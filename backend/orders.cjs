@@ -123,6 +123,7 @@ function read(db, row, staff = false) {
       : null,
     method: legacyMethod || row.method,
     payment: row.payment,
+    paymentCases: require('./payment-resolution.cjs').cases(db, row, staff),
     dates: JSON.parse(row.dates),
     parcels: JSON.parse(row.parcels),
     lines,

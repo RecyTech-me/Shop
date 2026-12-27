@@ -15,6 +15,7 @@ function prepare(db) {
     )
     db.run(`CREATE TRIGGER IF NOT EXISTS queue_mail AFTER INSERT ON mail BEGIN
       INSERT INTO delivery(id,due) VALUES(new.id,new.created); END`)
+    require('./payment-resolution.cjs').prepare(db)
     prepareNotices(db)
   })
 }
@@ -136,7 +137,7 @@ function webhook(db, provider, raw, signature) {
   db.transaction(() => {
     if (db.one('SELECT 1 FROM stripe_events WHERE id=?', event.id)) return
     const row = db.one(
-      `SELECT o.*,a.state FROM checkout c JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE c.session=?`,
+      `SELECT o.*,a.state,a.id attempt,a.amount attemptAmount,a.method attemptMethod FROM checkout c JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE c.session=?`,
       s.id,
     )
     check(row, 'Session non rapprochée.', 409)
@@ -145,15 +146,20 @@ function webhook(db, provider, raw, signature) {
       s.payment_status === 'paid' &&
       s.mode === 'payment' &&
       s.currency === 'chf' &&
-      s.amount_total === row.total &&
+      s.amount_total === row.attemptAmount &&
       s.client_reference_id === row.ref &&
-      row.method === 'card' &&
+      row.attemptMethod === 'card' &&
       event.livemode === provider.live
     ) {
-      if (row.state === 'paid') decision = 'duplicate'
-      else if (row.state === 'due' && !row.cancelled && row.expires > db.now()) {
+      const resolutions = require('./payment-resolution.cjs')
+      resolutions.receipt(db, row.attempt, row.attemptAmount)
+      if (['paid', 'refunded'].includes(row.state)) decision = 'duplicate'
+      else if (row.state === 'due' && row.method === 'card' && row.payment === 'due' && !row.cancelled && row.expires > db.now()) {
         operate(db, 'stripe', { action: 'paid', version: row.version, ref: row.ref })
         decision = 'paid'
+        db.run("UPDATE stripe_events SET decision='resolved' WHERE session=? AND decision='review'", s.id)
+      } else {
+        resolutions.markLate(db, row, row.attempt, row.attemptAmount)
       }
     }
     db.run('INSERT INTO stripe_events VALUES(?,?,?,?)', event.id, s.id, decision, db.now())
