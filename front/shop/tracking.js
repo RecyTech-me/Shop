@@ -68,6 +68,7 @@ function renderOrder(message = '') {
   $('cancelOrder').parentElement.hidden = false
   $('trackMessage').textContent = message
 
+  $('refreshPayment').hidden = $('paymentHelp').hidden = true
   const { stage, payment, pickup, method, cancelled } = order
   const waiting = renderProgress(order)
   $('orderNote').textContent = cancelled
@@ -410,9 +411,12 @@ function loadStripeClient(key) {
 }
 
 function pollStripePaid(ref, attempt = 0) {
+  if (location.hash !== '#suivi/' + ref || order?.ref !== ref) return
   clearStripeWidget()
   const seq = stripeMountSeq
-  $('orderNote').textContent = 'Paiement confirmé. Mise à jour de votre commande…'
+  $('payCard').hidden = true
+  $('refreshPayment').hidden = $('paymentHelp').hidden = true
+  $('orderNote').textContent = 'Vérification du paiement en cours…'
   stripePollTimer = setTimeout(
     async () => {
       if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
@@ -420,19 +424,25 @@ function pollStripePaid(ref, attempt = 0) {
         await syncStore()
         const updated = sessionOrders.get(ref)
         if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
-        if (updated && updated.payment === 'paid') {
+        if (updated && (updated.payment !== 'due' || updated.cancelled)) {
           order = updated
-          renderOrder('Paiement confirmé.')
+          renderOrder(updated.payment === 'paid' ? 'Paiement confirmé.' : '')
           render()
           return
         }
       } catch {}
+      if (seq !== stripeMountSeq || location.hash !== '#suivi/' + ref) return
       if (attempt < 8) pollStripePaid(ref, attempt + 1)
-      else $('orderNote').textContent = 'Paiement reçu. Rechargez la page dans un instant.'
+      else {
+        $('orderNote').textContent =
+          'Le paiement n’est pas encore confirmé. Ne réglez pas une seconde fois. Actualisez le statut ou contactez-nous avec votre référence.'
+        $('refreshPayment').hidden = $('paymentHelp').hidden = false
+      }
     },
     attempt === 0 ? 600 : 1200,
   )
 }
+$('refreshPayment').onclick = () => pollStripePaid(order.ref)
 
 async function mountStripeWidget(current) {
   if (stripeEmbedded && stripeEmbeddedRef === current.ref) return
@@ -464,7 +474,9 @@ async function mountStripeWidget(current) {
     if (typeof init !== 'function') throw Error('Paiement intégré indisponible.')
     const instance = await init.call(stripe, {
       fetchClientSecret: async () => data.clientSecret,
-      onComplete: () => pollStripePaid(current.ref),
+      onComplete: () => {
+        if (seq === stripeMountSeq) pollStripePaid(current.ref)
+      },
     })
     if (seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref) {
       try {
@@ -492,8 +504,12 @@ $('payCard').onclick = async () => {
   }
   $('payCard').disabled = true
   try {
-    const { url } = await shopRequest('checkout', { ref: current.ref })
+    const { url, complete } = await shopRequest('checkout', { ref: current.ref })
     if (current !== order || location.hash !== '#suivi/' + current.ref) return
+    if (complete) {
+      pollStripePaid(current.ref)
+      return
+    }
     if (
       current.method === 'bitcoin'
         ? new URL(url).protocol !== 'https:'

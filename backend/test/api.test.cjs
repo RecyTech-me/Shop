@@ -58,7 +58,10 @@ test('public landing, origin checks, private sessions, one-time links and logout
   assert.equal((await post('orders', input, a, 'https://other.invalid')).status, 403)
   const saved = await (await post('orders', input, a)).json()
   assert.equal(saved.totalCents, 7200)
-  assert.equal((await (await post('orders/pending', { key: input.key }, a)).json()).order.ref, saved.ref)
+  assert.equal(
+    (await (await post('orders/pending', { key: input.key }, a)).json()).order.ref,
+    saved.ref,
+  )
   assert.equal((await (await post('orders/pending', { key: input.key }, b)).json()).order, null)
   assert.equal((await (await post('orders', input, a)).json()).ref, saved.ref)
   const orders = async (key) => (await (await get('/api/session', key)).json()).orders
@@ -133,7 +136,7 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
         await page.fill('#' + k, v)
       await page.click('#cashPay')
       await page.click('#reviewButton')
-      // Commit the order, then lose the response and immediate reconciliation.
+      // Commit the order, then lose both the response and the immediate reconciliation.
       await page.route('**/api/orders/pending', (r) => r.abort())
       await page.route('**/api/orders', async (r) => {
         await r.fetch()
@@ -151,6 +154,14 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
       await page.reload()
       await page.waitForSelector('#tracking')
       assert.equal(await page.innerText('#orderRef'), ref)
+      // Simulate provider completion while the authoritative record is still unpaid.
+      await page.evaluate(() => pollStripePaid(order.ref, 8))
+      assert.match(await page.innerText('#orderNote'), /Vérification/)
+      await page.waitForSelector('#refreshPayment:visible')
+      assert.match(await page.innerText('#orderNote'), /pas encore confirmé/)
+      assert.notEqual(await page.innerText('#paymentBadge'), 'Payé')
+      await page.reload()
+      await page.waitForSelector('#tracking')
       await page.click('#editContact')
       await page.fill('#track-firstName', 'Amélie')
       await page.click('#saveAction')
