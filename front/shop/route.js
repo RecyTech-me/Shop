@@ -12,9 +12,10 @@ function route(initial = false) {
     return
   }
   if (slug.startsWith('suivi/')) {
-    const selected = sessionOrders.get(slug.slice(6))
+    const ref = slug.slice(6)
+    const selected = sessionOrders.get(ref)
     if (!selected) {
-      showLookup(true)
+      showLookup(true, /^RT-[A-Z0-9-]+$/i.test(ref) ? ref.toUpperCase() : '')
       return
     }
     order = selected

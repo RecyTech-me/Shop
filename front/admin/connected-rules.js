@@ -8,7 +8,7 @@ function ruleFields(section, box) {
       ['heavyFee', 'Tarif au-delà du premier palier (CHF)'],
     ],
     reservations: [
-      ['onlineMinutes', 'Carte et bitcoin (31 à 1 440 minutes)'],
+      ['onlineMinutes', 'Carte et bitcoin (45 à 1 440 minutes)'],
       ['transferDays', 'Virement bancaire (1 à 365 jours)'],
     ],
     paiements: [

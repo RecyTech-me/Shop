@@ -235,7 +235,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
       req.headers['content-type']?.startsWith('multipart/form-data;')
     let input = post && !uploading ? await body(req) : {}
     if (url === '/api/admin/login' && post) {
-      limit('login', 5)
+      const clientKey = digest(require('./traffic.cjs').clientIp(req) || 'local').slice(0, 16)
+      limit('login:' + clientKey, 5)
+      limit('login:global', 30)
       check(!loginPending, 'Connexion en cours.', 429)
       loginPending = true
       try {
@@ -261,13 +263,22 @@ function start(db, port = 4174, provider = null, gateway = null) {
       if (url !== '/api/admin/logout') {
         const sess = db.one('SELECT expires FROM sessions WHERE digest=?', admin)
         const now = db.now()
+        const absLimit = db.one("SELECT 1 FROM sqlite_master WHERE name='session_limits'")
+          ? db.one('SELECT absolute_expires FROM session_limits WHERE digest=?', admin)?.absolute_expires
+          : null
+        if (absLimit && absLimit <= now) {
+          db.run('DELETE FROM sessions WHERE digest=?', admin)
+          check(false, 'Session expirée. Reconnectez-vous.', 401)
+        }
         if (sess && sess.expires - now < 2700000) {
-          db.run('UPDATE sessions SET expires=? WHERE digest=?', now + 7200000, admin)
+          const nextExpires = absLimit ? Math.min(now + 7200000, absLimit) : now + 7200000
+          const ttlSec = Math.max(60, Math.floor((nextExpires - now) / 1000))
+          db.run('UPDATE sessions SET expires=? WHERE digest=?', nextExpires, admin)
           const rawCookie = (req.headers.cookie || '')
             .split(/; */)
             .find((x) => x.startsWith('rt_admin='))
             ?.slice(9)
-          if (rawCookie) cookie('rt_admin', rawCookie, 7200)
+          if (rawCookie) cookie('rt_admin', rawCookie, ttlSec)
         }
       }
       let user = staffMode
@@ -468,8 +479,17 @@ function start(db, port = 4174, provider = null, gateway = null) {
               ownHost: req.headers.host || '',
             })
           }
+          const issuerInfo = require('./admin-settings.cjs').issuer(db)
           return {
             admin: adminInfo,
+            bank: issuerInfo.iban
+              ? {
+                  holder: issuerInfo.holder || issuerInfo.name,
+                  bank: issuerInfo.bank || '',
+                  iban: issuerInfo.iban,
+                  bic: issuerInfo.bic || '',
+                }
+              : null,
             checkoutScope: digest('checkout:' + owner),
             external: !!provider,
             bitcoin: !!provider?.bitcoin,
@@ -556,7 +576,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
       return json(campaign)
     }
     if (url === '/api/recover') {
-      limit('recover', 5)
+      const clientKey = digest(require('./traffic.cjs').clientIp(req) || 'local').slice(0, 16)
+      limit('recover:' + clientKey, 5)
+      limit('recover:global', 30)
       db.transaction(() => {
         const email = text(input.email, 200),
           ref = text(input.ref, 32)

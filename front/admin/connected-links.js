@@ -13,10 +13,10 @@ function setupLinksUI() {
   const tabs = el('div', '', 'stats-tabs')
   tabs.id = 'statsTabs'
   tabs.setAttribute('role', 'tablist')
-  for (const [id, label] of [
-    ['sales', 'Ventes'],
-    ['traffic', 'Trafic'],
-    ['links', 'Liens de partage'],
+  for (const [id, label, panelId] of [
+    ['sales', 'Ventes', 'statsPanels'],
+    ['traffic', 'Trafic', 'trafficView'],
+    ['links', 'Liens de partage', 'linksView'],
   ]) {
     const b = button(label, () => {
       analyticsTab = id
@@ -24,6 +24,7 @@ function setupLinksUI() {
     })
     b.dataset.tab = id
     b.setAttribute('role', 'tab')
+    b.setAttribute('aria-controls', panelId)
     tabs.append(b)
   }
   top.after(tabs)
@@ -86,7 +87,7 @@ function setupLinksUI() {
   form.onsubmit = (e) => {
     e.preventDefault()
     api('link', {
-      action: 'save',
+      action: editingLinkSlug ? 'update' : 'create',
       label: $('linkLabel').value.trim(),
       slug: $('linkSlug').value.trim().toLowerCase(),
       target: $('linkTarget').value,
@@ -101,8 +102,10 @@ function setupLinksUI() {
     $('linkSlug').readOnly = !!existing
     const sel = $('linkTarget')
     sel.replaceChildren(new Option('Catalogue complet', ''))
-    for (const p of (data?.products || []).filter((x) => !x.archived)) {
-      sel.add(new Option(p.name, p.slug))
+    for (const p of (data?.products || []).filter(
+      (x) => (!x.archived && x.published) || x.slug === existing?.target,
+    )) {
+      sel.add(new Option(p.published ? p.name : p.name + ' (brouillon)', p.slug))
     }
     sel.value = existing?.target || ''
     updatePreview()
@@ -146,6 +149,7 @@ function drawLinksView() {
   const ordersBySlug = new Map()
   const revBySlug = new Map()
   for (const o of records) {
+    if (o.cancelled) continue
     const slug = info.sources?.[o.ref]
     if (!slug) continue
     if ((!from || o.dates[0] >= from) && (!to || o.dates[0] <= to)) {
@@ -310,16 +314,18 @@ function drawTrafficView() {
   const dailyRows = (info.daily || []).filter((r) => inRange(r.day))
   const totalVisitors = dailyRows.reduce((s, r) => s + r.visitors, 0)
   const totalViews = dailyRows.reduce((s, r) => s + r.views, 0)
-  const periodOrders = records.filter((o) => !o.cancelled && inRange(o.dates[0])).length
+  const periodOrders = records.filter(
+    (o) => !o.cancelled && !o.immediate && !o.archived && inRange(o.dates[0]),
+  ).length
   const rate = totalVisitors ? ((periodOrders / totalVisitors) * 100).toFixed(1) + ' %' : '—'
 
   view.replaceChildren()
   const kpis = el('div', '', 'links-figures')
   for (const [label, val, hint] of [
-    ['Visiteurs uniques', String(totalVisitors), 'Visiteurs uniques journaliers'],
+    ['Visites-jours uniques', String(totalVisitors), 'Somme des visiteurs uniques par jour'],
     ['Pages vues', String(totalViews), 'Visites catalogue et fiches'],
-    ['Commandes', String(periodOrders), 'Passées sur la période'],
-    ['Conversion', rate, 'Commandes / visiteurs'],
+    ['Commandes web', String(periodOrders), 'Hors ventes sur place et annulations'],
+    ['Conversion', rate, 'Commandes web / visites-jours'],
   ]) {
     const card = el('div')
     card.append(el('span', label), el('strong', val), el('small', hint))
@@ -443,6 +449,8 @@ function drawTrafficView() {
 const baseDrawStats = drawStats
 drawStats = function () {
   setupLinksUI()
+  const custom = $('statsPeriod').value === 'custom'
+  for (const id of ['statsFrom', 'statsTo']) $(id).parentElement.hidden = !custom
   const isSales = analyticsTab === 'sales'
   const isTraffic = analyticsTab === 'traffic'
   const isLinks = analyticsTab === 'links'

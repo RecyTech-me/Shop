@@ -22,7 +22,8 @@
           "le contenu du panier et certaines préférences de commande, au moyen d'une session technique et de cookies strictement nécessaires au fonctionnement du site",
           "les coordonnées de contact et de commande : nom, e-mail, adresses de facturation et de livraison, téléphone si vous le fournissez, notes de commande",
           "les détails de commande : produits commandés, mode de livraison, mode de paiement, montant, numéro de commande et statut de paiement",
-          "les références techniques transmises par les prestataires de paiement lorsque vous choisissez Stripe, sattle.me ou le virement bancaire"
+          "les références techniques transmises par les prestataires de paiement lorsque vous choisissez Stripe, sattle.me ou le virement bancaire",
+          "des statistiques d'audience internes sans cookie publicitaire : nombre de visites journalières calculé à partir d'une empreinte quotidienne anonymisée (supprimée sous 48 h, aucune adresse IP conservée), domaine référent, fiches consultées et attribution des liens de partage (/r/...)"
         ]
       },
       {

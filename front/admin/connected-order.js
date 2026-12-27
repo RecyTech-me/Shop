@@ -218,15 +218,39 @@ function connectedOrder(o) {
     const row = el('details', '', 'rt-mail-item')
     const sum = el('summary')
     const head = el('div', '', 'rt-mail-summary')
-    const st = el('span', m.sent ? 'Envoyé' : m.held ? 'Suspendu' : data.external ? 'En attente' : 'Local', 'rt-history-badge')
-    st.dataset.tone = m.sent ? 'ready' : data.external ? 'warn' : 'info'
+    const failedMail = !m.sent && !m.held && data.external && (m.attempts || 0) >= 8
+    const st = el(
+      'span',
+      m.sent
+        ? 'Envoyé'
+        : m.held
+          ? 'Suspendu'
+          : failedMail
+            ? 'Échec d’envoi'
+            : data.external
+              ? 'En attente'
+              : 'Local',
+      'rt-history-badge',
+    )
+    st.dataset.tone = m.sent ? 'ready' : failedMail ? 'danger' : data.external ? 'warn' : 'info'
     head.append(el('strong', m.subject), st, el('time', fmtMailTime(m.created), 'rt-history-time'))
     sum.append(head)
     const bodyWrap = el('div', '', 'rt-mail-body')
     const meta = el('div', '', 'rt-history-meta')
     meta.append(
       el('span', 'À : ' + m.recipient),
-      el('span', m.sent ? 'Envoyé' : m.held ? m.held : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
+      el(
+        'span',
+        m.sent
+          ? 'Envoyé'
+          : m.held
+            ? m.held
+            : failedMail
+              ? 'Échec après ' + m.attempts + ' tentatives'
+              : data.external
+                ? 'En attente d’envoi'
+                : 'Enregistré localement',
+      ),
     )
     bodyWrap.append(meta, el('p', m.body, 'rt-mail-text'))
     const foot = el('div', '', 'rt-mail-foot')

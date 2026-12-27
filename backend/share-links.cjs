@@ -79,7 +79,7 @@ function save(db, actor, input) {
     db.event(actor, 'delete-link', slug)
     return
   }
-  check(action === 'save', 'Action invalide.')
+  check(['save', 'create', 'update'].includes(action), 'Action invalide.')
   const label = typeof input.label === 'string' ? input.label.trim() : ''
   check(
     label.length > 0 && label.length <= 80 && !label.includes('\0'),
@@ -93,6 +93,8 @@ function save(db, actor, input) {
       'Produit de destination introuvable.',
     )
   const existing = db.one('SELECT slug FROM share_links WHERE slug=?', slug)
+  if (action === 'create') check(!existing, 'Cet identifiant court existe déjà.', 409)
+  if (action === 'update') check(existing, 'Lien introuvable.', 404)
   if (existing) {
     db.run('UPDATE share_links SET label=?,target=? WHERE slug=?', label, target, slug)
   } else {

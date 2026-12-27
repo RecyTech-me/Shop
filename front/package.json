@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node build.cjs --portable",
     "start": "node build.cjs && node serve.cjs",
-    "test": "node build.cjs --portable && node tests/security.cjs && node tests/browser.cjs && node tests/edge.cjs && node tests/regression.cjs",
+    "test": "node build.cjs --portable && node tests/security.cjs && node tests/browser.cjs && node tests/edge.cjs",
     "format": "prettier --write \"*.cjs\" \"{shop,admin,shared}/**/*.{js,css}\" \"tests/**/*.cjs\""
   },
   "devDependencies": {

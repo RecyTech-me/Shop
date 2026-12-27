@@ -29,21 +29,22 @@ function captureOrder() {
   $('followOrder').href = '#suivi/' + key
 }
 
+let copyRefTimer
+$('copyRef')?.addEventListener('click', async () => {
+  if (!order?.ref || !navigator.clipboard?.writeText) return
+  try {
+    await navigator.clipboard.writeText(order.ref)
+    $('copyRef').textContent = 'Référence copiée'
+    clearTimeout(copyRefTimer)
+    copyRefTimer = setTimeout(() => {
+      if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
+    }, 2000)
+  } catch {}
+})
+
 function showOrder() {
   currentProduct = null
   editing = -1
-  let copyTimer
-  $('copyRef')?.addEventListener('click', async () => {
-    if (!order?.ref || !navigator.clipboard?.writeText) return
-    try {
-      await navigator.clipboard.writeText(order.ref)
-      $('copyRef').textContent = 'Référence copiée'
-      clearTimeout(copyTimer)
-      copyTimer = setTimeout(() => {
-        if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
-      }, 2000)
-    } catch {}
-  })
   for (const id of ['checkout', 'cartPage', 'listing', 'productPage']) $(id).hidden = true
   $('tracking').hidden = false
   renderOrder()
@@ -138,7 +139,7 @@ function renderOrder(message = '') {
     (order.customerNote ? '\nNote · ' + order.customerNote : '')
   $('orderDelivery').textContent = pickup ? 'Retrait' : 'Adresse de livraison'
   $('orderAddress').textContent = pickup
-    ? 'Sur rendez-vous'
+    ? order.handoff || 'Sur rendez-vous'
     : order.street + '\n' + order.postal + ' ' + order.town
   $('orderBilling').hidden = !order.billStreet
   $('orderBilling').textContent = order.billStreet
@@ -156,9 +157,12 @@ function renderOrder(message = '') {
       : payment === 'paid'
         ? 'À rembourser'
         : 'Annulé'
-    : { failed: 'Échoué', paid: 'Payé', due: pickup && method === 'cash' ? 'Au retrait' : 'En attente' }[
-        payment
-      ]
+    : {
+        failed: 'Échoué',
+        paid: 'Payé',
+        refunded: 'Remboursé',
+        due: pickup && method === 'cash' ? 'Au retrait' : 'En attente',
+      }[payment]
   $('paymentBadge').dataset.state =
     cancelled && payment !== 'refunded' ? (payment === 'paid' ? 'due' : 'cancelled') : payment
   const paymentCases = order.paymentCases || []
@@ -184,7 +188,15 @@ function renderOrder(message = '') {
   $('orderMethod').textContent = checkoutMethods[method]
   $('transferInfo').hidden = !waiting || !!cancelled
   if (!$('transferInfo').hidden) {
-    $('transferAmount').textContent = 'À verser à RecyTech · ' + format(orderAmounts(method).total)
+    const bankParts = [
+      shopBank?.holder ? 'Bénéficiaire : ' + shopBank.holder : '',
+      shopBank?.iban ? 'IBAN : ' + shopBank.iban : '',
+      shopBank?.bic ? 'BIC : ' + shopBank.bic : '',
+    ].filter(Boolean)
+    $('transferAmount').textContent =
+      'À verser à RecyTech · ' +
+      format(orderAmounts(method).total) +
+      (bankParts.length ? '\n' + bankParts.join(' · ') : '')
     $('transferRef').textContent = 'Indiquez ' + order.ref + ' comme référence du virement.'
     const copy = $('copyRef')
     if (copy) {

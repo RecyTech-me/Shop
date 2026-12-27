@@ -14,7 +14,8 @@ async function shopRequest(path, input) {
 }
 let externalServices = false,
   stripePublishableKey = '',
-  adminSession = null
+  adminSession = null,
+  shopBank = null
 const logoutKey = 'recytech.admin.logout'
 let adminEpoch = 0, loggingOut = false, logoutRequired = false
 try { logoutRequired = localStorage.getItem(logoutKey)?.startsWith('pending:') || false } catch {}
@@ -206,6 +207,7 @@ async function syncStore() {
   const data = await shopRequest(sessionPath)
   if (epoch === adminEpoch && !logoutRequired && !loggingOut) adminSession = data.admin || null
   checkoutScope = data.checkoutScope
+  shopBank = data.bank || null
   externalServices = !!data.external
   stripePublishableKey = data.stripeKey || ''
   Object.assign(shippingRules, data.rules)

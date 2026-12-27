@@ -331,6 +331,7 @@ function updatePurchase() {
   }
   choices.set(currentProduct[6], {
     selectedVariant,
+    variantId: variants[selectedVariant]?.id,
     quantity,
     accessory,
     addons: selectedAddons.map((a) => a.label),
@@ -356,18 +357,24 @@ function showProduct(p) {
   currentProduct = p
   updateProductAdmin(p)
   const saved = choices.get(p[6])
-  selectedVariant = saved?.selectedVariant ?? 0
-  quantity = saved?.quantity ?? 1
-  accessory = saved?.accessory ?? false
   const model = getModel(p),
     variants = getVariants(p)
+  if (!variants.length) {
+    showInfo('produit-indisponible')
+    return
+  }
+  const byId = saved?.variantId != null ? variants.findIndex((v) => v.id === saved.variantId) : -1
+  selectedVariant =
+    byId >= 0 ? byId : Math.min(Math.max(0, saved?.selectedVariant ?? 0), variants.length - 1)
+  quantity = saved?.quantity ?? 1
+  accessory = saved?.accessory ?? false
   selectedAddons = connected ? (model.addons || []).filter((a) => saved?.addons?.includes(a.label)) : []
   const match = variants.findIndex((v) => getAvailable(p, v) > 0 && priceMatches(v))
-  if (!saved?.explicit && match >= 0 && !priceMatches(variants[selectedVariant])) {
+  if (!saved?.explicit && match >= 0 && variants[selectedVariant] && !priceMatches(variants[selectedVariant])) {
     selectedVariant = match
     quantity = 1
   }
-  if (!getAvailable(p, variants[selectedVariant])) {
+  if (!variants[selectedVariant] || !getAvailable(p, variants[selectedVariant])) {
     selectedVariant = Math.max(
       0,
       variants.findIndex((v) => getAvailable(p, v) > 0),

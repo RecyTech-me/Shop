@@ -252,6 +252,19 @@ function draw() {
     $('stockDialog').showModal()
     return
   }
+  const sectionTitles = {
+    dashboard: 'Tableau de bord',
+    orders: 'Commandes',
+    analytics: 'Statistiques',
+    productAdmin: 'Produits',
+    stockPage: 'Stock',
+    promotions: 'Codes promo',
+    settings: 'Paramètres',
+    sale: 'Nouvelle vente',
+    tracking: 'Dossier commande',
+    workspace: 'Administration',
+  }
+  document.title = (sectionTitles[section] || 'Administration') + ' · RecyTech'
   if (section === 'dashboard') return drawDashboard()
   if (section === 'orders') return drawOrders()
   if (section === 'analytics') return drawStats()

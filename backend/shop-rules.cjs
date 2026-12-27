@@ -51,11 +51,11 @@ function save(db, user, input) {
     'Vérifiez les tarifs et les limites de poids.',
   )
   check(
-    data.onlineMinutes >= 31 &&
+    data.onlineMinutes >= 45 &&
       data.onlineMinutes <= 1440 &&
       data.transferDays >= 1 &&
       data.transferDays <= 365,
-    'Délais invalides.',
+    'Délais invalides (minimum 45 minutes pour les paiements en ligne).',
   )
   check(
     data.cashRate <= 100 && data.bitcoinRate <= 100 && (data.card || data.transfer),

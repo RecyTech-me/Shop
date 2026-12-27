@@ -452,3 +452,61 @@ test('custom categories support rename/delete and superadmin can archive unpaid 
     assert.equal(db.one('SELECT count(*) n FROM order_archives').n, 1)
   })
 })
+
+test('P2 regressions: per-unit cable weight, 100% free pickup auto-paid, customer handoff, commission snapshot, and duplicate share-link rejection', (t) => {
+  const db = setup(t)
+  const { quoteDelivery } = require('../../front/shared/shipping.js')
+  const { save: saveCampaign } = require('../campaigns.cjs')
+  const { create, read } = require('../orders.cjs')
+  const { saveNotes } = require('../admin.cjs')
+  const links = require('../share-links.cjs')
+  // #08: 2 units of 4400g + 2 cables of 150g + 1000g packaging = 10100g -> 21 CHF
+  const ship = quoteDelivery([{ product: 'hp240c', quantity: 2, weights: [4400], accessory: true }])
+  assert.deepEqual(ship.parcels, [10100])
+  assert.equal(ship.fee, 21)
+
+  db.transaction(() => {
+    // #23: duplicate share-link create is rejected
+    links.save(db, user.name, { action: 'create', label: 'Flyer', slug: 'flyer', target: '' })
+    assert.throws(
+      () => links.save(db, user.name, { action: 'create', label: 'Flyer 2', slug: 'flyer', target: '' }),
+      /existe déjà/,
+    )
+    // #10 & #21: 100% promo pickup order auto-completes as paid and snapshots partner commission
+    saveCampaign(db, user, {
+      code: 'FREE100',
+      kind: 'percent',
+      amount: 10000,
+      enabled: true,
+      scope: 'all',
+      include: [],
+      exclude: [],
+      start: '',
+      end: '',
+      limit: 0,
+      minimum: 0,
+      partner: 'Alice',
+      commission: 1000,
+      revision: null,
+    })
+    const freeOrder = create(db, 'cust-free', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+      method: 'card',
+      code: 'FREE100',
+      pickup: true,
+      expected: 0,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Free', lastName: 'User', contactEmail: 'free@example.org' },
+    })
+    assert.equal(freeOrder.payment, 'paid')
+    assert.equal(freeOrder.expires, null)
+    assert.deepEqual(freeOrder.partnerSnapshot, { partner: 'Alice', commission: 1000 })
+    // #12: public handoff appears in customer read(), while internal notes stay excluded
+    const row = db.one('SELECT * FROM orders WHERE ref=?', freeOrder.ref)
+    saveNotes(db, row.id, { handoff: 'Mardi 14h', preparation: 'Interne', staffNote: 'Secret' })
+    const custView = read(db, row, false)
+    assert.equal(custView.handoff, 'Mardi 14h')
+    assert.equal(custView.preparation, undefined)
+    assert.equal(custView.staffNote, undefined)
+  })
+})

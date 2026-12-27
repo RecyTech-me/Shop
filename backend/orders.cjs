@@ -110,8 +110,17 @@ function read(db, row, staff = false) {
     line.accessory = line.addons.length > 0
     delete line.addon
   })
+  const handoff =
+    row.pickup && db.one("SELECT 1 FROM sqlite_master WHERE name='dispatch_notes'")
+      ? db.one('SELECT handoff FROM dispatch_notes WHERE sale=?', row.id)?.handoff || ''
+      : ''
+  const commissionRow = db.one("SELECT 1 FROM sqlite_master WHERE name='order_commissions'")
+    ? db.one('SELECT partner,commission FROM order_commissions WHERE sale=?', row.id)
+    : null
   return {
     ...info,
+    handoff,
+    partnerSnapshot: commissionRow ? { partner: commissionRow.partner, commission: commissionRow.commission } : null,
     ref: row.ref,
     stage: row.stage,
     version: row.version,
@@ -197,20 +206,22 @@ function create(db, owner, input, staffSale = false) {
     ),
     now = db.now(),
     ref = 'RT-' + randomUUID().slice(0, 8).toUpperCase()
+  const freeOrder = q.total === 0
   const id = db.run(
     `INSERT INTO orders(ref,owner,request,fingerprint,created,expires,pickup,contact,dates,parcels,method,payment,promo,discount,subtotal,fee,saving,total)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,'due',?,?,?,?,?,?)`,
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     ref,
     owner,
     input.key,
     fingerprint,
     now,
-    deadline(input.method, now, db),
+    freeOrder ? null : deadline(input.method, now, db),
     Number(input.pickup),
     JSON.stringify(details),
     JSON.stringify([day(now)]),
     JSON.stringify(q.parcels),
     input.method,
+    freeOrder ? 'paid' : 'due',
     q.code,
     q.discount,
     q.subtotal,
@@ -265,9 +276,26 @@ function create(db, owner, input, staffSale = false) {
       check(allocated.changes === count, 'Les articles ne sont plus disponibles.', 409)
     }
   }
+  if (q.code) {
+    const promoRow = db.one('SELECT rules FROM promotions WHERE code=?', q.code)
+    if (promoRow) {
+      const camp = JSON.parse(promoRow.rules)
+      if (camp.commission) {
+        db.run(
+          'CREATE TABLE IF NOT EXISTS order_commissions(sale INTEGER PRIMARY KEY REFERENCES orders,partner TEXT NOT NULL,commission INTEGER NOT NULL) STRICT',
+        )
+        db.run(
+          'INSERT OR REPLACE INTO order_commissions VALUES(?,?,?)',
+          id,
+          camp.partner || '',
+          camp.commission,
+        )
+      }
+    }
+  }
   if (!staffSale) require('./share-links.cjs').attributeOrder(db, owner, id)
   require('./notifications.cjs').notice(db, id, 'created')
-  attempt(db, id, input.method, q.total)
+  if (!freeOrder) attempt(db, id, input.method, q.total)
   db.event('customer', 'create', id)
   return read(db, db.one('SELECT * FROM orders WHERE id=?', id))
 }

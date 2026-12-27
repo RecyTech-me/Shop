@@ -40,7 +40,11 @@ async function login(db, password) {
       'Session invalide.',
       401,
     )
-    db.run("INSERT INTO sessions VALUES(?,'admin',?)", digest(secret), db.now() + 3600000)
+    db.run("INSERT INTO sessions VALUES(?,'admin',?)", digest(secret), db.now() + 7200000)
+    db.run(
+      'CREATE TABLE IF NOT EXISTS session_limits(digest TEXT PRIMARY KEY,absolute_expires INTEGER NOT NULL) STRICT',
+    )
+    db.run('INSERT OR REPLACE INTO session_limits VALUES(?,?)', digest(secret), db.now() + 43200000)
     db.event('admin', 'login', 'admin')
   })
   return secret

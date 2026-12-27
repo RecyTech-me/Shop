@@ -785,6 +785,7 @@ function openReconfigureDialog(product, item, unit) {
   if (!dialog) {
     dialog = el('dialog')
     dialog.id = 'reconfigureDialog'
+    dialog.setAttribute('aria-labelledby', 'reconfigureTitle')
     document.body.append(dialog)
   }
   const current = parseOptionLabel(item.label)
@@ -809,8 +810,10 @@ function openReconfigureDialog(product, item, unit) {
     button('Annuler', () => dialog.close(), 'nav-pill-link'),
     el('button', 'Enregistrer', 'basket-save'),
   )
+  const heading = el('h2', 'Modifier les options')
+  heading.id = 'reconfigureTitle'
   form.append(
-    el('h2', 'Modifier les options'),
+    heading,
     el('p', unit.identifier + ' · ' + product.name, 'options-helper'),
     fields,
     btns,

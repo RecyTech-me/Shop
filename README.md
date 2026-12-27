@@ -35,10 +35,8 @@ Targeted suites:
 
 | Command | Scope |
 | --- | --- |
-| `npm test -- backend` | SQLite, API, Stripe/sattle.me/SMTP providers, permissions, and connected admin |
+| `npm test -- backend` | SQLite, API, Stripe/sattle.me/SMTP providers, permissions, and connected admin E2E |
 | `npm test -- browser` | Storefront across 5 viewports, CSP/security, and edge cases |
-| `npm test -- admin` | Standalone admin UI regression suite |
-| `npm test -- orders` | Single admin test file (`front/tests/admin/test-<name>.cjs`) |
 | `npm test` | All suites in a single local build |
 
 Avoid running multiple test commands concurrently in the same checkout because they write to `front/dist`.

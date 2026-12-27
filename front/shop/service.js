@@ -109,15 +109,22 @@ function showInfo(slug) {
 }
 let lookupTask
 
-function showLookup(expired = false) {
-  $('lookupHeading').textContent = expired ? 'Lien expiré ou invalide' : 'Retrouver une commande'
-  $('lookupHint').textContent = expired
-    ? 'Indiquez votre numéro de commande et votre adresse e-mail pour demander un nouveau lien.'
-    : 'Utilisez les coordonnées renseignées lors de votre achat.'
+function showLookup(expired = false, prefillRef = '') {
+  $('lookupHeading').textContent = prefillRef
+    ? 'Vérifiez votre accès'
+    : expired
+      ? 'Lien expiré ou invalide'
+      : 'Retrouver une commande'
+  $('lookupHint').textContent = prefillRef
+    ? 'Pour votre sécurité, confirmez l’adresse e-mail utilisée lors de la commande pour recevoir un lien d’accès unique.'
+    : expired
+      ? 'Indiquez votre numéro de commande et votre adresse e-mail pour demander un nouveau lien.'
+      : 'Utilisez les coordonnées renseignées lors de votre achat.'
   $('requestLink').hidden = expired
   $('findMyOrder').textContent = expired ? 'Demander un nouveau lien' : 'Retrouver ma commande'
   $('lookupForm').dataset.recover = String(expired)
   $('lookupForm').reset()
+  if (prefillRef) $('lookupRef').value = prefillRef
   servicePage('lookup', 'Suivre ma commande')
   $('lookupResult').textContent = ''
   const list = $('recentOrders')

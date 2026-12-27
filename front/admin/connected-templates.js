@@ -146,19 +146,20 @@ function openTemplates() {
   let target = body
   subject.onfocus = body.onfocus = (e) => (target = e.target)
   const preview = () => {
+    const isAuto = autoKinds.includes(kind.value)
     const isTeam = kind.value === 'team'
     $('mailPreviewSubject').textContent = fillMessage(subject.value, example)
     $('mailText').textContent = fillMessage(body.value, example)
     const summary = $('mailSummary')
     summary.replaceChildren()
-    if (!isTeam) {
+    if (isAuto && !isTeam) {
       const itemRow = el('div')
       itemRow.append(el('span', '1 × Dell OptiPlex 7060'), el('b', '40.00 CHF'))
       const totalRow = el('div')
       totalRow.append(el('span', 'Total'), el('b', '40.00 CHF'))
       summary.append(itemRow, totalRow)
     }
-    $('mailLink').hidden = isTeam
+    $('mailLink').hidden = !isAuto || isTeam
   }
   subject.oninput = body.oninput = preview
   kind.onchange = () => {

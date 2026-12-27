@@ -14,6 +14,7 @@ function promoCodeOf(o) {
 }
 
 function partnerCampaign(o) {
+  if (o.partnerSnapshot) return o.partnerSnapshot
   const code = promoCodeOf(o)
   if (!code || typeof campaigns === 'undefined') return null
   return campaigns.find((c) => (c.code || '').trim().toUpperCase() === code) || null
@@ -94,7 +95,7 @@ function drawStats() {
   statsBlock('Synthèse comptable', [
     ['Chiffre d’affaires brut (articles)', format(grossItems / 100)],
     ['Encaissé clients', format(received / 100)],
-    ['Frais Stripe (2,9 % + 0.30)', fees ? '−' + format(fees / 100) : format(0)],
+    ['Frais Stripe estimés (2,9 % + 0.30)', fees ? '−' + format(fees / 100) : format(0)],
     ['Commissions partenaires', commissions ? '−' + format(commissions / 100) : format(0)],
     ['Montant net comptable', format(net / 100), true],
     ['Commandes payées', paid.length],
@@ -170,7 +171,7 @@ function drawStats() {
     $('statsPanels').append(ledgerPanel)
   }
 }
-$('statsForm').onchange = drawStats
+$('statsForm').onchange = () => drawStats()
 $('statsForm').onsubmit = (e) => {
   e.preventDefault()
   drawStats()
