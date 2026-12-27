@@ -423,7 +423,7 @@ test('product option groups create variants on demand in stock and support recon
   assert(dashboard(db).movements.some((m) => m.action === 'reconfigure-unit'))
 })
 
-test('custom categories support rename/delete and superadmin can delete unpaid orders only', (t) => {
+test('custom categories support rename/delete and superadmin can archive unpaid orders only', (t) => {
   const db = setup(t)
   const { addCategory } = require('../products.cjs')
   const { create } = require('../orders.cjs')
@@ -448,6 +448,7 @@ test('custom categories support rename/delete and superadmin can delete unpaid o
       /superadmin/,
     )
     deleteUnpaidOrder(db, user, { ref, version: row.version })
-    assert.equal(db.one('SELECT 1 FROM orders WHERE ref=?', ref), undefined)
+    assert.equal(db.one('SELECT cancelled FROM orders WHERE ref=?', ref).cancelled, 1)
+    assert.equal(db.one('SELECT count(*) n FROM order_archives').n, 1)
   })
 })

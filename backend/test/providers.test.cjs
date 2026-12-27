@@ -139,6 +139,22 @@ test('Late payments require review without reclaiming stock', async (t) => {
   assert.equal(db.one('SELECT decision FROM stripe_events').decision, 'review')
   assert.equal(db.one('SELECT cancelled FROM orders').cancelled, 2)
 })
+test('archiving a pending checkout preserves its mapping and allocation history', async (t) => {
+  const { db, ref, event } = fixture(t)
+  await checkout(db, provider, 'alice', ref)
+  const { deleteUnpaidOrder } = require('../admin.cjs')
+  db.transaction(() =>
+    deleteUnpaidOrder(db, { name: 'admin', role: 'superadmin' }, { ref, version: 1 }),
+  )
+  assert.equal(db.one('SELECT session FROM checkout').session, 'cs_test')
+  assert.equal(db.one('SELECT state FROM attempts').state, 'closed')
+  assert.equal(db.one('SELECT count(*) n FROM allocations WHERE released IS NULL').n, 0)
+  event('archived-late')
+  event('archived-late')
+  assert.equal(db.one('SELECT decision FROM stripe_events').decision, 'review')
+  assert.equal(db.one('SELECT count(*) n FROM stripe_events').n, 1)
+  assert.equal(db.one('SELECT count(*) n FROM allocations WHERE released IS NULL').n, 0)
+})
 test('SMTP lease, retry and recovery link', async (t) => {
   const { db, tick } = fixture(t)
   // The notice trigger uses SQLite wall time, which can cross a second during fixture setup.

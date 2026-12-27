@@ -54,7 +54,11 @@ function connectedOrder(o) {
     $('orderState').textContent = o.expired ? 'Commande expirée' : stateOf(o)[1]
   if (o.archived || stateOf(o)[0] === 'wait') $('orderSteps').hidden = true
   $('orderNote').textContent = [
-    o.archived ? 'Archive · Lecture seule' : '',
+    o.archived
+      ? 'Archive · Lecture seule'
+      : o.archivedAt
+        ? 'Commande archivée · Historique des paiements conservé'
+        : '',
     'Commandée le ' + o.dates[0].split('-').reverse().join('.') + ' à ' + o.time,
     o.customerNote,
   ]
@@ -80,16 +84,23 @@ function connectedOrder(o) {
   const ops = $('operations').querySelector('.op-buttons')
   ops.replaceChildren()
   orderActions(o, ops)
-  if (data.role === 'superadmin' && !o.archived && o.payment !== 'paid' && o.payment !== 'refunded') {
+  if (
+    data.role === 'superadmin' &&
+    !o.archived &&
+    !o.archivedAt &&
+    (o.stage === 0 || o.cancelled) &&
+    o.payment !== 'paid' &&
+    o.payment !== 'refunded'
+  ) {
     ops.append(
       button(
-        'Supprimer la commande',
+        'Archiver la commande',
         async () => {
           if (
             !confirm(
-              'Supprimer définitivement cette commande non payée (' +
+              'Annuler et archiver cette commande non payée (' +
                 o.ref +
-                ') ? Les exemplaires réservés seront libérés.',
+                ') ? Les exemplaires réservés seront libérés. Les tentatives de paiement seront conservées.',
             )
           )
             return

@@ -19,7 +19,10 @@ function stateOf(o) {
   if (o.archived && o.stage === 3) return ['closed', 'Terminée']
   if (!o.cancelled && o.payment === 'due' && ['card', 'bitcoin'].includes(o.method))
     return ['wait', 'Paiement attendu']
-  if (o.cancelled) return o.payment === 'paid' ? ['issue', 'Annulée'] : ['cancelled', 'Annulée']
+  if (o.cancelled)
+    return o.payment === 'paid'
+      ? ['issue', 'Annulée']
+      : ['cancelled', o.archivedAt ? 'Archivée' : 'Annulée']
   if (o.payment === 'failed') return ['failed', 'Paiement échoué']
   if (o.payment === 'due' && o.method === 'transfer') return ['wait', 'Virement attendu']
   if (o.requests.some(activeCase)) return ['support', pendingRefund(o) ? 'À rembourser' : 'Demande SAV']

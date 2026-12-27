@@ -118,6 +118,9 @@ function read(db, row, staff = false) {
     expires: row.expires,
     cancelled: !!row.cancelled,
     expired: row.cancelled === 2,
+    archivedAt: db.one("SELECT 1 FROM sqlite_master WHERE name='order_archives'")
+      ? (db.one('SELECT created FROM order_archives WHERE sale=?', row.id)?.created ?? null)
+      : null,
     method: legacyMethod || row.method,
     payment: row.payment,
     dates: JSON.parse(row.dates),
@@ -134,7 +137,7 @@ function read(db, row, staff = false) {
   }
 }
 
-// Reconcile a lost creation response without resubmitting personal data.
+// A lost creation response can be reconciled without resubmitting personal data.
 function recoverCheckout(db, owner, key) {
   check(typeof key === 'string' && /^[a-f0-9-]{36}$/.test(key), 'Clé de commande invalide.')
   const row = db.one('SELECT * FROM orders WHERE owner=? AND request=?', owner, key)
@@ -337,4 +340,4 @@ function customer(db, row, input) {
   if (a !== 'cancelOrder') db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
   db.event('customer', a, row.id)
 }
-module.exports = { create, expire, read, customer, text, day, recoverCheckout }
+module.exports = { create, expire, read, customer, text, day, recoverCheckout, release }
