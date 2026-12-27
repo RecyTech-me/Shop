@@ -12,7 +12,7 @@ const variantsOf = (p) => groupsFor(p).filter((g) => !g.archived)
 const normalizedLabel = (s) => normalizeSearch(s)
 const activeCase = (r) => !['Clôturée', 'Refusée'].includes(r.status)
 const pendingRefund = (o) =>
-  (o.cancelled && o.payment === 'paid') || o.requests.some((r) => r.refund && !r.recorded)
+  (o.cancelled && o.payment === 'paid') || (o.paymentCases || []).some((c) => ['refund-due', 'review'].includes(c.status)) || o.requests.some((r) => r.refund && !r.recorded)
 const recordedCents = (o) => o.requests.reduce((sum, r) => sum + (r.recorded ? r.refund : 0), 0)
 const todayCH = promoToday
 const format = (n) => money(Math.round(n * 100))
@@ -238,8 +238,11 @@ function draw() {
   const list = $('results')
   list.replaceChildren()
   $('alerts').replaceChildren()
-  for (const r of data.reviews || [])
-    $('alerts').append(el('p', 'Paiement à rapprocher · ' + r.ref + ' · ' + r.id))
+  for (const r of data.reviews || []) {
+    const link = el('a', 'Paiement à rapprocher · ' + r.ref + ' · ' + r.id)
+    link.href = '#dossier/' + r.ref
+    $('alerts').append(link)
+  }
   if (page === 'stock' && key === 'historique') {
     $('stockPage').hidden = false
     $('workspace').hidden = true

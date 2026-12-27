@@ -15,6 +15,50 @@ async function shopRequest(path, input) {
 let externalServices = false,
   stripePublishableKey = '',
   adminSession = null
+const logoutKey = 'recytech.admin.logout'
+let adminEpoch = 0, loggingOut = false, logoutRequired = false
+try { logoutRequired = localStorage.getItem(logoutKey)?.startsWith('pending:') || false } catch {}
+const publishLogout = (state) => {
+  try { localStorage.setItem(logoutKey, state + ':' + crypto.randomUUID()) } catch {}
+}
+async function shopLogout() {
+  if (loggingOut) return
+  adminEpoch++
+  loggingOut = logoutRequired = true
+  publishLogout('pending')
+  adminSession = null
+  renderAdminBar()
+  try {
+    const response = await fetch('/api/admin/logout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store',
+    })
+    if (!response.ok || (await response.json()).ok !== true) throw Error('Déconnexion non confirmée.')
+    logoutRequired = false
+    publishLogout('confirmed')
+  } catch {
+    notifySaved('Déconnexion non confirmée. Votre session peut être encore active. Réessayez.')
+  } finally {
+    loggingOut = false
+    renderAdminBar()
+  }
+}
+if (connected) {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== logoutKey) return
+    adminEpoch++
+    logoutRequired = event.newValue?.startsWith('pending:') || false
+    adminSession = null
+    renderAdminBar()
+  })
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return
+    adminEpoch++
+    try { logoutRequired = localStorage.getItem(logoutKey)?.startsWith('pending:') || false } catch {}
+    adminSession = null
+    renderAdminBar()
+    syncStore().catch(() => {})
+  })
+}
 const publishedSlugs = new Set()
 const adminGearSvg =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 2h5l.7 3 2 .9 2.7-1.2 2.5 4.2-2.3 2v2.2l2.3 2-2.5 4.2-2.7-1.2-2 .9-.7 3h-5l-.7-3-2-.9-2.7 1.2-2.5-4.2 2.3-2v-2.2l-2.3-2 2.5-4.2 2.7 1.2 2-.9z"/><circle cx="12" cy="12" r="3.6"/></svg>'
@@ -33,7 +77,25 @@ function renderAdminBar() {
   const footerLink = $('shopAdminLink')
   if (!nav || !wrap || !menu) return
   closeAdminMenu()
-  document.body.classList.toggle('has-shop-admin', !!adminSession)
+  document.body.classList.toggle('has-shop-admin', !!adminSession || logoutRequired || loggingOut)
+  if (logoutRequired || loggingOut) {
+    const retry = (id) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      if (id) b.id = id
+      b.className = 'shop-admin-logout'
+      b.textContent = loggingOut ? 'Déconnexion en cours…' : 'Déconnexion non confirmée · Réessayer'
+      b.disabled = loggingOut
+      b.onclick = shopLogout
+      return b
+    }
+    nav.replaceChildren(retry('shopAdminLogout'))
+    menu.replaceChildren(retry())
+    nav.hidden = wrap.hidden = false
+    if (footerLink) footerLink.hidden = true
+    if (typeof currentProduct !== 'undefined' && currentProduct) updateProductAdmin(currentProduct)
+    return
+  }
   if (!adminSession) {
     nav.hidden = true
     wrap.hidden = true
@@ -53,18 +115,6 @@ function renderAdminBar() {
     ['Paramètres', '/admin#parametres', true, false, true],
     ['Boutique', '#catalogue', true, true],
   ].filter(([, , allowed]) => allowed)
-  const doLogout = async () => {
-    closeAdminMenu()
-    try {
-      await fetch('/api/admin/logout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      })
-    } catch {}
-    adminSession = null
-    renderAdminBar()
-  }
   const makeLink = ([label, href, , current, iconOnly], compact) => {
     const a = document.createElement('a')
     a.href = href
@@ -85,7 +135,7 @@ function renderAdminBar() {
     if (id) b.id = id
     b.className = 'shop-admin-logout'
     b.textContent = 'Déconnexion'
-    b.onclick = doLogout
+    b.onclick = shopLogout
     return b
   }
   nav.replaceChildren(...items.map((item) => makeLink(item, false)), makeLogout('shopAdminLogout'))
@@ -125,6 +175,7 @@ function currentProductSlug() {
 }
 
 async function syncStore() {
+  const epoch = adminEpoch
   const qs = new URLSearchParams(location.search)
   const src = qs.get('src') || qs.get('utm_source')
   const params = new URLSearchParams()
@@ -153,7 +204,8 @@ async function syncStore() {
     history.replaceState(null, '', clean)
   }
   const data = await shopRequest(sessionPath)
-  adminSession = data.admin || null
+  if (epoch === adminEpoch && !logoutRequired && !loggingOut) adminSession = data.admin || null
+  checkoutScope = data.checkoutScope
   externalServices = !!data.external
   stripePublishableKey = data.stripeKey || ''
   Object.assign(shippingRules, data.rules)
@@ -238,7 +290,39 @@ async function syncStore() {
     p[3] = Math.min(p[3], item.cents / 100)
   }
 }
-let pendingCheckout
+const pendingCheckoutKey = 'recytech.shop.pending-checkout.1'
+let checkoutScope
+
+function pendingCheckout() {
+  const saved = sessionStorage.getItem(pendingCheckoutKey)
+  if (!saved) return null
+  const pending = JSON.parse(saved)
+  if (pending.scope !== checkoutScope)
+    throw Error('Session de commande expirée. Contactez RecyTech avant de renouveler cet achat.')
+  return pending
+}
+
+function acceptCheckout(record) {
+  // Clear the basket first: a reload between these operations still recovers the order.
+  sessionStorage.removeItem(cartKey)
+  sessionStorage.removeItem(pendingCheckoutKey)
+  sessionOrders.set(record.ref, record)
+  order = record
+  $('followOrder').href = '#suivi/' + record.ref
+}
+
+async function recoverPendingCheckout() {
+  // Storage-disabled visitors may browse, but cannot create an unsafe checkout.
+  try { sessionStorage.getItem(pendingCheckoutKey) } catch { return false }
+  const pending = pendingCheckout()
+  if (!pending) return false
+  const { order: record } = await shopRequest('orders/pending', { key: pending.key })
+  if (!record) return false
+  acceptCheckout(record)
+  cartItems.length = 0
+  history.replaceState(null, '', '#suivi/' + record.ref)
+  return true
+}
 
 async function submitConnected() {
   const method = $('paymentMethods').querySelector(':checked').value
@@ -263,13 +347,20 @@ async function submitConnected() {
         .total * 100,
     ),
   }
-  const payload = JSON.stringify(request)
-  if (pendingCheckout?.payload !== payload) pendingCheckout = { payload, key: crypto.randomUUID() }
-  const record = await shopRequest('orders', { ...request, key: pendingCheckout.key })
-  pendingCheckout = null
-  sessionOrders.set(record.ref, record)
-  order = record
-  $('followOrder').href = '#suivi/' + record.ref
+  let pending = pendingCheckout()
+  if (!pending) {
+    pending = { key: crypto.randomUUID(), scope: checkoutScope }
+    // Fail closed if persistent tab storage is unavailable.
+    sessionStorage.setItem(pendingCheckoutKey, JSON.stringify(pending))
+  }
+  // The key stays unchanged if the form is edited after an ambiguous failure.
+  try {
+    acceptCheckout(await shopRequest('orders', { ...request, key: pending.key }))
+  } catch (error) {
+    const { order: record } = await shopRequest('orders/pending', { key: pending.key })
+    if (!record) throw error
+    acceptCheckout(record)
+  }
 }
 
 async function changeConnected() {

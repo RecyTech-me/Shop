@@ -434,3 +434,20 @@ test('universal product and pack add-ons price per unit and persist snapshots', 
   const saved = read(db, db.one('SELECT * FROM orders WHERE ref=?', order.ref))
   assert.equal(saved.lines[0].addonCents, 200)
 })
+
+test('checkout recovery is owner-scoped and does not create an order', (t) => {
+  const db = require('../db.cjs').database(':memory:')
+  t.after(() => db.close())
+  const { create, recoverCheckout } = require('../orders.cjs')
+  const input = {
+    key: crypto.randomUUID(), contact: { firstName: 'Test', lastName: 'Local', contactEmail: 'test@example.org' },
+    lines: [{ product: 'hp240c', variant: 'base', quantity: 1 }],
+    method: 'transfer', pickup: true, expected: 3500,
+  }
+  assert.equal(recoverCheckout(db, 'alice', input.key), null)
+  const saved = db.transaction(() => create(db, 'alice', input))
+  assert.equal(recoverCheckout(db, 'alice', input.key).ref, saved.ref)
+  assert.equal(recoverCheckout(db, 'bob', input.key), null)
+  assert.equal(db.transaction(() => create(db, 'alice', input)).ref, saved.ref)
+  assert.equal(db.one('SELECT count(*) n FROM orders').n, 1)
+})

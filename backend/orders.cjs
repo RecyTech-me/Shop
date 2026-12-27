@@ -118,8 +118,13 @@ function read(db, row, staff = false) {
     expires: row.expires,
     cancelled: !!row.cancelled,
     expired: row.cancelled === 2,
+    archivedAt: db.one("SELECT 1 FROM sqlite_master WHERE name='order_archives'")
+      ? (db.one('SELECT created FROM order_archives WHERE sale=?', row.id)?.created ?? null)
+      : null,
     method: legacyMethod || row.method,
     payment: row.payment,
+    emailVerificationPending: require('./mail-safety.cjs').pending(db, row.id),
+    paymentCases: require('./payment-resolution.cjs').cases(db, row, staff),
     dates: JSON.parse(row.dates),
     parcels: JSON.parse(row.parcels),
     lines,
@@ -132,6 +137,13 @@ function read(db, row, staff = false) {
     totalCents: row.total,
     requests,
   }
+}
+
+// A lost creation response can be reconciled without resubmitting personal data.
+function recoverCheckout(db, owner, key) {
+  check(typeof key === 'string' && /^[a-f0-9-]{36}$/.test(key), 'Clé de commande invalide.')
+  const row = db.one('SELECT * FROM orders WHERE owner=? AND request=?', owner, key)
+  return row ? read(db, row) : null
 }
 
 function attempt(db, id, method, total) {
@@ -302,7 +314,10 @@ function customer(db, row, input) {
       const updated = { ...old }
       for (const k of keys) if (Object.hasOwn(input.fields || {}, k)) updated[k] = input.fields[k]
       const safe = contact(updated, row.pickup)
-      if (old.contactEmail !== safe.contactEmail) db.run('DELETE FROM tickets WHERE sale=?', row.id)
+      if (old.contactEmail !== safe.contactEmail) {
+        require('./mail-safety.cjs').contactChanged(db, row.id, safe.contactEmail)
+        db.run('DELETE FROM tickets WHERE sale=?', row.id)
+      }
       db.run('UPDATE orders SET contact=? WHERE id=?', JSON.stringify(safe), row.id)
     } else if (a === 'resolvePayment') {
       check(row.payment === 'failed', 'Le paiement précédent doit être résolu.', 409)
@@ -330,4 +345,4 @@ function customer(db, row, input) {
   if (a !== 'cancelOrder') db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
   db.event('customer', a, row.id)
 }
-module.exports = { create, expire, read, customer, text, day }
+module.exports = { create, expire, read, customer, text, day, recoverCheckout, release }

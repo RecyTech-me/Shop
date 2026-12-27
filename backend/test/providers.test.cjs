@@ -139,6 +139,22 @@ test('Late payments require review without reclaiming stock', async (t) => {
   assert.equal(db.one('SELECT decision FROM stripe_events').decision, 'review')
   assert.equal(db.one('SELECT cancelled FROM orders').cancelled, 2)
 })
+test('archiving a pending checkout preserves its mapping and allocation history', async (t) => {
+  const { db, ref, event } = fixture(t)
+  await checkout(db, provider, 'alice', ref)
+  const { deleteUnpaidOrder } = require('../admin.cjs')
+  db.transaction(() =>
+    deleteUnpaidOrder(db, { name: 'admin', role: 'superadmin' }, { ref, version: 1 }),
+  )
+  assert.equal(db.one('SELECT session FROM checkout').session, 'cs_test')
+  assert.equal(db.one('SELECT state FROM attempts').state, 'closed')
+  assert.equal(db.one('SELECT count(*) n FROM allocations WHERE released IS NULL').n, 0)
+  event('archived-late')
+  event('archived-late')
+  assert.equal(db.one('SELECT decision FROM stripe_events').decision, 'review')
+  assert.equal(db.one('SELECT count(*) n FROM stripe_events').n, 1)
+  assert.equal(db.one('SELECT count(*) n FROM allocations WHERE released IS NULL').n, 0)
+})
 test('SMTP lease, retry and recovery link', async (t) => {
   const { db, tick } = fixture(t)
   // The notice trigger uses SQLite wall time, which can cross a second during fixture setup.
@@ -355,4 +371,124 @@ test('sattle.me creates checkout link, reuses open invoice and settles via polli
   await bitcoin.pollPending(db, service)
   assert.equal(db.one('SELECT payment FROM orders WHERE ref=?', ref).payment, 'paid')
   assert.equal(db.one('SELECT state FROM sattleme_invoices WHERE ref=?', ref).state, 'paid')
+})
+
+test('cancelled online payments have an audited external refund resolution', async (t) => {
+  const { db, ref, event } = fixture(t)
+  const { customer, read } = require('../orders.cjs')
+  const { resolve } = require('../payment-resolution.cjs')
+  const admin = { name: 'finance', role: 'superadmin' }
+  const row = () => db.one('SELECT * FROM orders WHERE ref=?', ref)
+  await checkout(db, provider, 'alice', ref)
+  event('paid-before-cancel')
+  db.transaction(() => customer(db, row(), { action: 'cancelOrder', version: row().version }))
+  const attempt = read(db, row(), true).paymentCases[0].attempt
+  const input = { ref, attempt, outcome: 'refunded', cents: 3500, reference: 'external-refund-1', confirmed: true, version: row().version }
+  assert.throws(() => db.transaction(() => resolve(db, { name:'staff', role:'admin' }, input)), /superadmin/)
+  assert.throws(() => db.transaction(() => resolve(db, admin, { ...input, cents: 3499 })))
+  db.transaction(() => resolve(db, admin, input))
+  assert.equal(row().payment, 'refunded')
+  assert.throws(() => db.transaction(() => resolve(db, admin, { ...input, version: row().version })))
+  event('duplicate-after-refund')
+  const result = read(db, row())
+  assert.deepEqual(result.paymentCases, [{ method: 'card', status: 'refunded', cents: 3500 }])
+  assert.equal(db.one('SELECT count(*) n FROM payment_resolutions').n, 1)
+})
+
+test('verified late settlement is refundable exactly once without stock reallocation', async (t) => {
+  const { db, ref, event, tick } = fixture(t)
+  const { resolve } = require('../payment-resolution.cjs')
+  const { read } = require('../orders.cjs')
+  const row = () => db.one('SELECT * FROM orders WHERE ref=?', ref)
+  await checkout(db, provider, 'alice', ref)
+  tick(3600001)
+  db.transaction(() => expire(db))
+  event('late-refund')
+  assert.equal(read(db, row()).paymentCases[0].status, 'refund-due')
+  const attempt = read(db, row(), true).paymentCases[0].attempt
+  const input = { ref, attempt, outcome:'refunded', cents:3500, reference:'external-late-refund', confirmed:true, version:row().version }
+  const admin = { name: 'finance', role: 'superadmin' }
+  assert.throws(() => db.transaction(() => resolve(db, admin, { ...input, outcome:'no-funds', cents:0 })))
+  db.transaction(() => resolve(db, admin, input))
+  event('late-refund-replay')
+  assert.equal(row().payment, 'refunded')
+  assert.equal(db.one('SELECT count(*) n FROM allocations WHERE released IS NULL').n, 0)
+  assert.equal(read(db, row()).paymentCases[0].status, 'refunded')
+  assert.equal(db.one('SELECT count(*) n FROM payment_resolutions').n, 1)
+})
+
+test('contact changes quarantine pending notices and regenerate only after explicit verification', async (t) => {
+  const { db, ref, tick } = fixture(t)
+  const { customer, read } = require('../orders.cjs')
+  const { confirm } = require('../mail-safety.cjs')
+  const row = () => db.one('SELECT * FROM orders WHERE ref=?', ref)
+  tick(Date.now() - db.now())
+  db.transaction(() => customer(db, row(), { action:'editContact', version:row().version, fields:{contactEmail:'corrected@example.org'} }))
+  assert.equal(read(db, row()).emailVerificationPending, true)
+  assert.equal(db.one('SELECT count(*) n FROM mail_holds').n, 1)
+  const sent = []
+  const service = { ...provider, transport: { sendMail: async (m) => { sent.push(m); return {accepted:[m.to]} } } }
+  await sendNext(db, service)
+  assert.equal(sent.length, 0)
+  const input = { ref, version:row().version, recipient:'corrected@example.org', confirmed:true }
+  assert.throws(() => db.transaction(() => confirm(db, {role:'admin',name:'staff'}, input)), /superadmin/)
+  db.transaction(() => confirm(db, {role:'superadmin',name:'finance'}, input))
+  assert.equal(read(db, row()).emailVerificationPending, false)
+  await sendNext(db, service)
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].to.address, 'corrected@example.org')
+  assert.equal(db.one('SELECT recipient FROM mail ORDER BY id LIMIT 1').recipient, 'test@example.org')
+})
+
+test('a contact change revokes a leased job before it reaches SMTP', async (t) => {
+  const { db, ref, tick } = fixture(t)
+  tick(Date.now() - db.now())
+  const { customer } = require('../orders.cjs')
+  const files = require('../order-files.cjs')
+  const original = files.files
+  let release, started
+  const gate = new Promise((resolve) => { release = resolve })
+  const leased = new Promise((resolve) => { started = resolve })
+  files.files = async () => { started(); await gate; return [] }
+  let sends = 0
+  const sending = sendNext(db, { ...provider, transport: { sendMail: async () => { sends++; return { accepted:['old'] } } } })
+  try {
+    await leased
+    const row = db.one('SELECT * FROM orders WHERE ref=?', ref)
+    db.transaction(() => customer(db, row, { action:'editContact', version:row.version, fields:{contactEmail:'new@example.org'} }))
+  } finally {
+    release()
+    await sending
+    files.files = original
+  }
+  assert.equal(sends, 0)
+  assert.equal(db.one('SELECT due FROM delivery').due, null)
+})
+
+test('in-flight SMTP prevents a contact correction until the send resolves; retries are quarantined', async (t) => {
+  const { db, ref, tick } = fixture(t)
+  tick(Date.now() - db.now())
+  const { customer } = require('../orders.cjs')
+  let fail, started
+  const gate = new Promise((resolve,reject) => { fail = reject })
+  const active = new Promise((resolve) => { started = resolve })
+  const sending = sendNext(db, { ...provider, transport: { sendMail: async () => { started(); return gate } } })
+  const rejected = assert.rejects(sending, /offline/)
+  await active
+  const edit = () => {
+    const row = db.one('SELECT * FROM orders WHERE ref=?', ref)
+    db.transaction(() => customer(db, row, { action:'editContact', version:row.version, fields:{contactEmail:'new@example.org'} }))
+  }
+  try {
+    assert.throws(edit, /envoi est déjà en cours/)
+  } finally {
+    fail(Error('offline'))
+    await rejected
+  }
+  edit()
+  tick(310000)
+  let sends = 0
+  await sendNext(db, { ...provider, transport: { sendMail: async () => { sends++; return {accepted:['old']} } } })
+  assert.equal(sends, 0)
+  assert.equal(db.one('SELECT count(*) n FROM mail_holds').n, 1)
 })

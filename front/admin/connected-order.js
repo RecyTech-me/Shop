@@ -54,7 +54,11 @@ function connectedOrder(o) {
     $('orderState').textContent = o.expired ? 'Commande expirée' : stateOf(o)[1]
   if (o.archived || stateOf(o)[0] === 'wait') $('orderSteps').hidden = true
   $('orderNote').textContent = [
-    o.archived ? 'Archive · Lecture seule' : '',
+    o.archived
+      ? 'Archive · Lecture seule'
+      : o.archivedAt
+        ? 'Commande archivée · Historique des paiements conservé'
+        : '',
     'Commandée le ' + o.dates[0].split('-').reverse().join('.') + ' à ' + o.time,
     o.customerNote,
   ]
@@ -80,16 +84,23 @@ function connectedOrder(o) {
   const ops = $('operations').querySelector('.op-buttons')
   ops.replaceChildren()
   orderActions(o, ops)
-  if (data.role === 'superadmin' && !o.archived && o.payment !== 'paid' && o.payment !== 'refunded') {
+  if (
+    data.role === 'superadmin' &&
+    !o.archived &&
+    !o.archivedAt &&
+    (o.stage === 0 || o.cancelled) &&
+    o.payment !== 'paid' &&
+    o.payment !== 'refunded'
+  ) {
     ops.append(
       button(
-        'Supprimer la commande',
+        'Archiver la commande',
         async () => {
           if (
             !confirm(
-              'Supprimer définitivement cette commande non payée (' +
+              'Annuler et archiver cette commande non payée (' +
                 o.ref +
-                ') ? Les exemplaires réservés seront libérés.',
+                ') ? Les exemplaires réservés seront libérés. Les tentatives de paiement seront conservées.',
             )
           )
             return
@@ -168,9 +179,19 @@ function connectedOrder(o) {
   ])
     $(id).onclick = fn
   $('correspondence').hidden = false
-  $('contactClient').hidden = !!o.archived || !o.contactEmail
+  $('contactClient').hidden = !!o.archived || !o.contactEmail || o.emailVerificationPending
   $('mailHistory').replaceChildren()
   $('mailHistory').className = 'rt-mail-history'
+  if (o.emailVerificationPending) {
+    const review = el('div', '', 'co-panel')
+    review.append(el('b', 'Nouvelle adresse à vérifier'), el('p', o.contactEmail),
+      el('p', 'Les anciens messages sont suspendus. Vérifiez cette adresse avec le client avant de reprendre les envois.'))
+    if (data.role === 'superadmin') review.append(button('Confirmer l’adresse vérifiée', () => {
+      if (!confirm('Avez-vous vérifié cette adresse avec le client ? ' + o.contactEmail)) return
+      api('order', { action: 'confirm-email', ref: o.ref, version: o.version, recipient: o.contactEmail, confirmed: true })
+    }, 'basket-save'))
+    $('mailHistory').append(review)
+  }
   const fmtMailTime = (ts) => {
     const d = new Date(ts)
     if (Number.isNaN(d.getTime())) return String(ts || '')
@@ -197,7 +218,7 @@ function connectedOrder(o) {
     const row = el('details', '', 'rt-mail-item')
     const sum = el('summary')
     const head = el('div', '', 'rt-mail-summary')
-    const st = el('span', m.sent ? 'Envoyé' : data.external ? 'En attente' : 'Local', 'rt-history-badge')
+    const st = el('span', m.sent ? 'Envoyé' : m.held ? 'Suspendu' : data.external ? 'En attente' : 'Local', 'rt-history-badge')
     st.dataset.tone = m.sent ? 'ready' : data.external ? 'warn' : 'info'
     head.append(el('strong', m.subject), st, el('time', fmtMailTime(m.created), 'rt-history-time'))
     sum.append(head)
@@ -205,7 +226,7 @@ function connectedOrder(o) {
     const meta = el('div', '', 'rt-history-meta')
     meta.append(
       el('span', 'À : ' + m.recipient),
-      el('span', m.sent ? 'Envoyé' : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
+      el('span', m.sent ? 'Envoyé' : m.held ? m.held : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
     )
     bodyWrap.append(meta, el('p', m.body, 'rt-mail-text'))
     const foot = el('div', '', 'rt-mail-foot')
@@ -215,7 +236,7 @@ function connectedOrder(o) {
       if (m.delivery) files.append(el('span', 'Livraison.pdf', 'option-pill'))
       foot.append(files)
     }
-    foot.append(button('Renvoyer', () => composeMessage(o, save, m), 'nav-pill-link'))
+    if (!m.held && !o.emailVerificationPending) foot.append(button('Renvoyer', () => composeMessage(o, save, m), 'nav-pill-link'))
     bodyWrap.append(foot)
     row.append(sum, bodyWrap)
     $('mailHistory').append(row)
@@ -284,6 +305,59 @@ function editShipment(o, save) {
   $('dispatchDialog').showModal()
 }
 
+function paymentResolutionActions(o, ops) {
+  for (const c of o.paymentCases || []) {
+    const panel = el('div', '', 'co-panel')
+    const status = { 'refund-due': 'Remboursement à traiter', review: 'Paiement à rapprocher', refunded: 'Remboursement enregistré', closed: 'Rapprochement clôturé' }[c.status]
+    panel.append(el('b', (checkoutMethods[c.method] || c.method) + ' · ' + status))
+    panel.append(el('p', 'Référence prestataire : ' + c.providerRef + (c.cents === null ? '' : ' · ' + money(c.cents))))
+    for (const h of c.history)
+      panel.append(el('p', (h.outcome === 'refunded' ? 'Remboursé · ' + money(h.cents) : 'Aucun encaissement à rembourser') + ' · ' + h.reference + ' · ' + h.actor + ' · ' + new Date(h.created).toLocaleString('fr-CH')))
+    if (['review','refund-due'].includes(c.status) && data.role === 'superadmin') {
+      const form = el('form', '', 'co-fields')
+      const outcome = el('select')
+      if (c.canRefund) outcome.add(new Option('Remboursement effectué', 'refunded'))
+      if (c.status === 'review') outcome.add(new Option('Aucun encaissement à rembourser', 'no-funds'))
+      const amount = el('input')
+      amount.type = 'number'
+      amount.min = '0.01'
+      amount.step = '0.01'
+      amount.required = true
+      amount.value = c.cents === null ? '' : (c.cents / 100).toFixed(2)
+      amount.readOnly = c.cents !== null
+      const reference = el('input')
+      reference.required = true
+      reference.maxLength = 200
+      const confirmed = el('input')
+      confirmed.type = 'checkbox'
+      confirmed.required = true
+      const field = (name, control) => {
+        const label = el('label', name, 'wide')
+        label.append(control)
+        form.append(label)
+        return label
+      }
+      field('Décision après vérification auprès du prestataire', outcome)
+      const amountField = field('Montant effectivement remboursé (CHF)', amount)
+      field('Référence externe unique (preuve de remboursement ou contrôle)', reference)
+      field('Je confirme avoir vérifié l’opération chez le prestataire. Aucun remboursement ne sera déclenché ici.', confirmed)
+      outcome.onchange = () => {
+        amountField.hidden = amount.disabled = outcome.value !== 'refunded'
+      }
+      outcome.onchange()
+      form.append(el('button', 'Enregistrer la résolution', 'basket-save'))
+      form.onsubmit = (e) => {
+        e.preventDefault()
+        api('order', { action: 'payment-resolution', ref: o.ref, version: o.version, attempt: c.attempt,
+          outcome: outcome.value, cents: amount.disabled ? 0 : Math.round(amount.valueAsNumber * 100),
+          reference: reference.value.trim(), confirmed: confirmed.checked })
+      }
+      panel.append(form)
+    }
+    ops.append(panel)
+  }
+}
+
 function orderActions(o, ops) {
   const act = (action, extra = {}) => api('order', { ref: o.ref, version: o.version, action, ...extra })
   const confirmAction = (title, action, primary = true) => {
@@ -307,6 +381,7 @@ function orderActions(o, ops) {
   ops.classList.remove('op-confirming')
   if (o.archived) return
   const online = data.external && ['card', 'bitcoin'].includes(o.method)
+  paymentResolutionActions(o, ops)
   if (!online && o.cancelled && o.payment === 'paid')
     confirmAction('Enregistrer le remboursement externe', 'refund', true)
   if (!o.cancelled) {

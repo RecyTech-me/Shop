@@ -54,6 +54,7 @@ function restrict(view, user) {
             totalCents: o.totalCents,
             created: o.created,
             payment: o.payment,
+            paymentCases: o.paymentCases?.map(({ method,status,cents }) => ({ method,status,cents })) || [],
             method: o.method,
             pickup: o.pickup,
             stage: o.stage,

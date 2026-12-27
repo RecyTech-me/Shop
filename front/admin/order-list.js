@@ -16,10 +16,14 @@ const brand = document.querySelector('header .brand')
 const shortDate = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function stateOf(o) {
+  if ((o.paymentCases || []).some((c) => ['refund-due','review'].includes(c.status))) return ['issue', 'Paiement à rapprocher']
   if (o.archived && o.stage === 3) return ['closed', 'Terminée']
   if (!o.cancelled && o.payment === 'due' && ['card', 'bitcoin'].includes(o.method))
     return ['wait', 'Paiement attendu']
-  if (o.cancelled) return o.payment === 'paid' ? ['issue', 'Annulée'] : ['cancelled', 'Annulée']
+  if (o.cancelled)
+    return o.payment === 'paid'
+      ? ['issue', 'Annulée']
+      : ['cancelled', o.archivedAt ? 'Archivée' : 'Annulée']
   if (o.payment === 'failed') return ['failed', 'Paiement échoué']
   if (o.payment === 'due' && o.method === 'transfer') return ['wait', 'Virement attendu']
   if (o.requests.some(activeCase)) return ['support', pendingRefund(o) ? 'À rembourser' : 'Demande SAV']

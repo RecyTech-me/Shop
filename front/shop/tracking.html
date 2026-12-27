@@ -22,8 +22,13 @@
         <ol id="orderSteps"></ol>
         <p id="orderNote"></p>
         <p id="parcelInfo"></p>
+        <div id="paymentCases" aria-live="polite" hidden></div>
         <div id="stripeWidget" hidden></div>
         <button id="payCard" hidden class="basket-save">Payer par carte</button>
+        <button id="refreshPayment" type="button" class="basket-save" hidden>
+          Actualiser le statut
+        </button>
+        <p id="paymentHelp" hidden><a href="mailto:contact@recytech.me">Contacter RecyTech</a></p>
         <button id="resolvePayment" class="basket-save">Réessayer ou changer de paiement</button>
       </section>
       <div class="co-panel" id="orderDetails">
@@ -33,6 +38,7 @@
             <button id="editContact">Modifier</button>
           </div>
           <p id="orderContact"></p>
+          <p id="emailReview" role="status" hidden></p>
         </section>
         <section>
           <div class="co-heading">

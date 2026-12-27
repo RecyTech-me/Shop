@@ -29,7 +29,7 @@ function save(db, user, input) {
   db.event(user.name, 'notification-settings', 'mail')
 }
 // Only customize the notice generated in the same transaction. Keep queued messages immutable.
-function notice(db, id, kind) {
+function notice(db, id, kind, notifyTeam = true) {
   if (!db.one("SELECT 1 FROM sqlite_master WHERE name='delivery'")) return
   const row = db.one('SELECT ref,contact,total FROM orders WHERE id=?', id)
   const contact = JSON.parse(row.contact)
@@ -64,7 +64,7 @@ function notice(db, id, kind) {
     const body = require('./email-layout.cjs').formatOrderBody(db, id, kind)
     if (body) db.run('UPDATE mail SET body=? WHERE id=?', body, msg.id)
   }
-  if (kind === 'created') {
+  if (kind === 'created' && notifyTeam) {
     const email = options(db).notifyEmail
     if (email) {
       const m = model('team') || {

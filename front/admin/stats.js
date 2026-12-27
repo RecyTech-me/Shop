@@ -100,6 +100,12 @@ function drawStats() {
     ['Commandes payées', paid.length],
     ['Panier moyen (encaissé)', paid.length ? format(received / paid.length / 100) : '—'],
   ])
+  const paymentCases = filteredSales.flatMap((o) => o.paymentCases || [])
+  if (paymentCases.length) statsBlock('Rapprochements et remboursements externes', [
+    ['Remboursements enregistrés (hors chiffre d’affaires net)', format(paymentCases.filter((c) => c.status === 'refunded').reduce((n,c) => n + c.cents,0) / 100)],
+    ['Remboursements connus à traiter', format(paymentCases.filter((c) => c.status === 'refund-due').reduce((n,c) => n + c.cents,0) / 100)],
+    ['Paiements à rapprocher', paymentCases.filter((c) => c.status === 'review').length],
+  ])
   statsBlock(
     'Montant net par moyen',
     distribution(paid, (o) => methodName(o.method), true),
@@ -185,6 +191,8 @@ $('statsExport').onclick = () =>
       'Partenaire',
       'Commission CHF',
       'Net comptable CHF',
+      'Remboursements externes enregistrés CHF',
+      'Rapprochements ouverts',
     ],
     ...filteredSales.map((o) => [
       o.ref,
@@ -200,5 +208,7 @@ $('statsExport').onclick = () =>
       partnerCampaign(o)?.partner || '',
       (partnerCommissionCents(o) / 100).toFixed(2),
       (accountingNetCents(o) / 100).toFixed(2),
+      ((o.paymentCases || []).filter((c) => c.status === 'refunded').reduce((n,c) => n+c.cents,0)/100).toFixed(2),
+      (o.paymentCases || []).filter((c) => ['review','refund-due'].includes(c.status)).length,
     ]),
   ])

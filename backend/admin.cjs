@@ -21,9 +21,10 @@ function dashboard(db) {
     db.all("SELECT target FROM events WHERE action='immediate-sale'").map((e) => e.target),
   )
   const delivery = db.one("SELECT 1 FROM sqlite_master WHERE name='delivery'")
+  const holds = !!db.one("SELECT 1 FROM sqlite_master WHERE name='mail_holds'")
   const mailBySale = new Map()
   for (const m of db.all(
-    `SELECT m.id,m.sale,recipient,subject,body,created,f.invoice,f.delivery,${delivery ? 'd.sent' : 'NULL sent'} FROM mail m LEFT JOIN mail_documents f ON f.mail=m.id ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} WHERE kind IN ('message','notice') ORDER BY m.id DESC`,
+    `SELECT m.id,m.sale,m.recipient,m.subject,m.body,m.created,f.invoice,f.delivery,${delivery ? 'd.sent' : 'NULL sent'},${holds ? 'h.reason held' : 'NULL held'} FROM mail m LEFT JOIN mail_documents f ON f.mail=m.id ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} ${holds ? 'LEFT JOIN mail_holds h ON m.id=h.id' : ''} WHERE kind IN ('message','notice') ORDER BY m.id DESC`,
   )) {
     const list = mailBySale.get(m.sale) || []
     list.push(m)
@@ -308,6 +309,7 @@ function operate(db, actor, input) {
     }
     if (input.parcels) updateTracking(db, row, input)
   } else if (action === 'message') {
+    check(!require('./mail-safety.cjs').pending(db, id), 'Vérifiez la nouvelle adresse e-mail avant l’envoi.', 409)
     check(JSON.parse(row.contact).contactEmail, 'Adresse client manquante.')
     check(typeof input.subject === 'string' && !/[\r\n]/.test(input.subject), 'Objet invalide.')
     const result = db.run(
@@ -505,38 +507,24 @@ function deleteUnpaidOrder(db, user, input) {
   check(row.owner !== 'legacy', 'Commande historique protégée.', 409)
   check(
     row.payment !== 'paid' && row.payment !== 'refunded',
-    'Impossible de supprimer une commande payée ou remboursée.',
+    'Impossible d’archiver une commande payée ou remboursée.',
     409,
   )
-  const id = row.id
-  const hasTable = (name) => !!db.one('SELECT 1 FROM sqlite_master WHERE name=?', name)
-  if (hasTable('service_cases'))
-    db.run(
-      'DELETE FROM service_cases WHERE claim IN (SELECT id FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?))',
-      id,
-    )
-  db.run('DELETE FROM allocations WHERE line IN (SELECT id FROM lines WHERE sale=?)', id)
-  db.run('DELETE FROM claims WHERE line IN (SELECT id FROM lines WHERE sale=?)', id)
-  db.run('DELETE FROM lines WHERE sale=?', id)
-  if (hasTable('mail_documents'))
-    db.run('DELETE FROM mail_documents WHERE mail IN (SELECT id FROM mail WHERE sale=?)', id)
-  if (hasTable('delivery'))
-    db.run('DELETE FROM delivery WHERE id IN (SELECT id FROM mail WHERE sale=?)', id)
-  db.run('DELETE FROM mail WHERE sale=?', id)
-  db.run('DELETE FROM tickets WHERE sale=?', id)
-  if (hasTable('dispatch_notes')) db.run('DELETE FROM dispatch_notes WHERE sale=?', id)
-  if (hasTable('order_receipts')) db.run('DELETE FROM order_receipts WHERE sale=?', id)
-  if (hasTable('order_sources')) db.run('DELETE FROM order_sources WHERE sale=?', id)
-  if (hasTable('checkout'))
-    db.run('DELETE FROM checkout WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)', id)
-  if (hasTable('sattleme_invoices'))
-    db.run(
-      'DELETE FROM sattleme_invoices WHERE attempt IN (SELECT id FROM attempts WHERE sale=?)',
-      id,
-    )
-  db.run('DELETE FROM attempts WHERE sale=?', id)
-  db.run('DELETE FROM orders WHERE id=?', id)
-  db.event(user.name, 'delete-order', row.ref)
+  check(row.stage === 0 || row.cancelled, 'Préparation déjà commencée.', 409)
+  db.run(
+    'CREATE TABLE IF NOT EXISTS order_archives(sale INTEGER PRIMARY KEY REFERENCES orders,created INTEGER NOT NULL,actor TEXT NOT NULL) STRICT',
+  )
+  check(
+    !db.one('SELECT 1 FROM order_archives WHERE sale=?', row.id),
+    'Commande déjà archivée.',
+    409,
+  )
+  // Never delete attempts, provider mappings, or the idempotency record. A provider
+  // request may already be in flight, even when no session/invoice ID exists yet.
+  if (!row.cancelled) require('./orders.cjs').release(db, row.id, false)
+  else db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
+  db.run('INSERT INTO order_archives VALUES(?,?,?)', row.id, db.now(), user.name)
+  db.event(user.name, 'archive-order', row.ref)
 }
 module.exports = {
   saveTemplate,

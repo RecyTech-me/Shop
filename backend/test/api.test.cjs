@@ -58,6 +58,11 @@ test('public landing, origin checks, private sessions, one-time links and logout
   assert.equal((await post('orders', input, a, 'https://other.invalid')).status, 403)
   const saved = await (await post('orders', input, a)).json()
   assert.equal(saved.totalCents, 7200)
+  assert.equal(
+    (await (await post('orders/pending', { key: input.key }, a)).json()).order.ref,
+    saved.ref,
+  )
+  assert.equal((await (await post('orders/pending', { key: input.key }, b)).json()).order, null)
   assert.equal((await (await post('orders', input, a)).json()).ref, saved.ref)
   const orders = async (key) => (await (await get('/api/session', key)).json()).orders
   assert.equal((await orders(b)).length, 0)
@@ -76,8 +81,9 @@ test('public landing, origin checks, private sessions, one-time links and logout
   assert.match(login.headers.get('set-cookie'), /HttpOnly; SameSite=Strict/)
   const admin = cookie(login)
   assert.equal((await get('/api/admin/dashboard', admin)).status, 200)
-  await post('admin/logout', {}, admin)
+  assert.equal((await post('admin/logout', {}, admin)).status, 200)
   assert.equal((await get('/api/admin/dashboard', admin)).status, 401)
+  assert.equal((await post('admin/logout', {}, admin)).status, 200)
   assert.equal((await get('/data/sandbox.sqlite')).status, 404)
 })
 test('Chromium checkout → reload → edit → admin → tracking', async (t) => {
@@ -131,12 +137,32 @@ test('Chromium checkout → reload → edit → admin → tracking', async (t) =
         await page.fill('#' + k, v)
       await page.click('#cashPay')
       await page.click('#reviewButton')
+      // Commit the order, then lose both the response and the immediate reconciliation.
+      await page.route('**/api/orders/pending', (r) => r.abort())
+      await page.route('**/api/orders', async (r) => {
+        await r.fetch()
+        await r.abort()
+      })
       await page.click('#simulateButton')
+      await page.waitForSelector('#simulateButton:not([disabled])')
+      assert.equal(db.one('SELECT count(*) n FROM orders').n, 1)
+      await page.unroute('**/api/orders')
+      await page.unroute('**/api/orders/pending')
+      await page.reload()
       await page.waitForSelector('#tracking')
       const ref = await page.innerText('#orderRef')
+      assert.equal(db.one('SELECT count(*) n FROM orders').n, 1)
       await page.reload()
       await page.waitForSelector('#tracking')
       assert.equal(await page.innerText('#orderRef'), ref)
+      // Simulate provider completion while the authoritative record is still unpaid.
+      await page.evaluate(() => pollStripePaid(order.ref, 8))
+      assert.match(await page.innerText('#orderNote'), /Vérification/)
+      await page.waitForSelector('#refreshPayment:visible')
+      assert.match(await page.innerText('#orderNote'), /pas encore confirmé/)
+      assert.notEqual(await page.innerText('#paymentBadge'), 'Payé')
+      await page.reload()
+      await page.waitForSelector('#tracking')
       await page.click('#editContact')
       await page.fill('#track-firstName', 'Amélie')
       await page.click('#saveAction')
@@ -452,7 +478,8 @@ test('migrated staff login, rejected password, reload, logout and re-login', asy
     chromiumSandbox: true,
   })
   t.after(() => browser.close())
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
   page.setDefaultTimeout(8000)
   await page.goto('http://127.0.0.1:' + server.address().port + '/admin')
   await page.waitForSelector('#username:focus')
@@ -477,9 +504,52 @@ test('migrated staff login, rejected password, reload, logout and re-login', asy
     await page.waitForSelector('#dashboard')
     await page.reload()
     await page.waitForSelector('#dashboard')
-    await page.click('#logout')
-    await page.waitForSelector('#accountForm')
-    assert.equal(await page.textContent('#loginError'), '')
+    const origin = new URL(page.url()).origin
+    await page.waitForFunction(() => !busy)
+    if (i === 0) {
+      // A failed storefront logout must retain an explicit retry and lock other tabs.
+      const shop = await page.context().newPage()
+      await shop.setViewportSize({ width: 1280, height: 850 })
+      try {
+        await shop.goto(origin + '/#catalogue')
+        await shop.waitForSelector('#shopAdminLogout:visible')
+        await shop.route('**/api/admin/logout', (route) =>
+          route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"offline"}' }))
+        await shop.click('#shopAdminLogout')
+        await shop.waitForSelector('#shopAdminLogout:has-text("non confirmée")')
+        await page.waitForSelector('#retryLogout:visible')
+        assert.equal((await page.request.get(origin + '/api/admin/dashboard')).status(), 200)
+        await shop.unroute('**/api/admin/logout')
+        await shop.click('#shopAdminLogout')
+        await shop.waitForSelector('#shopAdminLogout', { state: 'hidden' })
+        await page.waitForSelector('#retryLogout', { state: 'hidden' })
+        assert.equal((await page.request.get(origin + '/api/admin/dashboard')).status(), 401)
+      } finally { await shop.close() }
+    } else {
+      // Hold a dashboard response while signing out, then let the stale response arrive.
+      let release, fetched, finished
+      const gate = new Promise((resolve) => { release = resolve })
+      const started = new Promise((resolve) => { fetched = resolve })
+      const delivered = new Promise((resolve) => { finished = resolve })
+      await page.route('**/api/admin/dashboard', async (route) => {
+        const response = await route.fetch()
+        fetched()
+        await gate
+        try { await route.fulfill({ response }) } finally { finished() }
+      })
+      try {
+        await page.evaluate(() => { api('dashboard') })
+        await started
+        await page.click('#logout')
+        await page.waitForSelector('#accountForm')
+        await page.waitForSelector('#retryLogout', { state: 'hidden' })
+      } finally { release() }
+      await delivered
+      await page.unroute('**/api/admin/dashboard')
+      assert.equal((await page.request.get(origin + '/api/admin/dashboard')).status(), 401)
+      assert.equal(await page.textContent('#loginError'), '')
+      assert(await page.isHidden('#adminNav'))
+    }
   }
 })
 

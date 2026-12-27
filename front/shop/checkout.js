@@ -174,18 +174,11 @@ $('simulateButton').addEventListener('click', async () => {
     try {
       await submitConnected()
     } catch (error) {
-      status.textContent = error.message
+      status.textContent =
+        error.message + ' Vérifiez votre commande avant de recommencer. Rechargez la page pour retrouver une commande déjà enregistrée.'
       button.disabled = false
       button.removeAttribute('aria-busy')
-      syncStore()
-        .then(() => {
-          cartItems.length = 0
-          restoreBasket()
-          updateCart()
-          if (location.hash === '#verification') location.hash = 'panier'
-          notifySaved(error.message)
-        })
-        .catch(() => {})
+      button.textContent = 'Réessayer'
       return
     }
   } else await new Promise((resolve) => setTimeout(resolve, 180))

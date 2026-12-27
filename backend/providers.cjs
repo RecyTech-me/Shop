@@ -15,6 +15,8 @@ function prepare(db) {
     )
     db.run(`CREATE TRIGGER IF NOT EXISTS queue_mail AFTER INSERT ON mail BEGIN
       INSERT INTO delivery(id,due) VALUES(new.id,new.created); END`)
+    require('./payment-resolution.cjs').prepare(db)
+    require('./mail-safety.cjs').prepare(db)
     prepareNotices(db)
   })
 }
@@ -136,7 +138,7 @@ function webhook(db, provider, raw, signature) {
   db.transaction(() => {
     if (db.one('SELECT 1 FROM stripe_events WHERE id=?', event.id)) return
     const row = db.one(
-      `SELECT o.*,a.state FROM checkout c JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE c.session=?`,
+      `SELECT o.*,a.state,a.id attempt,a.amount attemptAmount,a.method attemptMethod FROM checkout c JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE c.session=?`,
       s.id,
     )
     check(row, 'Session non rapprochée.', 409)
@@ -145,15 +147,20 @@ function webhook(db, provider, raw, signature) {
       s.payment_status === 'paid' &&
       s.mode === 'payment' &&
       s.currency === 'chf' &&
-      s.amount_total === row.total &&
+      s.amount_total === row.attemptAmount &&
       s.client_reference_id === row.ref &&
-      row.method === 'card' &&
+      row.attemptMethod === 'card' &&
       event.livemode === provider.live
     ) {
-      if (row.state === 'paid') decision = 'duplicate'
-      else if (row.state === 'due' && !row.cancelled && row.expires > db.now()) {
+      const resolutions = require('./payment-resolution.cjs')
+      resolutions.receipt(db, row.attempt, row.attemptAmount)
+      if (['paid', 'refunded'].includes(row.state)) decision = 'duplicate'
+      else if (row.state === 'due' && row.method === 'card' && row.payment === 'due' && !row.cancelled && row.expires > db.now()) {
         operate(db, 'stripe', { action: 'paid', version: row.version, ref: row.ref })
         decision = 'paid'
+        db.run("UPDATE stripe_events SET decision='resolved' WHERE session=? AND decision='review'", s.id)
+      } else {
+        resolutions.markLate(db, row, row.attempt, row.attemptAmount)
       }
     }
     db.run('INSERT INTO stripe_events VALUES(?,?,?,?)', event.id, s.id, decision, db.now())
@@ -162,14 +169,15 @@ function webhook(db, provider, raw, signature) {
 }
 
 async function sendNext(db, provider) {
+  const safety = require('./mail-safety.cjs')
   const lease = token()
   const msg = db.transaction(() => {
     const row = db.one(
       `SELECT m.*,o.ref,o.contact FROM delivery d JOIN mail m ON d.id=m.id JOIN orders o ON o.id=m.sale
-       WHERE d.sent IS NULL AND d.due<=? AND d.tries<8 ORDER BY d.due LIMIT 1`,
+       WHERE d.sent IS NULL AND d.due<=? AND d.tries<8 AND NOT EXISTS(SELECT 1 FROM mail_active a WHERE a.id=m.id) ORDER BY d.due LIMIT 1`,
       db.now(),
     )
-    if (!row) return
+    if (!row || !safety.maySend(db, row)) return
     db.run(
       'UPDATE delivery SET tries=tries+1,due=?,lease=? WHERE id=?',
       db.now() + 300000,
@@ -179,7 +187,7 @@ async function sendNext(db, provider) {
     if (row.kind === 'request') {
       const key = issue(db, row.ref, row.recipient)
       if (!key) {
-        db.run('UPDATE delivery SET due=NULL WHERE id=?', row.id)
+        db.run('UPDATE delivery SET due=NULL,lease=NULL WHERE id=?', row.id)
         return
       }
       row.subject = 'Accéder à la commande ' + row.ref
@@ -189,17 +197,34 @@ async function sendNext(db, provider) {
     return row
   })
   if (!msg) return
-  check(/^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(msg.recipient) && !/[\r\n]/.test(msg.subject))
-  const name = require('./notifications.cjs').options(db).fromName
-  const result = await provider.transport.sendMail({
-    from: name ? { name, address: provider.from } : provider.from,
-    to: { address: msg.recipient },
-    subject: msg.subject,
-    text: msg.body,
-    html: require('./email-layout.cjs').renderHtml(db, msg, provider.origin),
-    attachments: await require('./order-files.cjs').files(db, msg.id),
-  })
-  check(result.accepted?.length === 1)
-  db.run('UPDATE delivery SET sent=?,lease=NULL WHERE id=? AND lease=?', db.now(), msg.id, lease)
+  try {
+    check(/^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(msg.recipient) && !/[\r\n]/.test(msg.subject))
+    const name = require('./notifications.cjs').options(db).fromName
+    const attachments = await require('./order-files.cjs').files(db, msg.id)
+    const html = require('./email-layout.cjs').renderHtml(db, msg, provider.origin)
+    // Attachment generation yields to other requests. Recheck the lease and recipient
+    // under the write lock immediately before handing the message to SMTP.
+    const ready = db.transaction(() => {
+      if (!db.one('SELECT 1 FROM delivery WHERE id=? AND lease=? AND sent IS NULL', msg.id, lease)) return false
+      if (!safety.maySend(db, msg)) return false
+      db.run('INSERT INTO mail_active VALUES(?,?)', msg.id, lease)
+      return true
+    })
+    if (!ready) return
+    const result = await provider.transport.sendMail({
+      from: name ? { name, address: provider.from } : provider.from,
+      to: { address: msg.recipient },
+      subject: msg.subject,
+      text: msg.body,
+      html, attachments,
+    })
+    check(result.accepted?.length === 1)
+    db.run('UPDATE delivery SET sent=?,lease=NULL WHERE id=? AND lease=?', db.now(), msg.id, lease)
+  } finally {
+    db.transaction(() => {
+      db.run('DELETE FROM mail_active WHERE id=? AND lease=?', msg.id, lease)
+      db.run('UPDATE delivery SET lease=NULL WHERE id=? AND lease=?', msg.id, lease)
+    })
+  }
 }
 module.exports = { prepareNotices, prepare, checkout, webhook, sendNext }

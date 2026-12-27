@@ -100,15 +100,16 @@ async function openConnected() {
   try {
     await syncStore()
     if (accessHash && location.hash === accessHash) await redeemAccessLink(accessHash)
+    await recoverPendingCheckout()
     initializeShop()
-  } catch {
+  } catch (error) {
     showInfo('indisponible')
     $('information').querySelector('h1').textContent = 'Boutique indisponible'
     const retry = document.createElement('button')
     retry.className = 'basket-save'
     retry.textContent = 'Réessayer'
     retry.onclick = () => location.reload()
-    $('pageBody').replaceChildren(retry)
+    $('pageBody').replaceChildren(document.createTextNode(error.message || 'Réessayez.'), retry)
   }
 }
 if (connected) openConnected()
