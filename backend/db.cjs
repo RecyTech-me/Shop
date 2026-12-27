@@ -60,9 +60,28 @@ function database(file = location, clock = Date.now) {
       db.exec(
         'CREATE INDEX IF NOT EXISTS idx_mail_sale ON mail(sale);' +
           'CREATE INDEX IF NOT EXISTS idx_events_action_id ON events(action,id DESC);' +
-          'CREATE INDEX IF NOT EXISTS idx_lines_variant ON lines(variant);',
+          'CREATE INDEX IF NOT EXISTS idx_lines_variant ON lines(variant);' +
+          'CREATE INDEX IF NOT EXISTS idx_claims_line ON claims(line);',
       )
     })
+    const claimsDef = sql.one("SELECT sql FROM sqlite_master WHERE type='table' AND name='claims'")
+    if (claimsDef?.sql && /UNIQUE\s*\(\s*line\s*,\s*kind\s*\)/i.test(claimsDef.sql)) {
+      db.exec('PRAGMA foreign_keys=OFF;')
+      try {
+        sql.transaction(() => {
+          db.exec(`
+            CREATE TABLE claims_next(id INTEGER PRIMARY KEY,line INTEGER NOT NULL REFERENCES lines,kind TEXT NOT NULL,
+              reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Demande enregistrée') STRICT;
+            INSERT INTO claims_next(id,line,kind,reason,status) SELECT id,line,kind,reason,status FROM claims;
+            DROP TABLE claims;
+            ALTER TABLE claims_next RENAME TO claims;
+            CREATE INDEX IF NOT EXISTS idx_claims_line ON claims(line);
+          `)
+        })
+      } finally {
+        db.exec('PRAGMA foreign_keys=ON;')
+      }
+    }
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;')
     return sql
   } catch (error) {

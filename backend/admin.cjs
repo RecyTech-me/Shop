@@ -1,6 +1,6 @@
 const { isLatitude, tagOptions, assignTags } = require('./service-tags.cjs')
 const { check } = require('./db.cjs')
-const { read, text, day } = require('./orders.cjs')
+const { read, loadBatch, text, day } = require('./orders.cjs')
 const { productList, categories } = require('./products.cjs')
 
 function dashboard(db) {
@@ -30,8 +30,9 @@ function dashboard(db) {
     list.push(m)
     mailBySale.set(m.sale, list)
   }
+  const orderBatch = loadBatch(db, true)
   const orders = db.all('SELECT * FROM orders ORDER BY id DESC').map((row) => ({
-    ...service.details(db, read(db, row, true)),
+    ...service.details(db, read(db, row, true, orderBatch), orderBatch),
     immediate: immediate.has(row.ref),
     received: receipts.get(row.id),
     created: row.created,

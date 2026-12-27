@@ -510,3 +510,86 @@ test('P2 regressions: per-unit cable weight, 100% free pickup auto-paid, custome
     assert.equal(custView.staffNote, undefined)
   })
 })
+
+test('P2 #11 and #13: configurable cash pickup expiry and multi-unit returns', (t) => {
+  let now = Date.UTC(2026, 5, 1, 10, 0, 0)
+  const db = database(':memory:', () => now)
+  t.after(() => db.close())
+  const { rules, save: saveRules } = require('../shop-rules.cjs')
+  const { create, expire, customer, read } = require('../orders.cjs')
+  const { saveNotes } = require('../admin.cjs')
+  const { processCase, prepare } = require('../after-sales.cjs')
+  // #11: default cashDays is 14 and configurable in settings
+  assert.equal(rules(db).cashDays, 14)
+  db.transaction(() => {
+    const vid = db.one("SELECT v.id FROM variants v JOIN products p ON p.id=v.product WHERE p.slug='hp240c'").id
+    stock(db, user.name, { variant: vid, serial: 'HP-EXTRA-1' })
+    stock(db, user.name, { variant: vid, serial: 'HP-EXTRA-2' })
+    stock(db, user.name, { variant: vid, serial: 'HP-EXTRA-3' })
+    saveRules(db, user, { ...rules(db), cashDays: 10 })
+    assert.equal(rules(db).cashDays, 10)
+    const unconfirmed = create(db, 'cust-cash-1', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+      method: 'cash',
+      pickup: true,
+      expected: 3150,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Cash', lastName: 'One', contactEmail: 'c1@example.org' },
+    })
+    assert.equal(unconfirmed.expires, now + 10 * 24 * 3600000)
+    const confirmed = create(db, 'cust-cash-2', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+      method: 'cash',
+      pickup: true,
+      expected: 3150,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Cash', lastName: 'Two', contactEmail: 'c2@example.org' },
+    })
+    const c2Row = db.one('SELECT * FROM orders WHERE ref=?', confirmed.ref)
+    saveNotes(db, c2Row.id, { handoff: 'Jeudi 15h', preparation: '', staffNote: '' })
+    now += 11 * 24 * 3600000
+    expire(db)
+    assert.equal(db.one('SELECT cancelled FROM orders WHERE ref=?', unconfirmed.ref).cancelled, 2)
+    assert.equal(db.one('SELECT cancelled FROM orders WHERE ref=?', confirmed.ref).cancelled, 0)
+  })
+  // #13: multi-unit line allows returning unit 1, closing, then returning unit 2
+  db.transaction(() => {
+    prepare(db)
+    const multi = create(db, 'cust-multi', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 2, accessory: false }],
+      method: 'transfer',
+      pickup: true,
+      expected: 7000,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Multi', lastName: 'Unit', contactEmail: 'multi@example.org' },
+    })
+    db.run("UPDATE orders SET stage=3,payment='paid' WHERE ref=?", multi.ref)
+    let row = db.one('SELECT * FROM orders WHERE ref=?', multi.ref)
+    const units = read(db, row, true).lines[0].units
+    assert.equal(units.length, 2)
+    customer(db, row, { action: 'askReturn', index: 0, reason: 'Unité 1', version: row.version })
+    row = db.one('SELECT * FROM orders WHERE ref=?', multi.ref)
+    const claim1 = read(db, row, true).requests[0].id
+    processCase(db, user.name, row, { step: 'accept', claim: claim1, serial: units[0] })
+    processCase(db, user.name, row, { step: 'receive', claim: claim1 })
+    processCase(db, user.name, row, { step: 'dispose', claim: claim1, destination: 'stock' })
+    processCase(db, user.name, row, { step: 'close', claim: claim1 })
+    // Second return on same line succeeds for the remaining unit
+    customer(db, row, { action: 'askReturn', index: 0, reason: 'Unité 2', version: row.version })
+    row = db.one('SELECT * FROM orders WHERE ref=?', multi.ref)
+    const reqs = read(db, row, true).requests
+    assert.equal(reqs.length, 2)
+    const claim2 = reqs[1].id
+    // Cannot reuse already-restocked unit 0; must use unit 1
+    assert.throws(
+      () => processCase(db, user.name, row, { step: 'accept', claim: claim2, serial: units[0] }),
+      /indisponible/,
+    )
+    processCase(db, user.name, row, { step: 'accept', claim: claim2, serial: units[1] })
+    // Third simultaneous return is blocked (no remaining capacity)
+    assert.throws(
+      () => customer(db, row, { action: 'askReturn', index: 0, reason: 'Trop', version: row.version }),
+      /déjà enregistrée/,
+    )
+  })
+})

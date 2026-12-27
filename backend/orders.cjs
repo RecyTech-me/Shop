@@ -37,8 +37,8 @@ function contact(data, pickup, walkIn = false) {
 }
 
 function deadline(method, created, db) {
-  if (method === 'cash') return null
   const rules = require('./shop-rules.cjs').rules(db)
+  if (method === 'cash') return created + rules.cashDays * 24 * hour
   return (
     created + (method === 'transfer' ? rules.transferDays * 24 * hour : rules.onlineMinutes * 60000)
   )
@@ -59,8 +59,9 @@ function release(db, id, expired) {
 }
 
 function expire(db) {
+  const hasDispatch = !!db.one("SELECT 1 FROM sqlite_master WHERE name='dispatch_notes'")
   for (const row of db.all(
-    "SELECT id FROM orders WHERE expires<=? AND stage=0 AND payment IN ('due','failed') AND cancelled=0",
+    `SELECT id FROM orders WHERE expires<=? AND stage=0 AND payment IN ('due','failed') AND cancelled=0${hasDispatch ? " AND NOT (method='cash' AND EXISTS(SELECT 1 FROM dispatch_notes d WHERE d.sale=orders.id AND trim(d.handoff)<>''))" : ''}`,
     db.now(),
   )) {
     release(db, row.id, true)
@@ -68,36 +69,106 @@ function expire(db) {
   }
 }
 
-function read(db, row, staff = false) {
-  const lines = db.all(
-    `SELECT l.id,l.name,l.label configuration,l.quantity,l.unit,l.addon,p.slug product,v.code variant
+function loadBatch(db, staff = false) {
+  const tables = new Set(db.all("SELECT name FROM sqlite_master WHERE type='table'").map((r) => r.name))
+  const linesBySale = new Map()
+  for (const l of db.all(
+    `SELECT l.id,l.sale,l.name,l.label configuration,l.quantity,l.unit,l.addon,p.slug product,v.code variant
+ FROM lines l JOIN variants v ON l.variant=v.id JOIN products p ON p.id=v.product ORDER BY l.id`,
+  )) {
+    const { sale, ...rest } = l
+    const list = linesBySale.get(sale) || []
+    list.push(rest)
+    linesBySale.set(sale, list)
+  }
+  const lineAddons = tables.has('line_addons')
+    ? new Map(db.all('SELECT line,addons FROM line_addons').map((x) => [x.line, JSON.parse(x.addons)]))
+    : new Map()
+  const claimsByLine = new Map()
+  for (const r of db.all('SELECT id,line,kind type,reason,status FROM claims ORDER BY id')) {
+    const { line, ...rest } = r
+    const list = claimsByLine.get(line) || []
+    list.push(rest)
+    claimsByLine.set(line, list)
+  }
+  const unitsByLine = new Map()
+  if (staff) {
+    for (const u of db.all(
+      'SELECT a.line,u.identifier FROM allocations a JOIN units u ON u.id=a.unit WHERE a.released IS NULL',
+    )) {
+      const list = unitsByLine.get(u.line) || []
+      list.push(u.identifier)
+      unitsByLine.set(u.line, list)
+    }
+  }
+  const handoffBySale = tables.has('dispatch_notes')
+    ? new Map(db.all('SELECT sale,handoff FROM dispatch_notes').map((r) => [r.sale, r.handoff || '']))
+    : new Map()
+  const commissionBySale = tables.has('order_commissions')
+    ? new Map(db.all('SELECT sale,partner,commission FROM order_commissions').map((r) => [r.sale, r]))
+    : new Map()
+  const archiveBySale = tables.has('order_archives')
+    ? new Map(db.all('SELECT sale,created FROM order_archives').map((r) => [r.sale, r.created]))
+    : new Map()
+  const emailReviewPending = tables.has('email_review')
+    ? new Set(db.all('SELECT sale FROM email_review WHERE verified IS NULL').map((r) => r.sale))
+    : new Set()
+  const serviceCases = tables.has('service_cases')
+    ? new Map(db.all('SELECT * FROM service_cases').map((r) => [r.claim, r]))
+    : new Map()
+  const paymentCases = require('./payment-resolution.cjs').loadCasesBatch(db, tables)
+  return {
+    linesBySale,
+    lineAddons,
+    claimsByLine,
+    unitsByLine,
+    handoffBySale,
+    commissionBySale,
+    archiveBySale,
+    emailReviewPending,
+    serviceCases,
+    paymentCases,
+  }
+}
+
+function read(db, row, staff = false, batch = null) {
+  const lines = batch
+    ? (batch.linesBySale.get(row.id) || []).map((l) => ({ ...l }))
+    : db.all(
+        `SELECT l.id,l.name,l.label configuration,l.quantity,l.unit,l.addon,p.slug product,v.code variant
  FROM lines l JOIN variants v ON l.variant=v.id JOIN products p ON p.id=v.product WHERE sale=? ORDER BY l.id`,
-    row.id,
-  )
+        row.id,
+      )
   const contact = JSON.parse(row.contact)
   const { legacyLines, legacyPromo, legacyMethod, ...info } = contact
   const requests = []
-  const hasLineAddons = !!db.one("SELECT 1 FROM sqlite_master WHERE name='line_addons'")
-  const lineAddons = hasLineAddons
-    ? new Map(
-        db
-          .all(
-            'SELECT la.line,la.addons FROM line_addons la JOIN lines l ON l.id=la.line WHERE l.sale=?',
-            row.id,
-          )
-          .map((x) => [x.line, JSON.parse(x.addons)]),
-      )
-    : new Map()
+  const lineAddons = batch
+    ? batch.lineAddons
+    : db.one("SELECT 1 FROM sqlite_master WHERE name='line_addons'")
+      ? new Map(
+          db
+            .all(
+              'SELECT la.line,la.addons FROM line_addons la JOIN lines l ON l.id=la.line WHERE l.sale=?',
+              row.id,
+            )
+            .map((x) => [x.line, JSON.parse(x.addons)]),
+        )
+      : new Map()
   lines.forEach((line, index) => {
-    for (const r of db.all('SELECT id,kind type,reason,status FROM claims WHERE line=?', line.id))
+    const lineClaims = batch
+      ? batch.claimsByLine.get(line.id) || []
+      : db.all('SELECT id,kind type,reason,status FROM claims WHERE line=?', line.id)
+    for (const r of lineClaims)
       requests.push({ ...r, index, kind: r.type === 'askReturn' ? 'Retour' : 'Garantie' })
     if (staff)
-      line.units = db
-        .all(
-          'SELECT u.identifier FROM allocations a JOIN units u ON u.id=a.unit WHERE a.line=? AND a.released IS NULL',
-          line.id,
-        )
-        .map((u) => u.identifier)
+      line.units = batch
+        ? [...(batch.unitsByLine.get(line.id) || [])]
+        : db
+            .all(
+              'SELECT u.identifier FROM allocations a JOIN units u ON u.id=a.unit WHERE a.line=? AND a.released IS NULL',
+              line.id,
+            )
+            .map((u) => u.identifier)
     const savedAddons = lineAddons.get(line.id)
     delete line.id
     line.unit /= 100
@@ -110,13 +181,26 @@ function read(db, row, staff = false) {
     line.accessory = line.addons.length > 0
     delete line.addon
   })
-  const handoff =
-    row.pickup && db.one("SELECT 1 FROM sqlite_master WHERE name='dispatch_notes'")
-      ? db.one('SELECT handoff FROM dispatch_notes WHERE sale=?', row.id)?.handoff || ''
-      : ''
-  const commissionRow = db.one("SELECT 1 FROM sqlite_master WHERE name='order_commissions'")
-    ? db.one('SELECT partner,commission FROM order_commissions WHERE sale=?', row.id)
-    : null
+  const handoff = !row.pickup
+    ? ''
+    : batch
+      ? batch.handoffBySale.get(row.id) || ''
+      : db.one("SELECT 1 FROM sqlite_master WHERE name='dispatch_notes'")
+        ? db.one('SELECT handoff FROM dispatch_notes WHERE sale=?', row.id)?.handoff || ''
+        : ''
+  const commissionRow = batch
+    ? batch.commissionBySale.get(row.id) || null
+    : db.one("SELECT 1 FROM sqlite_master WHERE name='order_commissions'")
+      ? db.one('SELECT partner,commission FROM order_commissions WHERE sale=?', row.id)
+      : null
+  const archivedAt = batch
+    ? (batch.archiveBySale.get(row.id) ?? null)
+    : db.one("SELECT 1 FROM sqlite_master WHERE name='order_archives'")
+      ? (db.one('SELECT created FROM order_archives WHERE sale=?', row.id)?.created ?? null)
+      : null
+  const emailVerificationPending = batch
+    ? batch.emailReviewPending.has(row.id)
+    : require('./mail-safety.cjs').pending(db, row.id)
   return {
     ...info,
     handoff,
@@ -127,13 +211,11 @@ function read(db, row, staff = false) {
     expires: row.expires,
     cancelled: !!row.cancelled,
     expired: row.cancelled === 2,
-    archivedAt: db.one("SELECT 1 FROM sqlite_master WHERE name='order_archives'")
-      ? (db.one('SELECT created FROM order_archives WHERE sale=?', row.id)?.created ?? null)
-      : null,
+    archivedAt,
     method: legacyMethod || row.method,
     payment: row.payment,
-    emailVerificationPending: require('./mail-safety.cjs').pending(db, row.id),
-    paymentCases: require('./payment-resolution.cjs').cases(db, row, staff),
+    emailVerificationPending,
+    paymentCases: require('./payment-resolution.cjs').cases(db, row, staff, batch),
     dates: JSON.parse(row.dates),
     parcels: JSON.parse(row.parcels),
     lines,
@@ -306,21 +388,22 @@ function customer(db, row, input) {
   if (a === 'askReturn' || a === 'askWarranty') {
     check(row.stage === 3 && Number.isSafeInteger(input.index) && input.index >= 0)
     const line = db.one(
-      'SELECT id FROM lines WHERE sale=? ORDER BY id LIMIT 1 OFFSET ?',
+      'SELECT id,quantity FROM lines WHERE sale=? ORDER BY id LIMIT 1 OFFSET ?',
       row.id,
       input.index,
     )
     check(line)
-    check(
-      db.run(
-        'INSERT INTO claims(line,kind,reason) VALUES(?,?,?) ON CONFLICT DO NOTHING',
-        line.id,
-        a,
-        text(input.reason, 2000),
-      ).changes,
-      'Demande déjà enregistrée.',
-      409,
-    )
+    const capacity =
+      row.owner === 'legacy'
+        ? line.quantity
+        : db.one('SELECT count(*) n FROM allocations WHERE line=? AND released IS NULL', line.id).n
+    const active = db.one(
+      "SELECT count(*) n FROM claims WHERE line=? AND kind=? AND status NOT IN ('Clôturée','Refusée')",
+      line.id,
+      a,
+    ).n
+    check(capacity > active, 'Demande déjà enregistrée.', 409)
+    db.run('INSERT INTO claims(line,kind,reason) VALUES(?,?,?)', line.id, a, text(input.reason, 2000))
   } else {
     check(row.stage === 0, 'Préparation déjà commencée.', 409)
     if (a === 'cancelOrder') release(db, row.id, false)
@@ -373,4 +456,4 @@ function customer(db, row, input) {
   if (a !== 'cancelOrder') db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
   db.event('customer', a, row.id)
 }
-module.exports = { create, expire, read, customer, text, day, recoverCheckout, release }
+module.exports = { create, expire, read, loadBatch, customer, text, day, recoverCheckout, release }

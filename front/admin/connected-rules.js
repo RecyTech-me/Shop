@@ -10,6 +10,7 @@ function ruleFields(section, box) {
     reservations: [
       ['onlineMinutes', 'Carte et bitcoin (45 à 1 440 minutes)'],
       ['transferDays', 'Virement bancaire (1 à 365 jours)'],
+      ['cashDays', 'Retrait en espèces (1 à 365 jours)'],
     ],
     paiements: [
       ['card', data.external ? 'Carte (Stripe)' : 'Carte'],

@@ -228,9 +228,32 @@ function buildUndo(path, input, prev, files) {
   return null
 }
 
+let formDirty = false
+let lastAdminHash = location.hash || '#accueil'
+
+function isEditableInput(target) {
+  if (!target || !target.closest) return false
+  if (target.type === 'search' || ['saleSearch', 'historyQuery', 'stockSearch'].includes(target.id))
+    return false
+  return !!target.closest('#workspace form, #sale form, #settings .co-fields, #settings form')
+}
+
+document.addEventListener('input', (e) => {
+  if (isEditableInput(e.target)) formDirty = true
+})
+document.addEventListener('change', (e) => {
+  if (isEditableInput(e.target)) formDirty = true
+})
+window.addEventListener('beforeunload', (e) => {
+  if (!formDirty) return
+  e.preventDefault()
+  e.returnValue = ''
+})
+
 function lockForLogout(message) {
   authEpoch++
   busy = false
+  formDirty = false
   clearNotice()
   lock(message)
 }
@@ -312,6 +335,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
     }
     if (response.status === 413) throw Error('Envoi trop volumineux. Essayez avec moins de photos.')
     if (!response.ok || !body) throw Error(body?.error || 'Service indisponible. Réessayez.')
+    if (path !== 'dashboard') formDirty = false
     if (signingIn) {
       busy = false
       return await api('dashboard', undefined, true)
@@ -1239,6 +1263,15 @@ $('accountForm').onsubmit = (e) => {
 $('logout').onclick = signOut
 $('refresh').onclick = () => api('dashboard')
 window.addEventListener('hashchange', () => {
+  const nextHash = location.hash || '#accueil'
+  if (formDirty && nextHash !== lastAdminHash) {
+    if (!confirm('Vous avez des modifications non enregistrées. Quitter sans enregistrer ?')) {
+      history.replaceState(null, '', lastAdminHash)
+      return
+    }
+    formDirty = false
+  }
+  lastAdminHash = nextHash
   draw()
   window.scrollTo(0, 0)
 })

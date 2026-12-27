@@ -1,10 +1,12 @@
 """Publish a verified main commit as the shop account. Never import deployment code from the checkout."""
+from contextlib import closing
 import fcntl
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -101,8 +103,38 @@ def wait_for(sha):
     raise RuntimeError('Health check failed')
 
 
+def snapshot_db(folder, database):
+    stage = database / 'stage.sqlite'
+    if not stage.is_file():
+        return None
+    snap = folder / 'pre-deploy.sqlite'
+    with closing(sqlite3.connect(stage)) as src, closing(sqlite3.connect(snap)) as dst:
+        src.backup(dst)
+    os.chmod(snap, 0o600)
+    return snap
+
+
+def restore_db(snapshot, database):
+    if not snapshot or not snapshot.is_file():
+        return
+    stage = database / 'stage.sqlite'
+    with tempfile.NamedTemporaryFile(dir=database, delete=False) as out:
+        with snapshot.open('rb') as src:
+            shutil.copyfileobj(src, out)
+        out.flush()
+        os.fchmod(out.fileno(), 0o600)
+        os.fsync(out.fileno())
+        temp_path = out.name
+    os.replace(temp_path, stage)
+    for suffix in ('-wal', '-shm'):
+        sidecar = Path(str(stage) + suffix)
+        if sidecar.exists():
+            sidecar.unlink()
+
+
 def activate(folder, database, sha, previous, old):
     (folder / 'previous-launcher').write_bytes(previous)
+    snapshot = snapshot_db(folder, database)
     try:
         replace(launcher(folder, database, sha))
         wait_for(sha)
@@ -113,6 +145,7 @@ def activate(folder, database, sha, previous, old):
             raise RuntimeError('Catalogue unavailable')
     except BaseException:
         (folder / 'FAILED').touch()
+        restore_db(snapshot, database)
         replace(previous)
         wait_for(old)
         raise

@@ -13,13 +13,14 @@ const defaults = {
   bitcoinRate: 10,
   onlineMinutes: 60,
   transferDays: 7,
+  cashDays: 14,
 }
 
 function rules(db) {
   const row =
     db.one("SELECT 1 FROM sqlite_master WHERE name='shop_rules'") &&
     db.one('SELECT data FROM shop_rules WHERE id=1')
-  const data = row ? JSON.parse(row.data) : defaults
+  const data = row ? { ...defaults, ...JSON.parse(row.data) } : defaults
   return { ...data, revision: digest(JSON.stringify(data)) }
 }
 
@@ -54,7 +55,9 @@ function save(db, user, input) {
     data.onlineMinutes >= 45 &&
       data.onlineMinutes <= 1440 &&
       data.transferDays >= 1 &&
-      data.transferDays <= 365,
+      data.transferDays <= 365 &&
+      data.cashDays >= 1 &&
+      data.cashDays <= 365,
     'Délais invalides (minimum 45 minutes pour les paiements en ligne).',
   )
   check(

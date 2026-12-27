@@ -26,19 +26,9 @@ function markLate(db, row, attempt, cents) {
   if (changed.changes) db.run('UPDATE orders SET version=version+1 WHERE id=?', row.id)
 }
 
-function cases(db, row, staff = false) {
-  if (!exists(db, 'payment_resolutions')) return []
-  const stripe = exists(db, 'checkout') && exists(db, 'stripe_events')
-  const btc = exists(db, 'sattleme_invoices')
-  const attempts = db.all(`SELECT a.*,r.cents received,
-    ${stripe ? "(SELECT session FROM checkout WHERE attempt=a.id)" : 'NULL'} stripeRef,
-    ${btc ? "(SELECT ref FROM sattleme_invoices WHERE attempt=a.id)" : 'NULL'} bitcoinRef,
-    ${stripe ? "EXISTS(SELECT 1 FROM stripe_events e JOIN checkout c ON c.session=e.session WHERE c.attempt=a.id AND e.decision='review')" : '0'} stripeReview,
-    ${btc ? "EXISTS(SELECT 1 FROM sattleme_invoices s WHERE s.attempt=a.id AND s.state='review')" : '0'} bitcoinReview
-    FROM attempts a LEFT JOIN payment_receipts r ON r.attempt=a.id
-    WHERE a.sale=? AND a.method IN ('card','bitcoin') ORDER BY a.id`, row.id)
+function formatCases(attempts, resolutionsByAttempt, row, staff) {
   return attempts.flatMap((a) => {
-    const history = db.all('SELECT outcome,cents,reference,actor,created FROM payment_resolutions WHERE attempt=? ORDER BY id', a.id)
+    const history = resolutionsByAttempt.get(a.id) || []
     const refund = history.find((r) => r.outcome === 'refunded')
     const verified = a.state === 'late-paid' || (row.cancelled && a.state === 'paid')
     const review = !!(a.stripeReview || a.bitcoinReview)
@@ -54,6 +44,58 @@ function cases(db, row, staff = false) {
       } : {}),
     }]
   })
+}
+
+function loadCasesBatch(db, tables) {
+  if (!tables.has('payment_resolutions')) return null
+  const stripe = tables.has('checkout') && tables.has('stripe_events')
+  const btc = tables.has('sattleme_invoices')
+  const attemptsBySale = new Map()
+  for (const a of db.all(`SELECT a.*,r.cents received,
+    ${stripe ? '(SELECT session FROM checkout WHERE attempt=a.id)' : 'NULL'} stripeRef,
+    ${btc ? '(SELECT ref FROM sattleme_invoices WHERE attempt=a.id)' : 'NULL'} bitcoinRef,
+    ${stripe ? "EXISTS(SELECT 1 FROM stripe_events e JOIN checkout c ON c.session=e.session WHERE c.attempt=a.id AND e.decision='review')" : '0'} stripeReview,
+    ${btc ? "EXISTS(SELECT 1 FROM sattleme_invoices s WHERE s.attempt=a.id AND s.state='review')" : '0'} bitcoinReview
+    FROM attempts a LEFT JOIN payment_receipts r ON r.attempt=a.id
+    WHERE a.method IN ('card','bitcoin') ORDER BY a.id`)) {
+    const list = attemptsBySale.get(a.sale) || []
+    list.push(a)
+    attemptsBySale.set(a.sale, list)
+  }
+  const resolutionsByAttempt = new Map()
+  for (const r of db.all('SELECT attempt,outcome,cents,reference,actor,created FROM payment_resolutions ORDER BY id')) {
+    const { attempt, ...rest } = r
+    const list = resolutionsByAttempt.get(attempt) || []
+    list.push(rest)
+    resolutionsByAttempt.set(attempt, list)
+  }
+  return { attemptsBySale, resolutionsByAttempt }
+}
+
+function cases(db, row, staff = false, batch = null) {
+  if (batch) {
+    if (!batch.paymentCases) return []
+    const attempts = batch.paymentCases.attemptsBySale.get(row.id) || []
+    return formatCases(attempts, batch.paymentCases.resolutionsByAttempt, row, staff)
+  }
+  if (!exists(db, 'payment_resolutions')) return []
+  const stripe = exists(db, 'checkout') && exists(db, 'stripe_events')
+  const btc = exists(db, 'sattleme_invoices')
+  const attempts = db.all(`SELECT a.*,r.cents received,
+    ${stripe ? "(SELECT session FROM checkout WHERE attempt=a.id)" : 'NULL'} stripeRef,
+    ${btc ? "(SELECT ref FROM sattleme_invoices WHERE attempt=a.id)" : 'NULL'} bitcoinRef,
+    ${stripe ? "EXISTS(SELECT 1 FROM stripe_events e JOIN checkout c ON c.session=e.session WHERE c.attempt=a.id AND e.decision='review')" : '0'} stripeReview,
+    ${btc ? "EXISTS(SELECT 1 FROM sattleme_invoices s WHERE s.attempt=a.id AND s.state='review')" : '0'} bitcoinReview
+    FROM attempts a LEFT JOIN payment_receipts r ON r.attempt=a.id
+    WHERE a.sale=? AND a.method IN ('card','bitcoin') ORDER BY a.id`, row.id)
+  const resolutionsByAttempt = new Map()
+  for (const a of attempts) {
+    resolutionsByAttempt.set(
+      a.id,
+      db.all('SELECT outcome,cents,reference,actor,created FROM payment_resolutions WHERE attempt=? ORDER BY id', a.id),
+    )
+  }
+  return formatCases(attempts, resolutionsByAttempt, row, staff)
 }
 
 function resolve(db, user, input) {
@@ -92,4 +134,4 @@ function resolve(db, user, input) {
   db.event(user.name, 'payment-resolution-' + input.outcome, row.id)
 }
 
-module.exports = { prepare, receipt, markLate, cases, resolve }
+module.exports = { prepare, receipt, markLate, cases, loadCasesBatch, resolve }

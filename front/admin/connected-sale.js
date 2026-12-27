@@ -110,34 +110,47 @@ function saleHitsList() {
         const hit = button(
           '',
           () => {
-            let line = saleItems.find((l) => l.id === v.id)
-            if (!line)
-              saleItems.push({
-                id: v.id,
-                name,
-                unit: v.cents / 100,
-                weights: item.pack
-                  ? item.parts.flatMap((c) =>
-                      Array(c.qty).fill(
-                        data.products.flatMap((p) => p.variants).find((x) => x.id === c.part)?.grams,
-                      ),
-                    )
-                  : [v.grams],
-                product: item.slug,
-                variant: v.code,
-                quantity: 1,
-                limit,
-                serials: serial ? [serial] : [],
-                availableAddons,
-                addons: [],
-                accessory: false,
-              })
-            else if (serial && line.serials.includes(serial))
+            const sameVariant = saleItems.filter((l) => l.id === v.id)
+            const used = sameVariant.reduce((sum, l) => sum + l.quantity, 0)
+            if (serial && sameVariant.some((l) => l.serials.includes(serial))) {
               $('saleStatus').textContent = 'Exemplaire déjà ajouté.'
-            else if (line.quantity < limit) {
-              line.quantity++
-              if (serial) line.serials.push(serial)
-            } else if (serial && line.serials.length < line.quantity) line.serials.push(serial)
+            } else {
+              const plain = sameVariant.find((l) => !l.addons.length)
+              if (plain && used < limit) {
+                plain.quantity++
+                if (serial) plain.serials.push(serial)
+                formDirty = true
+              } else if (used < limit) {
+                saleItems.push({
+                  id: v.id,
+                  name,
+                  unit: v.cents / 100,
+                  weights: item.pack
+                    ? item.parts.flatMap((c) =>
+                        Array(c.qty).fill(
+                          data.products.flatMap((p) => p.variants).find((x) => x.id === c.part)
+                            ?.grams,
+                        ),
+                      )
+                    : [v.grams],
+                  product: item.slug,
+                  variant: v.code,
+                  quantity: 1,
+                  limit,
+                  serials: serial ? [serial] : [],
+                  availableAddons,
+                  addons: [],
+                  accessory: false,
+                })
+                formDirty = true
+              } else if (serial) {
+                const target = sameVariant.find((l) => l.serials.length < l.quantity)
+                if (target) {
+                  target.serials.push(serial)
+                  formDirty = true
+                }
+              }
+            }
             if (serial) $('saleSearch').value = ''
             box.hidden = true
             renderSale()
@@ -169,18 +182,21 @@ function renderSale() {
   const rows = $('saleRows')
   rows.replaceChildren()
   for (const l of saleItems) {
+    const used = saleItems.filter((x) => x.id === l.id).reduce((sum, x) => sum + x.quantity, 0)
     const itemBox = el('div', '', 'sale-row-item')
     const row = el('div', '', 'co-heading')
     const add = button('+', () => {
       l.quantity++
+      formDirty = true
       renderSale()
     })
-    add.disabled = l.quantity >= l.limit
+    add.disabled = used >= l.limit
     row.append(
       el('span', [l.name, ...l.serials].join(' · ')),
       button('−', () => {
         if (l.serials.length === l.quantity) l.serials.pop()
         if (!--l.quantity) saleItems.splice(saleItems.indexOf(l), 1)
+        formDirty = true
         renderSale()
       }),
       el('b', l.quantity),
@@ -203,10 +219,31 @@ function renderSale() {
             l.addons = l.addons.filter((a) => a.label !== opt.label)
           }
           l.accessory = l.addons.some((a) => /c[aâ]ble/i.test(a.label))
+          formDirty = true
           renderSale()
         }
         lbl.append(cb, el('span', opt.label), el('strong', '+ ' + money(opt.cents)))
         box.append(lbl)
+      }
+      if (l.quantity > 1) {
+        box.append(
+          button(
+            'Séparer',
+            () => {
+              const moved = l.serials.length >= l.quantity ? [l.serials.pop()] : []
+              l.quantity--
+              saleItems.splice(saleItems.indexOf(l) + 1, 0, {
+                ...l,
+                quantity: 1,
+                serials: moved,
+                addons: [...l.addons],
+              })
+              formDirty = true
+              renderSale()
+            },
+            'pref-link',
+          ),
+        )
       }
       itemBox.append(box)
     }
@@ -236,7 +273,9 @@ function renderSale() {
     ? 'Les articles seront marqués comme remis et sortiront du stock.'
     : $('salePaid').value === 'due' && $('salePay').value === 'transfer'
       ? 'Réservation pour ' + data.rules.transferDays + ' jour(s).'
-      : 'Réservation jusqu’à la remise ou à l’expédition.'
+      : $('salePaid').value === 'due' && $('salePay').value === 'cash'
+        ? 'Réservation pour ' + data.rules.cashDays + ' jour(s).'
+        : 'Réservation jusqu’à la remise ou à l’expédition.'
   $('saleDiscountRow').firstChild.textContent =
     'Remise de ' + (data.rules[$('salePay').value + 'Rate'] || 0) + ' % '
   $('saleDiscountRow').hidden = !saving
@@ -282,13 +321,25 @@ $('saleForm').onsubmit = (e) => {
     paid: value('Paid') === 'paid',
     pickup: $('saleAddress').disabled,
     expected: renderSale(),
-    lines: saleItems.map(({ product, variant, quantity, serials, addons = [] }) => ({
-      serials,
-      product,
-      variant,
-      quantity,
-      accessory: addons.some((a) => /c[aâ]ble/i.test(a.label)),
-      addons: addons.map((a) => a.label),
-    })),
+    lines: Object.values(
+      saleItems.reduce((acc, { id, product, variant, quantity, serials, addons = [] }) => {
+        const labels = addons.map((a) => a.label)
+        const key = id + '|' + [...labels].map((s) => s.toLowerCase()).sort().join('|')
+        if (!acc[key])
+          acc[key] = {
+            serials: [...serials],
+            product,
+            variant,
+            quantity,
+            accessory: labels.some((s) => /c[aâ]ble/i.test(s)),
+            addons: labels,
+          }
+        else {
+          acc[key].quantity += quantity
+          acc[key].serials.push(...serials)
+        }
+        return acc
+      }, {}),
+    ),
   })
 }

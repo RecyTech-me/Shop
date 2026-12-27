@@ -10,9 +10,9 @@ function prepare(db) {
   )
 }
 
-function details(db, o) {
+function details(db, o, batch = null) {
   for (const r of o.requests) {
-    const s = db.one('SELECT * FROM service_cases WHERE claim=?', r.id)
+    const s = batch ? batch.serviceCases.get(r.id) : db.one('SELECT * FROM service_cases WHERE claim=?', r.id)
     if (s) Object.assign(r, s, { history: JSON.parse(s.history) })
   }
   return o
