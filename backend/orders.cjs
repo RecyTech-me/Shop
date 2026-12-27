@@ -123,6 +123,7 @@ function read(db, row, staff = false) {
       : null,
     method: legacyMethod || row.method,
     payment: row.payment,
+    emailVerificationPending: require('./mail-safety.cjs').pending(db, row.id),
     paymentCases: require('./payment-resolution.cjs').cases(db, row, staff),
     dates: JSON.parse(row.dates),
     parcels: JSON.parse(row.parcels),
@@ -313,7 +314,10 @@ function customer(db, row, input) {
       const updated = { ...old }
       for (const k of keys) if (Object.hasOwn(input.fields || {}, k)) updated[k] = input.fields[k]
       const safe = contact(updated, row.pickup)
-      if (old.contactEmail !== safe.contactEmail) db.run('DELETE FROM tickets WHERE sale=?', row.id)
+      if (old.contactEmail !== safe.contactEmail) {
+        require('./mail-safety.cjs').contactChanged(db, row.id, safe.contactEmail)
+        db.run('DELETE FROM tickets WHERE sale=?', row.id)
+      }
       db.run('UPDATE orders SET contact=? WHERE id=?', JSON.stringify(safe), row.id)
     } else if (a === 'resolvePayment') {
       check(row.payment === 'failed', 'Le paiement précédent doit être résolu.', 409)

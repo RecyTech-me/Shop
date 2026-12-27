@@ -21,9 +21,10 @@ function dashboard(db) {
     db.all("SELECT target FROM events WHERE action='immediate-sale'").map((e) => e.target),
   )
   const delivery = db.one("SELECT 1 FROM sqlite_master WHERE name='delivery'")
+  const holds = !!db.one("SELECT 1 FROM sqlite_master WHERE name='mail_holds'")
   const mailBySale = new Map()
   for (const m of db.all(
-    `SELECT m.id,m.sale,recipient,subject,body,created,f.invoice,f.delivery,${delivery ? 'd.sent' : 'NULL sent'} FROM mail m LEFT JOIN mail_documents f ON f.mail=m.id ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} WHERE kind IN ('message','notice') ORDER BY m.id DESC`,
+    `SELECT m.id,m.sale,m.recipient,m.subject,m.body,m.created,f.invoice,f.delivery,${delivery ? 'd.sent' : 'NULL sent'},${holds ? 'h.reason held' : 'NULL held'} FROM mail m LEFT JOIN mail_documents f ON f.mail=m.id ${delivery ? 'LEFT JOIN delivery d ON m.id=d.id' : ''} ${holds ? 'LEFT JOIN mail_holds h ON m.id=h.id' : ''} WHERE kind IN ('message','notice') ORDER BY m.id DESC`,
   )) {
     const list = mailBySale.get(m.sale) || []
     list.push(m)
@@ -308,6 +309,7 @@ function operate(db, actor, input) {
     }
     if (input.parcels) updateTracking(db, row, input)
   } else if (action === 'message') {
+    check(!require('./mail-safety.cjs').pending(db, id), 'Vérifiez la nouvelle adresse e-mail avant l’envoi.', 409)
     check(JSON.parse(row.contact).contactEmail, 'Adresse client manquante.')
     check(typeof input.subject === 'string' && !/[\r\n]/.test(input.subject), 'Objet invalide.')
     const result = db.run(

@@ -126,6 +126,8 @@ function renderOrder(message = '') {
   $('editContact').hidden = $('cancelOrder').hidden = !canEdit()
   $('editDelivery').hidden = pickup || !canEdit()
   $('askReturn').hidden = $('askWarranty').hidden = stage !== 3 || !!cancelled
+  $('emailReview').hidden = !order.emailVerificationPending
+  $('emailReview').textContent = order.emailVerificationPending ? 'Votre nouvelle adresse doit être vérifiée par RecyTech avant la reprise des envois. Contactez-nous si nécessaire.' : ''
   $('orderContact').textContent =
     order.firstName +
     ' ' +

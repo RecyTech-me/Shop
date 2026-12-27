@@ -179,9 +179,19 @@ function connectedOrder(o) {
   ])
     $(id).onclick = fn
   $('correspondence').hidden = false
-  $('contactClient').hidden = !!o.archived || !o.contactEmail
+  $('contactClient').hidden = !!o.archived || !o.contactEmail || o.emailVerificationPending
   $('mailHistory').replaceChildren()
   $('mailHistory').className = 'rt-mail-history'
+  if (o.emailVerificationPending) {
+    const review = el('div', '', 'co-panel')
+    review.append(el('b', 'Nouvelle adresse à vérifier'), el('p', o.contactEmail),
+      el('p', 'Les anciens messages sont suspendus. Vérifiez cette adresse avec le client avant de reprendre les envois.'))
+    if (data.role === 'superadmin') review.append(button('Confirmer l’adresse vérifiée', () => {
+      if (!confirm('Avez-vous vérifié cette adresse avec le client ? ' + o.contactEmail)) return
+      api('order', { action: 'confirm-email', ref: o.ref, version: o.version, recipient: o.contactEmail, confirmed: true })
+    }, 'basket-save'))
+    $('mailHistory').append(review)
+  }
   const fmtMailTime = (ts) => {
     const d = new Date(ts)
     if (Number.isNaN(d.getTime())) return String(ts || '')
@@ -208,7 +218,7 @@ function connectedOrder(o) {
     const row = el('details', '', 'rt-mail-item')
     const sum = el('summary')
     const head = el('div', '', 'rt-mail-summary')
-    const st = el('span', m.sent ? 'Envoyé' : data.external ? 'En attente' : 'Local', 'rt-history-badge')
+    const st = el('span', m.sent ? 'Envoyé' : m.held ? 'Suspendu' : data.external ? 'En attente' : 'Local', 'rt-history-badge')
     st.dataset.tone = m.sent ? 'ready' : data.external ? 'warn' : 'info'
     head.append(el('strong', m.subject), st, el('time', fmtMailTime(m.created), 'rt-history-time'))
     sum.append(head)
@@ -216,7 +226,7 @@ function connectedOrder(o) {
     const meta = el('div', '', 'rt-history-meta')
     meta.append(
       el('span', 'À : ' + m.recipient),
-      el('span', m.sent ? 'Envoyé' : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
+      el('span', m.sent ? 'Envoyé' : m.held ? m.held : data.external ? 'En attente d’envoi' : 'Enregistré localement'),
     )
     bodyWrap.append(meta, el('p', m.body, 'rt-mail-text'))
     const foot = el('div', '', 'rt-mail-foot')
@@ -226,7 +236,7 @@ function connectedOrder(o) {
       if (m.delivery) files.append(el('span', 'Livraison.pdf', 'option-pill'))
       foot.append(files)
     }
-    foot.append(button('Renvoyer', () => composeMessage(o, save, m), 'nav-pill-link'))
+    if (!m.held && !o.emailVerificationPending) foot.append(button('Renvoyer', () => composeMessage(o, save, m), 'nav-pill-link'))
     bodyWrap.append(foot)
     row.append(sum, bodyWrap)
     $('mailHistory').append(row)

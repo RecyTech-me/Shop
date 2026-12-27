@@ -351,7 +351,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
           expire(db)
           let saleRef
           if (post && url === '/api/admin/order') {
-            if (input.action === 'payment-resolution') {
+            if (input.action === 'confirm-email') {
+              check(provider, 'Messagerie indisponible.', 409)
+              require('./mail-safety.cjs').confirm(db, user, input)
+            } else if (input.action === 'payment-resolution') {
               check(provider, 'Prestataire indisponible.', 409)
               require('./payment-resolution.cjs').resolve(db, user, input)
             } else if (input.action === 'delete') {
@@ -563,7 +566,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
             "INSERT INTO mail(sale,kind,created,recipient,subject,body) VALUES(?,'request',?,?,?,'')",
             row.id,
             db.now(),
-            email,
+            JSON.parse(row.contact).contactEmail,
             'Lien demandé',
           )
         }
