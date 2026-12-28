@@ -80,9 +80,10 @@ function operate(db, s, r, x, user, today) {
       }
     }
     if (next === 'out') {
+      const nextDay = new Date(Date.parse(today) + 86400000).toISOString().slice(0, 10)
       check(
-        today >= r.start && today <= r.end,
-        'La remise doit avoir lieu pendant la période réservée.',
+        nextDay >= r.start && today <= r.end,
+        'La remise peut avoir lieu la veille ou pendant la période réservée.',
       )
       check(
         !db.one(
@@ -144,10 +145,18 @@ function reassign(db, r, x, user, free) {
     r.id,
   )
 }
-function delays(db, s, today, mail) {
+function delays(db, s, today, mail, origin = '') {
   const warnings = [],
     fees = {}
   const items = list(db, s)
+  for (const row of db.all("select id,body from rentals where status='done'")) {
+    const b = JSON.parse(row.body)
+    if ((b.balance || 0) > 0)
+      warnings.push({
+        id: row.id,
+        text: 'Caution de ' + (b.balance / 100).toFixed(2) + ' CHF à restituer',
+      })
+  }
   for (const a of items) {
     const due = a.state === 'out'
     const days = Math.round((Date.parse(a.actual || today) - Date.parse(a.end)) / 86400000)
@@ -173,7 +182,12 @@ function delays(db, s, today, mail) {
       db,
       JSON.parse(row.body).contact.email,
       'Retour L-' + a.rental + (days > 0 ? ' · retard' : ''),
-      'Retour prévu le ' + a.end + ' · /#devis/' + row.token,
+      'Bonjour,\n\nRetour prévu le ' +
+        a.end.split('-').reverse().join('.') +
+        '.\n\nConsulter votre dossier : ' +
+        origin +
+        '/#devis/' +
+        row.token,
     )
     db.event('system', 'rental-reminder', key)
   }

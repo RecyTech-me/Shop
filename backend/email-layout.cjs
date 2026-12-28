@@ -160,10 +160,16 @@ function renderHtml(db, msg, origin = DEFAULT_ORIGIN) {
   let ctaUrl = '',
     ctaLabel = ''
   if (msg.kind === 'request') {
-    const match = String(msg.body || '').match(/https:\/\/[^\s]+/)
+    const match = String(msg.body || '').match(/https?:\/\/[^\s]+/)
     if (match) {
       ctaUrl = match[0]
       ctaLabel = 'Accéder à ma commande →'
+    }
+  } else if (msg.kind === 'rental') {
+    const match = String(msg.body || '').match(/https?:\/\/[^\s]+#devis\/[^\s]+/)
+    if (match) {
+      ctaUrl = match[0]
+      ctaLabel = 'Voir mon dossier de location →'
     }
   } else if (msg.kind === 'notice' && msg.ref) {
     ctaUrl = origin + '/#suivi/' + encodeURIComponent(msg.ref)

@@ -83,7 +83,7 @@ async function openRental(focus) {
       list.innerHTML = r.offers
         .map((o) => {
           const p = products.find((p) => p[6] === o.slug)
-          return `<article class="line row" data-offer="${e(o.slug)}"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small data-avail></small><br><strong data-offer-price></strong> <small data-offer-days></small></div><button data-add="${e(o.slug)}"></button></article>`
+          return `<article class="line row" data-offer="${e(o.slug)}"><a class="photo" href="#produit/${e(o.slug)}" aria-label="Voir ${e(o.name)}">${p ? photo(p) : ''}</a><div class="fill"><a class="rent-offer-link" href="#produit/${e(o.slug)}"><b>${e(o.name)}</b></a><br><small data-avail></small><br><strong data-offer-price></strong> <small data-offer-days></small></div><button data-add="${e(o.slug)}"></button></article>`
         })
         .join('')
       refreshPhotos(list)
@@ -343,9 +343,10 @@ function rentRequest(root, r) {
   })
   if ($('rentIntro')) $('rentIntro').hidden = true
   box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'estimate', label: rentDays(r.days) }, e, rentMoney)}
- <div class="rent-form-fields"><div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
+ <div class="rent-form-fields"><div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label><label>Téléphone (facultatif)<input type="tel" name="phone" autocomplete="tel" maxlength="40"></label></div>
  ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
  <label>Précisions (facultatif)<textarea name="note" maxlength="600"></textarea></label>
+ <label class="rent-terms-check"><input type="checkbox" name="acceptTerms" required><span>J’accepte les <a href="#conditions-generales-de-vente" target="_blank" rel="noopener">conditions de location</a> et le principe de caution remboursable.</span></label>
  <p class="rent-form-note">Le matériel sera bloqué à l’envoi du devis par RecyTech. Aucun paiement maintenant.</p></div>
  <div class="row rent-pair-actions"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary basket-save">Envoyer la demande</button></div><p role="alert"></p></form>`
   box.onclick = box.oninput = box.onchange = null
@@ -385,14 +386,53 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
     const r = await shopRequest('rentals', { token, action, version, ...extra })
     if (location.hash !== '#devis/' + token) return
     document.title = 'Location L-' + r.id + ' · RecyTech'
-    root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
- ${r.status === 'quote' ? `<label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p>Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p>` : ''}
-${r.status === 'due' ? '<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><button class="primary" data-answer="submitted">Simuler un paiement</button>' : ''}
-${r.status === 'quote' ? '<div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>' : ''}</section>`
-    root.onclick = (ev) => {
-      const answer = ev.target.dataset.answer
+    const e = escapeHTML
+    const dueAmount = Math.max(0, (r.upfront || r.total) - (r.paid || 0))
+    const refCode = 'L-' + r.id
+    let dueBlock = ''
+    if (r.status === 'due') {
+      if (r.method === 'transfer' && shopBank?.iban) {
+        const rows = [
+          ['Bénéficiaire', shopBank.holder],
+          ['IBAN', shopBank.iban],
+          ['BIC', shopBank.bic],
+          ['Banque', shopBank.bank],
+        ]
+          .filter(([, v]) => v)
+          .map(([k, v]) => `<div><dt>${e(k)}</dt><dd>${e(v)}</dd></div>`)
+          .join('')
+        dueBlock = `<div class="rent-bank-box"><strong>À verser à RecyTech · ${rentMoney(dueAmount)}</strong><dl class="transfer-bank">${rows}</dl><p>Indiquez <strong>${refCode}</strong> comme référence du virement.</p><div class="row"><button type="button" data-copy-iban>Copier l’IBAN</button><button type="button" data-copy-ref="${refCode}">Copier la référence</button></div></div><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">J’ai effectué le virement</button></div>`
+      } else if (externalServices && r.method === 'transfer') {
+        dueBlock = `<p>Indiquez <strong>${refCode}</strong> comme référence de votre virement (${rentMoney(dueAmount)}). <a href="mailto:contact@recytech.me?subject=${encodeURIComponent('IBAN location ' + refCode)}">Demander l’IBAN par e-mail</a></p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">J’ai effectué le virement</button></div>`
+      } else if (!externalServices) {
+        dueBlock = `<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">Simuler un paiement</button></div>`
+      }
+    }
+    root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, e, rentMoney)}
+ ${r.status === 'request' ? '<div class="row rent-pair-actions"><button class="rent-danger" data-answer="cancel">Annuler ma demande</button></div>' : ''}
+ ${r.status === 'quote' ? `<div class="rent-form-fields"><label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p class="rent-form-note">Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p></div><div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>` : ''}
+ ${dueBlock}</section>`
+    root.onclick = async (ev) => {
+      const btn = ev.target.closest('button')
+      if (!btn) return
+      if ('copyIban' in btn.dataset && shopBank?.iban && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shopBank.iban).catch(() => {})
+        btn.textContent = 'IBAN copié'
+        return
+      }
+      if (btn.dataset.copyRef && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(btn.dataset.copyRef).catch(() => {})
+        btn.textContent = 'Référence copiée'
+        return
+      }
+      const answer = btn.dataset.answer
       if (answer === 'submitted') return rentalTracking(token, answer, r.version)
-      if (answer && confirm(answer === 'accept' ? 'Confirmer la location ?' : 'Refuser ce devis ?'))
+      if (answer === 'cancel' && confirm('Annuler cette demande de location ?'))
+        return rentalTracking(token, 'cancel', r.version)
+      if (
+        ['accept', 'decline'].includes(answer) &&
+        confirm(answer === 'accept' ? 'Confirmer la location ?' : 'Refuser ce devis ?')
+      )
         rentalTracking(token, answer, r.version, { method: $('rentMethod').value })
     }
   } catch (err) {

@@ -235,7 +235,9 @@ function isEditableInput(target) {
   if (!target || !target.closest) return false
   if (target.type === 'search' || ['saleSearch', 'historyQuery', 'stockSearch'].includes(target.id))
     return false
-  return !!target.closest('#workspace form, #sale form, #settings .co-fields, #settings form')
+  return !!target.closest(
+    '#workspace form, #sale form, #settings .co-fields, #settings form, #rentalAdmin form',
+  )
 }
 
 document.addEventListener('input', (e) => {

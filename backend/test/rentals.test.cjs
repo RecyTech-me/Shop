@@ -234,6 +234,7 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     await page.click('[data-next]')
     await page.fill('#askQuote [name=name]', 'Pilote')
     await page.fill('#askQuote [name=email]', 'test@example.invalid')
+    await page.check('#askQuote [name=acceptTerms]')
     await page.click('#askQuote .primary')
     const path = await page.locator('#rentContent a.primary').getAttribute('href')
     const admin = await browser.newPage()
@@ -273,4 +274,72 @@ test('réviser la quantité avant envoi et garder la trace du montant ajusté', 
   assert.equal(view.estimate, 20000)
   assert.equal(view.total, 18000)
   assert.equal(db.one('select count(*) n from rental_slots').n, 5)
+})
+
+test('audit fixes: refund-payment unlocks cancel, revise quote, customer cancel, archive guard, and SMTP delivery', async (t) => {
+  const { db, ask, quote, accept, staff, client } = setup(t)
+  const { lifecycle } = require('../product-life.cjs')
+  const { sendNext } = require('../providers.cjs')
+  const { productList } = require('../products.cjs')
+
+  // Customer can cancel own pending request
+  const rCancel = ask()
+  assert.equal(
+    client({ action: 'cancel', token: rCancel.token, version: 1 }).status,
+    'cancelled',
+  )
+
+  // Revise quote without losing allocated slots, then accept, pay, refund-payment, and cancel
+  const r = ask()
+  quote(r.id, { total: 30000, deposit: 5000, terms: 'part', advance: 10000, methods: ['transfer'] })
+  staff({
+    action: 'revise',
+    id: r.id,
+    version: 2,
+    total: 28000,
+    deposit: 5000,
+    hours: 72,
+    terms: 'part',
+    advance: 10000,
+    methods: ['transfer'],
+    message: 'Tarif révisé',
+  })
+  assert.equal(db.one('select count(*) n from rental_slots where rental=?', r.id).n, 8)
+  client({ action: 'accept', token: r.token, version: 3, method: 'transfer' })
+  staff({ action: 'payment', id: r.id, version: 4, amount: 10000, method: 'transfer', note: 'Acompte' })
+  // Cannot cancel while paid > 0
+  assert.throws(() => staff({ action: 'cancel', id: r.id, version: 5 }), /Régularisez/)
+  // Refunding the payment unlocks cancellation
+  staff({
+    action: 'refund-payment',
+    id: r.id,
+    version: 5,
+    amount: 10000,
+    method: 'transfer',
+    note: 'Remboursement annulation',
+  })
+  staff({ action: 'cancel', id: r.id, version: 6 })
+  assert.equal(db.one('select status from rentals where id=?', r.id).status, 'cancelled')
+  assert.equal(db.one('select count(*) n from rental_slots where rental=?', r.id).n, 0)
+
+  // Archiving a product with active rental slots is blocked
+  const r2 = ask()
+  quote(r2.id)
+  const prod = productList(db).find((p) => p.slug === 'product-example')
+  assert.throws(
+    () => db.transaction(() => lifecycle(db, 'admin', { action: 'archive', id: prod.id, revision: prod.revision })),
+    /en location/,
+  )
+
+  // Queued rental emails deliver via providers.sendNext with branded HTML
+  const sent = []
+  const provider = {
+    origin: 'https://shop.recytech.me',
+    from: 'shop@recytech.me',
+    transport: { sendMail: async (m) => { sent.push(m); return { messageId: 'ok' } } },
+  }
+  await sendNext(db, provider)
+  assert.equal(sent.length, 1)
+  assert.match(sent[0].html, /RecyTech/)
+  assert.equal(db.one('select count(*) n from rental_mail_delivery where sent is not null').n, 1)
 })

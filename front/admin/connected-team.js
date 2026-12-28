@@ -25,6 +25,11 @@ function permitted(page) {
 function applyRights() {
   for (const link of document.querySelectorAll('#adminNav a,#dashboard a'))
     link.hidden = !permitted(link.hash.slice(1).split('/')[0])
+  const canRentalSettings = data.rights.includes('settings') || permitted('locations')
+  const locLink = $('settingLinks')?.querySelector('a[href="#parametres/locations"]')
+  if (locLink) locLink.hidden = !canRentalSettings
+  const locOpt = $('settingPicker')?.querySelector('option[value="locations"]')
+  if (locOpt) locOpt.hidden = locOpt.disabled = !canRentalSettings
   $('dashboard').querySelector('.dash-columns').hidden = !permitted('commandes')
   $('dashRevenue').parentElement.hidden = !permitted('statistiques')
 }

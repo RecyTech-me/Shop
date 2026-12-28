@@ -89,7 +89,20 @@ function lifecycle(db, actor, input) {
       id,
     ) ||
     (exists(db, 'shared_stock') &&
-      db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', id, id))
+      db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', id, id)) ||
+    (exists(db, 'rental_slots') &&
+      db.one('SELECT 1 FROM rental_slots s JOIN units u ON u.id=s.unit WHERE u.variant=?', id))
+  const rentedVariant = (id) =>
+    (exists(db, 'rental_modes') &&
+      db.one(
+        "SELECT 1 FROM rental_modes m JOIN units u ON u.id=m.unit WHERE u.variant=? AND m.mode<>'sale'",
+        id,
+      )) ||
+    (exists(db, 'rental_slots') &&
+      db.one(
+        "SELECT 1 FROM rental_slots s JOIN units u ON u.id=s.unit WHERE u.variant=? AND s.state<>'done'",
+        id,
+      ))
   if (['archive-option', 'restore-option'].includes(input.action)) {
     const v = p.variants.find((x) => x.id === input.variant)
     check(v && !p.pack)
@@ -102,11 +115,12 @@ function lifecycle(db, actor, input) {
           p.variants.filter((x) => !x.archived).length > 1 &&
           !db.one('SELECT 1 FROM components WHERE part=?', v.id) &&
           !db.one('SELECT 1 FROM available WHERE variant=?', v.id) &&
+          !rentedVariant(v.id) &&
           !(
             exists(db, 'shared_stock') &&
             db.one('SELECT 1 FROM shared_stock WHERE variant=? OR pool=?', v.id, v.id)
           ),
-        'Gardez une configuration active et déplacez d’abord le stock ou les composants.',
+        'Gardez une configuration active et déplacez d’abord le stock, les locations ou les composants.',
       )
       db.run('INSERT INTO archived_options VALUES(?)', v.id)
     } else check(db.run('DELETE FROM archived_options WHERE variant=?', v.id).changes)
@@ -114,6 +128,15 @@ function lifecycle(db, actor, input) {
     check(
       !p.archived && !p.variants.some((v) => db.one('SELECT 1 FROM components WHERE part=?', v.id)),
       'Ce produit est utilisé dans un pack.',
+    )
+    check(
+      !exists(db, 'rental_slots') ||
+        !db.one(
+          "SELECT 1 FROM rental_slots s JOIN units u ON u.id=s.unit JOIN variants v ON v.id=u.variant WHERE v.product=? AND s.state<>'done'",
+          p.id,
+        ),
+      'Des exemplaires de ce produit sont actuellement réservés ou en location.',
+      409,
     )
     db.run('UPDATE products SET published=0 WHERE id=?', p.id)
     db.run('INSERT INTO archived_products VALUES(?)', p.id)

@@ -42,6 +42,9 @@ function prepare(db) {
   db.run(
     'CREATE TABLE IF NOT EXISTS rental_mail(id INTEGER PRIMARY KEY,recipient TEXT,subject TEXT,body TEXT,created INTEGER) STRICT',
   )
+  db.run(
+    'CREATE TABLE IF NOT EXISTS rental_mail_delivery(id INTEGER PRIMARY KEY REFERENCES rental_mail,sent INTEGER,tries INTEGER NOT NULL DEFAULT 0,due INTEGER,lease TEXT) STRICT',
+  )
   if (!db.one("select 1 from sqlite_master where name='rental_free'")) {
     const original = db.one("select sql from sqlite_master where name='available'").sql
     db.run(original.replace(/\bavailable\b/i, 'rental_free'))
@@ -68,7 +71,7 @@ function number(n, max = 100000000, min = 0) {
   check(Number.isSafeInteger(n) && n >= min && n <= max, 'Montant ou quantité invalide.')
   return n
 }
-function staff(db, x, user) {
+function staff(db, x, user, ctx = {}) {
   let skipped = []
   if (x.action === 'product') {
     const rows = units(db).filter((u) => u.slug === x.slug)
@@ -137,16 +140,20 @@ function staff(db, x, user) {
     )
     save(db, 'gap', number(x.gap, 60))
     save(db, 'quoteHours', number(x.quoteHours, 720, 1))
-  } else if (x.action) skipped = change(db, x, user) || []
+  } else if (x.action) skipped = change(db, x, user, ctx) || []
   if (x.action) db.event(user.name, 'rental-' + x.action, x.slug || 'rules')
+  const hasDelivery = !!db.one("select 1 from sqlite_master where name='rental_mail_delivery'")
   return {
     skipped,
+    external: !!ctx.external,
     ...ops.delays(db, config(db), today(db)),
     today: today(db),
     photos: db.all('select id,rental,unit from rental_photos'),
     records: db.all('select * from rentals order by id desc').map(load),
     labels,
-    messages: db.all('select * from rental_mail order by id desc limit 50'),
+    messages: db.all(
+      `select m.*,${hasDelivery ? 'd.sent,d.tries' : 'null sent,0 tries'} from rental_mail m ${hasDelivery ? 'left join rental_mail_delivery d on d.id=m.id' : ''} order by m.id desc limit 50`,
+    ),
     categories: require('../front/shared/fixtures.js').categories.map((c) => c[0]),
     settings: config(db),
     units: units(db),
@@ -312,9 +319,13 @@ function estimate(db, x) {
     valid: valid && !!groups.length,
   }
 }
-function publicApi(db, x) {
-  if (['view', 'accept', 'decline', 'submitted'].includes(x.action)) return customer(db, x)
-  if (x.action === 'request') return request(db, x)
+function originOf(ctx) {
+  return String(ctx?.origin || (ctx?.external ? 'https://shop.recytech.me' : '')).replace(/\/$/, '')
+}
+function publicApi(db, x, ctx = {}) {
+  if (['view', 'accept', 'decline', 'submitted', 'cancel'].includes(x.action))
+    return customer(db, x, ctx)
+  if (x.action === 'request') return request(db, x, ctx)
   if (x.action === 'estimate') return estimate(db, x)
   if (x.action === 'alert') {
     check(
@@ -328,7 +339,7 @@ function publicApi(db, x) {
 }
 module.exports = { staff, prepare, publicApi, availability, estimate, cheapest }
 
-function request(db, x) {
+function request(db, x, ctx = {}) {
   const { groups, start, end, services, total, deposit, valid } = estimate(db, x)
   check(valid, 'Vérifiez les quantités disponibles.', 409)
   check(
@@ -339,6 +350,7 @@ function request(db, x) {
   const contact = {
     name: str(x.name, 100),
     email: email(x.email),
+    phone: str(x.phone || '', 40, true),
     address: str(x.address || '', 400, !(x.delivery || x.collection || x.setup)),
     note: str(x.note, 600, true),
   }
@@ -351,29 +363,64 @@ function request(db, x) {
     JSON.stringify(body),
   ).lastInsertRowid
   db.event('customer', 'rental-request', id)
-  db.run(
-    'insert into rental_mail(recipient,subject,body,created) values(?,?,?,?)',
+  const link = originOf(ctx) + '/#devis/' + token
+  const fmt = (d) => d.split('-').reverse().join('.')
+  mail(
+    db,
     contact.email,
-    'Demande L-' + id,
-    'Votre demande est enregistrée. Suivi : /#devis/' + token,
-    db.now(),
+    'Demande de location L-' + id,
+    'Bonjour ' +
+      contact.name +
+      ',\n\nVotre demande de location L-' +
+      id +
+      ' (du ' +
+      fmt(start) +
+      ' au ' +
+      fmt(end) +
+      ') a bien été enregistrée.\nRecyTech va vérifier votre configuration et vous envoyer un devis définitif.\n\nSuivre ma demande : ' +
+      link +
+      '\n\nBien à vous,\nL’équipe RecyTech',
   )
+  const teamEmail = require('./notifications.cjs').options(db).notifyEmail
+  if (teamEmail) {
+    mail(
+      db,
+      teamEmail,
+      'Nouvelle demande de location L-' + id,
+      contact.name +
+        ' (' +
+        contact.email +
+        (contact.phone ? ' · ' + contact.phone : '') +
+        ')\nPériode : du ' +
+        fmt(start) +
+        ' au ' +
+        fmt(end) +
+        '\nEstimation : ' +
+        (total / 100).toFixed(2) +
+        ' CHF\n\nOuvrir dans l’administration : ' +
+        originOf(ctx) +
+        '/admin#locations/dossiers/' +
+        id,
+    )
+  }
   return { id, token }
 }
 
 function mail(db, to, subject, body) {
-  db.run(
+  const id = db.run(
     'insert into rental_mail(recipient,subject,body,created) values(?,?,?,?)',
     to,
     subject,
     body,
     db.now(),
-  )
+  ).lastInsertRowid
+  if (db.one("select 1 from sqlite_master where name='rental_mail_delivery'"))
+    db.run('insert into rental_mail_delivery(id,due) values(?,?)', id, db.now())
 }
 function load(row) {
   return { ...row, ...JSON.parse(row.body), body: undefined }
 }
-function record(db, r, status, actor, action, expires = null) {
+function record(db, r, status, actor, action, expires = null, ctx = {}, forceMail = false) {
   const { id, created, token, version, status: old, expires: prev, ...body } = r
   body.history.push({ at: db.now(), actor, action })
   db.run(
@@ -386,13 +433,42 @@ function record(db, r, status, actor, action, expires = null) {
   db.event(actor, 'rental-' + action, id)
   if (['cancelled', 'expired', 'declined'].includes(status))
     db.run('delete from rental_slots where rental=?', id)
-  if (status !== old)
+  if (status !== old || forceMail) {
+    const link = originOf(ctx) + '/#devis/' + token
+    const lines = [
+      'Bonjour ' + (r.contact?.name || '') + ',',
+      '',
+      'Statut de votre dossier L-' + id + ' : ' + labels[status] + '.',
+    ]
+    if (status === 'quote') {
+      lines.push(
+        'Total : ' +
+          (r.total / 100).toFixed(2) +
+          ' CHF · Caution remboursable : ' +
+          (r.deposit / 100).toFixed(2) +
+          ' CHF.',
+      )
+      if (r.message) lines.push('', r.message)
+    } else if (status === 'due' && r.method === 'transfer') {
+      const bank = require('./admin-settings.cjs').issuer(db)
+      if (bank.iban)
+        lines.push(
+          '',
+          'Coordonnées de virement :',
+          'Titulaire : ' + bank.holder,
+          'Banque : ' + bank.bank,
+          'IBAN : ' + bank.iban,
+          'Référence : L-' + id,
+        )
+    }
+    lines.push('', 'Consulter votre dossier : ' + link, '', 'Bien à vous,', 'L’équipe RecyTech')
     mail(
       db,
       r.contact.email,
-      'Location L-' + id + ' · ' + labels[status],
-      'Consulter votre dossier : /#devis/' + token,
+      'Location L-' + id + ' · ' + (forceMail && status === 'quote' ? 'Devis mis à jour' : labels[status]),
+      lines.join('\n'),
     )
+  }
 }
 const labels = {
   request: 'Demande reçue',
@@ -406,74 +482,90 @@ const labels = {
   out: 'En location',
   done: 'Terminée',
 }
-function change(db, x, user) {
+function change(db, x, user, ctx = {}) {
   const r = loadRequired(db.one('select * from rentals where id=?', number(x.id)))
   check(r.version === x.version, 'Dossier modifié, actualisez la page.', 409)
   if (x.action === 'operate') {
     const out = ops.operate(db, config(db), r, x, user, today(db))
-    record(db, r, out.status, user.name, 'operate')
+    record(db, r, out.status, user.name, 'operate', null, ctx)
     return out.skipped
   }
   if (x.action === 'swap') {
     check(['confirmed', 'quote', 'due', 'review', 'out'].includes(r.status))
     ops.reassign(db, r, x, user, schedule(db, config(db), r.start, r.end))
-    return record(db, r, r.status, user.name, 'swap', r.expires)
+    return record(db, r, r.status, user.name, 'swap', r.expires, ctx)
   }
   if (x.action === 'penalty') {
     const max = ops.delays(db, config(db), today(db)).fees[r.id]
     check(max > 0 && r.penalty == null)
     r.penalty = number(x.amount, max)
     r.total += r.penalty
-    record(db, r, r.status, user.name, 'penalty', r.expires)
+    record(db, r, r.status, user.name, 'penalty', r.expires, ctx)
     return
   }
-  if (x.action === 'quote') {
-    check(r.status === 'request' && r.start >= today(db), 'Demande expirée ou déjà traitée.')
-    const s = config(db),
-      items = schedule(db, s, r.start, r.end)
-    if (x.quantities) {
-      check(Array.isArray(x.quantities) && x.quantities.length === r.groups.length)
-      r.groups = r.groups
-        .map((g, i) => {
-          const qty = number(x.quantities[i], g.qty)
-          return { ...g, qty, deposit: (g.deposit / g.qty) * qty, price: (g.price / g.qty) * qty }
-        })
-        .filter((g) => g.qty)
-      check(r.groups.length, 'Conservez au moins un appareil.')
-      r.total =
-        r.groups.reduce((n, g) => n + g.price, 0) +
-        Object.values(r.services).reduce((a, b) => a + b, 0)
-    }
-    r.groups.forEach((g, i) => {
-      const ids = items.get(g.slug)?.ids.splice(0, g.qty)
-      check(
-        ids?.length === g.qty,
-        'Quantité insuffisante pour ' + g.name + '. Aucun appareil bloqué.',
-        409,
-      )
-      for (const id of ids)
-        db.run(
-          'insert into rental_slots(unit,rental,start,end,body) values(?,?,?,?,?)',
-          id,
-          r.id,
-          r.start,
-          r.end,
-          JSON.stringify({
-            group: i,
-            tasks: ops.tasks(
-              s,
-              db.one('select p.category from products p where slug=?', g.slug).category,
-              g,
-            ),
-          }),
+  if (x.action === 'quote' || x.action === 'revise') {
+    const revising = x.action === 'revise'
+    check(
+      r.status === (revising ? 'quote' : 'request') && r.start >= today(db),
+      'Demande expirée ou déjà traitée.',
+    )
+    const s = config(db)
+    if (!revising) {
+      const items = schedule(db, s, r.start, r.end)
+      if (x.quantities) {
+        check(Array.isArray(x.quantities) && x.quantities.length === r.groups.length)
+        r.groups = r.groups
+          .map((g, i) => {
+            const qty = number(x.quantities[i], g.qty)
+            return {
+              ...g,
+              qty,
+              deposit: Math.round((g.deposit / g.qty) * qty),
+              price: Math.round((g.price / g.qty) * qty),
+            }
+          })
+          .filter((g) => g.qty)
+        check(r.groups.length, 'Conservez au moins un appareil.')
+        r.total =
+          r.groups.reduce((n, g) => n + g.price, 0) +
+          Object.values(r.services).reduce((a, b) => a + b, 0)
+      }
+      r.groups.forEach((g, i) => {
+        const ids = items.get(g.slug)?.ids.splice(0, g.qty)
+        check(
+          ids?.length === g.qty,
+          'Quantité insuffisante pour ' + g.name + '. Aucun appareil bloqué.',
+          409,
         )
-    })
-    r.estimate = r.total
+        for (const id of ids)
+          db.run(
+            'insert into rental_slots(unit,rental,start,end,body) values(?,?,?,?,?)',
+            id,
+            r.id,
+            r.start,
+            r.end,
+            JSON.stringify({
+              group: i,
+              tasks: ops.tasks(
+                s,
+                db.one('select p.category from products p where slug=?', g.slug).category,
+                g,
+              ),
+            }),
+          )
+      })
+      r.estimate = r.total
+      r.paid = 0
+      r.balance = 0
+      r.ledger = []
+    }
     r.total = number(x.total)
     r.deposit = number(x.deposit)
     r.message = str(x.message, 1000, true)
     check(['advance', 'part', 'pickup', 'invoice'].includes(x.terms))
     r.terms = x.terms
+    if (x.terms === 'part')
+      check(r.total >= 2, 'Un acompte nécessite un montant total supérieur à 0.01 CHF.')
     r.upfront =
       x.terms === 'part' ? number(x.advance, r.total - 1, 1) : x.terms === 'advance' ? r.total : 0
     check(
@@ -481,11 +573,17 @@ function change(db, x, user) {
         x.methods.length &&
         x.methods.every((m) => ['cash', 'card', 'bitcoin', 'transfer'].includes(m)),
     )
-    r.methods = x.methods.filter((m) => !r.upfront || m !== 'cash')
-    check(r.methods.length, 'Activez un moyen de paiement à distance.')
-    r.paid = 0
-    r.balance = 0
-    r.ledger = []
+    r.methods = x.methods.filter((m) => {
+      if (r.upfront && m === 'cash') return false
+      if (ctx.external && r.upfront && ['card', 'bitcoin'].includes(m)) return false
+      return true
+    })
+    check(
+      r.methods.length,
+      ctx.external && r.upfront
+        ? 'Activez le virement pour un paiement anticipé en ligne.'
+        : 'Activez un moyen de paiement à distance.',
+    )
     r.onlineHours = s.onlineHours
     r.transferDays = s.transferDays
     let expires = db.now() + number(x.hours, 720, 1) * 3600000
@@ -501,8 +599,12 @@ function change(db, x, user) {
         .slice(0, 2),
     )
     expires = Math.min(expires, cutoff - localHour * 3600000)
-    record(db, r, 'quote', user.name, 'quote', expires)
-  } else if (['payment', 'receive', 'refund', 'retain', 'extend', 'retry'].includes(x.action)) {
+    record(db, r, 'quote', user.name, x.action, expires, ctx, revising)
+  } else if (
+    ['payment', 'refund-payment', 'receive', 'refund', 'retain', 'extend', 'retry'].includes(
+      x.action,
+    )
+  ) {
     check(['confirmed', 'out', 'done', 'due', 'review'].includes(r.status))
     if (x.action === 'extend' || x.action === 'retry') {
       check(r.status === (x.action === 'extend' ? 'due' : 'review'))
@@ -514,10 +616,11 @@ function change(db, x, user) {
         user.name,
         x.action,
         Math.max(db.now(), r.expires || 0) + number(x.hours, 720, 1) * 3600000,
+        ctx,
       )
     }
     const amount = number(x.amount, 100000000, 1)
-    const note = str(x.note, 300, !['retain', 'refund'].includes(x.action))
+    const note = str(x.note, 300, !['retain', 'refund', 'refund-payment'].includes(x.action))
     check(['cash', 'card', 'bitcoin', 'transfer'].includes(x.method))
     if (x.action === 'payment') {
       check(
@@ -525,29 +628,38 @@ function change(db, x, user) {
         'Vérifiez le montant et le mode de paiement.',
       )
       r.paid = (r.paid || 0) + amount
+    } else if (x.action === 'refund-payment') {
+      check(amount <= (r.paid || 0), 'Montant supérieur au paiement encaissé.')
+      r.paid = (r.paid || 0) - amount
     } else {
       r.balance = (r.balance || 0) + (x.action === 'receive' ? amount : -amount)
       check(r.balance >= 0 && r.balance <= r.deposit, 'Montant supérieur au solde de caution.')
     }
     ;(r.ledger ??= []).push({ at: db.now(), amount, method: x.method, note, kind: x.action })
-    const clear = ['review', 'due'].includes(r.status) && r.paid >= r.upfront
-    record(db, r, clear ? 'confirmed' : r.status, user.name, x.action, clear ? null : r.expires)
+    const clear =
+      x.action === 'payment' && ['review', 'due'].includes(r.status) && r.paid >= r.upfront
+    record(db, r, clear ? 'confirmed' : r.status, user.name, x.action, clear ? null : r.expires, ctx)
   } else if (x.action === 'cancel') {
-    check(['request', 'quote', 'confirmed', 'due'].includes(r.status))
+    check(['request', 'quote', 'confirmed', 'due', 'review'].includes(r.status))
     check(!r.paid && !r.balance, 'Régularisez les montants encaissés avant annulation.')
-    record(db, r, 'cancelled', user.name, 'cancel')
+    record(db, r, 'cancelled', user.name, 'cancel', null, ctx)
   } else check(false)
 }
 function loadRequired(row) {
   check(row, 'Dossier introuvable.', 404)
   return load(row)
 }
-function customer(db, x) {
+function customer(db, x, ctx = {}) {
   const get = () => loadRequired(db.one('select * from rentals where token=?', str(x.token, 64)))
   let r = get()
-  if (x.action === 'submitted') {
+  if (x.action === 'cancel') {
+    check(r.status === 'request' && r.version === x.version, 'Demande déjà traitée.', 409)
+    record(db, r, 'cancelled', 'customer', 'cancel', null, ctx)
+    r = get()
+  } else if (x.action === 'submitted') {
     check(r.status === 'due' && r.version === x.version && r.expires > db.now())
-    record(db, r, 'review', 'customer', 'submitted')
+    if (ctx.external) check(r.method === 'transfer', 'Déclaration réservée aux virements.')
+    record(db, r, 'review', 'customer', 'submitted', null, ctx)
     r = get()
   } else if (x.action !== 'view') {
     check(
@@ -577,15 +689,17 @@ function customer(db, x) {
         'customer',
         'accept',
         r.upfront ? deadline : null,
+        ctx,
       )
-    } else record(db, r, 'declined', 'customer', 'decline')
+    } else record(db, r, 'declined', 'customer', 'decline', null, ctx)
     r = get()
   }
   const { contact, history, token, ledger, ...safe } = r
   return { ...safe, label: labels[r.status] }
 }
-function tick(db) {
-  ops.delays(db, config(db), today(db), mail)
+function tick(db, ctx = {}) {
+  const base = originOf(ctx)
+  ops.delays(db, config(db), today(db), mail, base)
   for (const row of db.all(
     "select * from rentals where status='due' and expires>? and expires<=?",
     db.now(),
@@ -597,7 +711,12 @@ function tick(db) {
         db,
         r.contact.email,
         'Rappel de paiement L-' + r.id,
-        'Votre règlement est attendu. /#devis/' + r.token,
+        'Bonjour,\n\nVotre règlement pour la location L-' +
+          r.id +
+          ' est attendu.\n\nConsulter votre dossier : ' +
+          base +
+          '/#devis/' +
+          r.token,
       )
       db.run("update rentals set body=json_set(body,'$.reminded',1) where id=?", r.id)
     }
@@ -608,15 +727,33 @@ function tick(db) {
     today(db),
   )) {
     if (row.status === 'due' && load(row).paid) {
-      record(db, load(row), 'review', 'system', 'partial')
+      record(db, load(row), 'review', 'system', 'partial', null, ctx)
       continue
     }
-    record(db, load(row), row.status === 'quote' ? 'expired' : 'cancelled', 'system', 'timeout')
+    record(
+      db,
+      load(row),
+      row.status === 'quote' ? 'expired' : 'cancelled',
+      'system',
+      'timeout',
+      null,
+      ctx,
+    )
   }
   for (const x of db.all(
     `select a.*,p.name from rental_alerts a join products p on p.slug=a.slug where p.published and exists(select 1 from variants v join available f on f.variant=v.id where v.product=p.id)`,
   )) {
-    mail(db, x.email, x.name + ' est de retour', 'Disponible en boutique : /#produit/' + x.slug)
+    mail(
+      db,
+      x.email,
+      x.name + ' est de retour',
+      'Bonjour,\n\n' +
+        x.name +
+        ' est à nouveau disponible en boutique : ' +
+        base +
+        '/#produit/' +
+        x.slug,
+    )
     db.run('delete from rental_alerts where slug=? and email=?', x.slug, x.email)
   }
 }
@@ -627,6 +764,13 @@ module.exports.photo = async (db, input, user) => {
     const file = db.one('select content from rental_photos where id=?', number(id))
     check(file, 'Photo inconnue.', 404)
     return { image: 'data:image/webp;base64,' + Buffer.from(file.content).toString('base64') }
+  }
+  if (input.action === 'delete') {
+    return db.transaction(() => {
+      check(db.run('delete from rental_photos where id=?', number(id)).changes, 'Photo inconnue.', 404)
+      db.event(user.name, 'rental-photo-delete', id)
+      return { ok: true }
+    })
   }
   check(db.one('select 1 from rental_slots where rental=? and unit=?', number(id), number(unit)))
   const image = await require('./photos.cjs').encode(

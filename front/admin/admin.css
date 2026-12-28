@@ -3110,6 +3110,33 @@
   border-color: var(--green);
   color: white;
 }
+.connected-admin #rentalAdmin .rent-dossier-filters {
+  margin: 14px 0 0;
+}
+.connected-admin #rentalAdmin .rent-dossier-filters span {
+  opacity: 0.72;
+  margin-left: 4px;
+  font-weight: 600;
+}
+.connected-admin #rentalAdmin .rent-photo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.connected-admin #rentalAdmin .rent-photo-del {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border-color: #e4c2be;
+  color: #963d33;
+  font-size: 16px;
+}
+.connected-admin #rentalAdmin .rent-photo-del:hover {
+  background: #fce8e6;
+  border-color: #963d33;
+  color: #963d33;
+}
 .connected-admin #rentalAdmin .rent-unit-row {
   display: flex;
   align-items: center;

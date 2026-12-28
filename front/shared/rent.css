@@ -560,6 +560,34 @@
 .rent .rent-mail-notice p {
   margin: 4px 0 0;
 }
+.rent .rent-offer-link {
+  color: var(--ink);
+  text-decoration: none;
+}
+.rent .rent-offer-link:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+.rent .rent-terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rent .rent-terms-check input {
+  margin-top: 3px;
+  flex: none;
+}
+.rent .rent-terms-check a {
+  color: var(--green);
+  font-weight: 650;
+}
+.rent .rent-bank-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
 .rent .rent-danger {
   border-color: #e4c2be;
   color: #963d33;

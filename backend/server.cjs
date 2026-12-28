@@ -47,9 +47,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
   require('./admin.cjs').importHistory(db)
   photos.prepare(db)
   const rentals = require('./rentals.cjs')
-  // The rental pilot uses local mail and simulated payments only.
-  const localRentals = !provider && !gateway
-  if (localRentals) db.transaction(() => rentals.prepare(db))
+  const rentalsEnabled = process.env.DISABLE_RENTALS !== '1'
+  if (rentalsEnabled) db.transaction(() => rentals.prepare(db))
   const permissions = require('./staff-access.cjs')
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
   if (staffMode) permissions.prepare(db)
@@ -70,7 +69,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       buckets.set(key, { count: 0, until: now + 60000 })
     check(++buckets.get(key).count <= max, 'Trop de demandes. Réessayez dans une minute.', 429)
   }
-  const pages = require('./admin-view.cjs').pages(localRentals)
+  const pages = require('./admin-view.cjs').pages(rentalsEnabled)
   async function dispatch(req, res, headers, url) {
     const origin = provider?.origin || 'http://' + req.headers.host
     const post = req.method === 'POST'
@@ -237,12 +236,16 @@ function start(db, port = 4174, provider = null, gateway = null) {
       post &&
       url === '/api/admin/product' &&
       req.headers['content-type']?.startsWith('multipart/form-data;')
-    if (!localRentals && ['/api/rentals','/api/admin/rentals','/api/admin/rental-photo'].includes(url))
-      check(false, 'Module de location réservé au pilote local.', 404)
+    if (!rentalsEnabled && ['/api/rentals', '/api/admin/rentals', '/api/admin/rental-photo'].includes(url))
+      check(false, 'Module de location désactivé.', 404)
     let input = post && !uploading && url !== '/api/admin/rental-photo' ? await body(req) : {}
     if (url === '/api/rentals' && post) {
-      limit('rental:' + (require('./traffic.cjs').clientIp(req) || 'local'), 180)
-      return json(db.transaction(() => rentals.publicApi(db, input)))
+      const ip = require('./traffic.cjs').clientIp(req) || 'local'
+      const isRead = ['estimate', 'view'].includes(input.action)
+      limit((isRead ? 'rental-read:' : 'rental-write:') + ip, isRead ? 120 : 10)
+      return json(
+        db.transaction(() => rentals.publicApi(db, input, { origin, external: !!provider })),
+      )
     }
     if (url === '/api/admin/login' && post) {
       const clientKey = digest(require('./traffic.cjs').clientIp(req) || 'local').slice(0, 16)
@@ -305,8 +308,17 @@ function start(db, port = 4174, provider = null, gateway = null) {
         return json(await rentals.photo(db, await body(req, false, 230000), user))
       }
       if (url === '/api/admin/rentals') {
-        check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
-        return json(db.transaction(() => rentals.staff(db, input, user)))
+        const isConfig = ['rules', 'catalog', 'template'].includes(input.action)
+        const hasOps = user.rights.includes('orders') && user.rights.includes('catalog')
+        const hasSettings = user.rights.includes('settings')
+        check(
+          isConfig ? hasSettings : post && input.action ? hasOps : hasOps || hasSettings,
+          'Accès refusé.',
+          403,
+        )
+        return json(
+          db.transaction(() => rentals.staff(db, input, user, { origin, external: !!provider })),
+        )
       }
       if (post && url === '/api/admin/smtp') {
         check(user.role === 'superadmin' && provider?.smtp, 'Accès refusé.', 403)
@@ -499,7 +511,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           }
           const issuerInfo = require('./admin-settings.cjs').issuer(db)
           return {
-            rentals: localRentals ? rentals.availability(db) : [],
+            rentals: rentalsEnabled ? rentals.availability(db) : [],
             admin: adminInfo,
             bank: issuerInfo.iban
               ? {
@@ -724,7 +736,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
   const timer = setInterval(() => {
     try {
       db.transaction(() => expire(db))
-      if (localRentals) db.transaction(() => rentals.tick(db))
+      if (rentalsEnabled)
+        db.transaction(() => rentals.tick(db, { origin: provider?.origin || '', external: !!provider }))
     } catch {
       console.error('Expiration différée.')
     }

@@ -172,6 +172,7 @@ async function sendNext(db, provider) {
   const safety = require('./mail-safety.cjs')
   const lease = token()
   const msg = db.transaction(() => {
+    if (!db.one("SELECT 1 FROM sqlite_master WHERE name='delivery'")) return null
     const row = db.one(
       `SELECT m.*,o.ref,o.contact FROM delivery d JOIN mail m ON d.id=m.id JOIN orders o ON o.id=m.sale
        WHERE d.sent IS NULL AND d.due<=? AND d.tries<8 AND NOT EXISTS(SELECT 1 FROM mail_active a WHERE a.id=m.id) ORDER BY d.due LIMIT 1`,
@@ -196,7 +197,56 @@ async function sendNext(db, provider) {
     }
     return row
   })
-  if (!msg) return
+  if (!msg) {
+    const rmsg = db.transaction(() => {
+      if (!db.one("SELECT 1 FROM sqlite_master WHERE name='rental_mail_delivery'")) return null
+      const row = db.one(
+        `SELECT m.id,m.recipient,m.subject,m.body FROM rental_mail_delivery d JOIN rental_mail m ON d.id=m.id
+         WHERE d.sent IS NULL AND d.due<=? AND d.tries<8 ORDER BY d.due LIMIT 1`,
+        db.now(),
+      )
+      if (!row) return null
+      db.run(
+        'UPDATE rental_mail_delivery SET tries=tries+1,due=?,lease=? WHERE id=?',
+        db.now() + 300000,
+        lease,
+        row.id,
+      )
+      return row
+    })
+    if (!rmsg) return
+    try {
+      check(
+        /^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(rmsg.recipient) && !/[\r\n]/.test(rmsg.subject),
+      )
+      const name = require('./notifications.cjs').options(db).fromName
+      const refMatch = String(rmsg.subject || '').match(/L-\d+/)
+      const html = require('./email-layout.cjs').renderHtml(
+        db,
+        { ...rmsg, kind: 'rental', ref: refMatch ? refMatch[0] : '' },
+        provider.origin,
+      )
+      await provider.transport.sendMail({
+        from: name ? { name, address: provider.from } : provider.from,
+        to: { address: rmsg.recipient },
+        subject: rmsg.subject,
+        text: rmsg.body,
+        html,
+      })
+      db.transaction(() => {
+        db.run(
+          'UPDATE rental_mail_delivery SET sent=?,due=NULL,lease=NULL WHERE id=? AND lease=?',
+          db.now(),
+          rmsg.id,
+          lease,
+        )
+        db.event('smtp', 'rental-sent', rmsg.id)
+      })
+    } catch {
+      db.event('smtp', 'rental-failed', rmsg.id)
+    }
+    return
+  }
   try {
     check(/^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(msg.recipient) && !/[\r\n]/.test(msg.subject))
     const name = require('./notifications.cjs').options(db).fromName
