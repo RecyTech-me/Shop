@@ -3,6 +3,11 @@ let rentalMenuEvents
 async function rentalAdmin(input) {
   const root = $('rentalAdmin'),
     hash = location.hash
+  const [, preTab = 'dossiers', preSlug] = hash.split('/')
+  if (!input && ['regles', 'catalogue', 'controles'].includes(preTab)) {
+    location.replace('#parametres/locations/' + preTab + (preSlug ? '/' + preSlug : ''))
+    return
+  }
   const e = (v) =>
     String(v ?? '')
       .replaceAll('&', '&amp;')
@@ -205,25 +210,12 @@ async function rentalAdmin(input) {
       dossiers: 'Dossiers',
       calendrier: 'Calendrier',
       parc: 'Parc',
-      catalogue: 'Logiciels',
-      controles: 'Contrôles',
       messages: 'Messages',
-      regles: 'Réglages',
     }
-    const secondary = ['catalogue', 'controles', 'messages', 'regles']
-    const icons = {
-      catalogue: 'M3 4h18v13H3z M8 21h8 M12 17v4',
-      controles: 'M3 6l2 2 4-5 M12 6h9 M3 15l2 2 4-5 M12 15h9',
-      messages: 'M3 5h18v14H3z M3 6l9 7 9-7',
-      regles: 'M3 6h5 M12 6h9 M3 18h10 M17 18h4 M8 4h4v4H8z M13 16h4v4h-4z',
-    }
-    const isSecondary = secondary.includes(tab)
-    const actions = secondary
-      .map(
-        (k) =>
-          `<a role="menuitem" href="#locations/${k}" ${k === tab ? 'aria-current="page"' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${tabs[k]}</a>`,
-      )
-      .join('')
+    const isSecondary = tab === 'messages'
+    const actions =
+      `<a role="menuitem" href="#locations/messages" ${tab === 'messages' ? 'aria-current="page"' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M3 6l9 7 9-7"/></svg>Messages locaux</a>` +
+      `<a role="menuitem" href="#parametres/locations/regles"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h5 M12 6h9 M3 18h10 M17 18h4 M8 4h4v4H8z M13 16h4v4h-4z"/></svg>Paramètres de location</a>`
     const linkTab = (k) =>
       `<a class="${k === tab ? 'active' : ''}" href="#locations/${k}">${tabs[k]}</a>`
     const showSearch =
@@ -383,6 +375,147 @@ async function rentalAdmin(input) {
       )
   } catch (err) {
     if (!input && location.hash === hash) root.textContent = err.message
+    showNotice(err.message)
+  }
+}
+
+async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) {
+  const hash = location.hash
+  const e = (v) =>
+    String(v ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+  const num = (name, label, value, step = 1) =>
+    `<label>${label}<input required type="number" min="0" step="${step}" name="${name}" value="${value}"></label>`
+  const cash = (k, l, v) => num(k, l, v / 100, 0.01)
+  const form = $('settingForm')
+  const actionsBar = form.querySelector('.setting-actions')
+  actionsBar.hidden = true
+  try {
+    const response = await fetch(
+      '/api/admin/rentals',
+      input
+        ? {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(input),
+          }
+        : { cache: 'no-store' },
+    )
+    const result = await response.json()
+    if (!data || location.hash !== hash) return
+    if (!response.ok) {
+      if (response.status === 401) return lock('Session expirée.')
+      throw Error(result.error)
+    }
+    const s = result.settings
+    const subTabs = [
+      ['regles', 'Réglages'],
+      ['catalogue', 'Logiciels'],
+      ['controles', 'Contrôles'],
+    ]
+    const nav = `<nav aria-label="Paramètres des locations" class="stats-tabs rent-subnav">${subTabs
+      .map(
+        ([k, label]) =>
+          `<a class="${k === tab ? 'active' : ''}" href="#parametres/locations/${k}${k === 'controles' ? '/1' : ''}">${label}</a>`,
+      )
+      .join('')}</nav>`
+    let body = ''
+    if (tab === 'catalogue') {
+      const systems = s.systems.map((o) => o.split('|'))
+      const row = (item, app) => {
+        const [name, price, ...rules] = item.split('|')
+        return `<div class="grid line" data-option="${app ? 'apps' : 'systems'}"><label>${app ? 'Logiciel' : 'Système'}<input name="name" maxlength="64" value="${e(name)}" placeholder="Ajouter…"></label>${cash('price', 'CHF par appareil', Number(price || 0))}${
+          app
+            ? systems
+                .map(
+                  ([os]) =>
+                    `<label>${e(os)}<select data-os="${e(os)}">${[
+                      ['', 'Compatible'],
+                      ['?', 'À vérifier'],
+                      ['-', 'Incompatible'],
+                    ]
+                      .map(
+                        ([key, l]) =>
+                          `<option value="${key}" ${rules.includes(key + os) ? 'selected' : ''}>${l}</option>`,
+                      )
+                      .join('')}</select></label>`,
+                )
+                .join('')
+            : ''
+        }</div>`
+      }
+      body = `<div class="rent-sections"><h3>Systèmes</h3><p>Le premier système est présélectionné. Pour retirer une entrée, effacez son nom puis enregistrez.</p>${[...s.systems, ''].map((v) => row(v, false)).join('')}<h3>Logiciels</h3>${[...s.apps, ''].map((v) => row(v, true)).join('')}</div>`
+    } else if (tab === 'controles') {
+      const category = Number(slug) || 1
+      const t = s.templates[category] || {
+        before: [{ name: 'Fonctionnement et accessoires', required: true }],
+        after: [
+          { name: 'État et accessoires', required: true },
+          ...([1, 2].includes(category)
+            ? [{ name: 'Effacement des données', required: true }]
+            : []),
+        ],
+      }
+      body = `<div class="rent-filter-pills">${result.categories.map((n, i) => (i && i < 6 ? `<a href="#parametres/locations/controles/${i}" class="rent-filter-pill ${category === i ? 'active' : ''}">${e(n)}</a>` : '')).join('')}</div><p>Les réglages du groupe sont ajoutés automatiquement. Effacez un libellé pour supprimer une étape.</p>
+      <div class="grid rent-two-col">${['before', 'after'].map((key) => `<div><h3>${key === 'before' ? 'Avant la remise' : 'Au retour'}</h3>${[...t[key], { name: '' }].map((task) => `<div class="line rent-task-row" data-task="${key}"><input aria-label="Étape" name="task" maxlength="120" placeholder="Ajouter une étape" value="${e(task.name)}"><label class="rent-check-inline"><input type="checkbox" ${task.required ? 'checked' : ''}><span>Obligatoire</span></label></div>`).join('')}</div>`).join('')}</div>`
+    } else {
+      body = `<div class="rent-sections"><h3>Réservations</h3><div class="grid">${num('gap', 'Jours entre deux locations', s.gap)}${num('quoteHours', 'Validité du devis (heures)', s.quoteHours)}${num('onlineHours', 'Stripe et Bitcoin (heures)', s.onlineHours)}${num('transferDays', 'Virement (jours ouvrés)', s.transferDays)}</div><h3>Services en CHF</h3><div class="grid">${cash('delivery', 'Livraison', s.delivery)}${cash('collection', 'Récupération', s.collection)}${cash('setup', 'Installation', s.setup)}</div><h3>Retours</h3><p>Rappel le jour du retour et délais supplémentaires en jours. Toute pénalité nécessite une validation.</p><div class="grid">${num('pre', 'Avant le retour', s.reminders[0])}${num('first', 'Première relance', s.reminders[1])}${num('last', 'Relance prioritaire', s.reminders[2])}${cash('lateFee', 'CHF / appareil / jour', s.lateFee)}</div></div>`
+    }
+    box.innerHTML = nav + body
+    actionsBar.hidden = false
+    $('settingCancel').onclick = () => rentalSettingsView(box, tab, slug)
+    form.onsubmit = async (ev) => {
+      ev.preventDefault()
+      const f = Object.fromEntries(new FormData(form))
+      const cents = (k) => Math.round(Number(f[k]) * 100)
+      let payload
+      if (tab === 'catalogue') {
+        payload = { action: 'catalog' }
+        for (const key of ['systems', 'apps']) {
+          payload[key] = [...box.querySelectorAll('[data-option=' + key + ']')]
+            .map((row) => ({
+              name: row.querySelector('[name=name]').value.trim(),
+              price: Math.round(+row.querySelector('[name=price]').value * 100),
+              rules: [...row.querySelectorAll('[data-os]')]
+                .filter((o) => o.value)
+                .map((o) => o.value + o.dataset.os),
+            }))
+            .filter((o) => o.name)
+        }
+      } else if (tab === 'controles') {
+        payload = { action: 'template', category: Number(slug) || 1 }
+        for (const k of ['before', 'after'])
+          payload[k] = [...box.querySelectorAll('[data-task=' + k + ']')]
+            .map((row) => ({
+              name: row.querySelector('input').value.trim(),
+              required: row.querySelector('[type=checkbox]').checked,
+            }))
+            .filter((t) => t.name)
+      } else {
+        payload = {
+          action: 'rules',
+          gap: +f.gap,
+          delivery: cents('delivery'),
+          collection: cents('collection'),
+          setup: cents('setup'),
+          lateFee: cents('lateFee'),
+          reminders: [+f.pre, +f.first, +f.last],
+          onlineHours: +f.onlineHours,
+          transferDays: +f.transferDays,
+          quoteHours: +f.quoteHours,
+        }
+      }
+      await rentalSettingsView(box, tab, slug, payload)
+    }
+    if (input) {
+      rentalStockDirty = true
+      showNotice('Enregistré')
+    }
+  } catch (err) {
+    if (!input && location.hash === hash) box.textContent = err.message
     showNotice(err.message)
   }
 }

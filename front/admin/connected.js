@@ -202,7 +202,7 @@ function draw() {
   $('access').hidden = true
   $('views').hidden = $('adminNav').hidden = false
   if ($('promoDialog').open) $('promoDialog').close()
-  const [page, key] = location.hash.slice(1).split('/')
+  const [page, key, sub, extra] = location.hash.slice(1).split('/')
   if (page !== 'locations' && rentalStockDirty) {
     rentalStockDirty=false
     return api('dashboard')
@@ -281,7 +281,7 @@ function draw() {
     return drawStock()
   }
   if (section === 'promotions') return showCampaigns()
-  if (section === 'settings') return drawSettings(key)
+  if (section === 'settings') return drawSettings(key, sub, extra)
   if (section === 'sale') return openSale()
   if (page === 'produits' && (product || key === 'nouveau' || key === 'nouveau-pack')) {
     $('refresh').hidden = true
@@ -484,7 +484,9 @@ $('manageCategories').before(category)
 category.onchange = productList
 $('statsMethod').add(new Option('Vente manuelle', 'manual'))
 $('settingForm').querySelector('.setting-actions').hidden = true
-for (const [id, title, path] of prefSections) {
+const hasRentalsNav = !!$('adminNav').querySelector('a[href="#locations"]')
+const visiblePrefSections = prefSections.filter(([id]) => id !== 'locations' || hasRentalsNav)
+for (const [id, title, path] of visiblePrefSections) {
   const a = el('a')
   a.href = '#parametres/' + id
   a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>'
@@ -494,13 +496,15 @@ for (const [id, title, path] of prefSections) {
 }
 $('settingPicker').onchange = () => (location.hash = 'parametres/' + $('settingPicker').value)
 
-function drawSettings(key) {
-  const [id, title] = prefSections.find((x) => x[0] === key) || prefSections[0]
+function drawSettings(key, sub, extra) {
+  const [id, title] = visiblePrefSections.find((x) => x[0] === key) || visiblePrefSections[0]
   $('settingPicker').value = id
   for (const a of $('settingLinks').children)
     a.toggleAttribute('aria-current', a.hash === '#parametres/' + id)
   $('settingHeading').textContent = title
   const box = $('settingContent')
+  box.classList.toggle('rent', id === 'locations')
+  box.classList.toggle('rent-settings', id === 'locations')
   const notes = {
     association: [],
     livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
@@ -509,6 +513,7 @@ function drawSettings(key) {
     messagerie: data.notifications
       ? []
       : [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
+    locations: [],
     equipe: (data.team.length ? data.team : [{ name: data.account, role: data.role }]).map(
       (u) => u.name + ' · ' + u.role,
     ),
@@ -558,6 +563,7 @@ function drawSettings(key) {
     }
   }
   ruleFields(id, box)
+  if (id === 'locations') return rentalSettingsView(box, sub || 'regles', extra)
   if (id === 'equipe') drawTeam(box)
   if (id === 'messagerie' && data.notifications) {
     const prefs = data.notifications

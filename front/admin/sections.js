@@ -8,6 +8,7 @@ const prefSections = [
   ['paiements', 'Paiements', 'M3 5h18v14H3zM3 10h18M7 15h3'],
   ['reservations', 'Réservations', 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2'],
   ['messagerie', 'Messagerie', 'M2 5h20v14H2zM2 6l10 7L22 6'],
+  ['locations', 'Locations', 'M3 7h18v12H3zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
   [
     'equipe',
     'Équipe et accès',
