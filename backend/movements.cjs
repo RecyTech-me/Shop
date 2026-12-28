@@ -27,6 +27,7 @@ function move(db, actor, input) {
   check(source)
   for (const entry of units) {
     check(Number.isSafeInteger(entry?.id))
+    if (db.one("SELECT 1 FROM sqlite_master WHERE name='rental_slots'")) check(!db.one("SELECT 1 FROM rental_slots WHERE unit=? AND state!='done'",entry.id), "Matériel réservé en location.")
     const u = db.one(
       'SELECT * FROM units WHERE id=? AND variant=? AND NOT EXISTS(SELECT 1 FROM allocations WHERE unit=units.id AND released IS NULL) AND NOT EXISTS(SELECT 1 FROM retired_units WHERE unit=units.id)',
       entry.id,

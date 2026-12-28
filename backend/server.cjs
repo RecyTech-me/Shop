@@ -46,6 +46,8 @@ const assocDocs = require('./association-documents.cjs')
 function start(db, port = 4174, provider = null, gateway = null) {
   require('./admin.cjs').importHistory(db)
   photos.prepare(db)
+  const rentals = require('./rentals.cjs')
+  db.transaction(() => rentals.prepare(db))
   const permissions = require('./staff-access.cjs')
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
   if (staffMode) permissions.prepare(db)
@@ -290,6 +292,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
       check(user, 'Session invalide.', 401)
       user = permissions.access(db, user)
       permissions.checkRoute(user, url)
+      if (url === '/api/admin/rentals') {
+        check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
+        return json(db.transaction(() => rentals.staff(db, input, user)))
+      }
       if (post && url === '/api/admin/smtp') {
         check(user.role === 'superadmin' && provider?.smtp, 'Accès refusé.', 403)
         limit('smtp:' + admin, 6)

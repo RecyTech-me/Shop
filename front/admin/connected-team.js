@@ -18,6 +18,7 @@ const routePermissions = {
 }
 
 function permitted(page) {
+  if (page === 'locations') return data.rights.includes('orders') && data.rights.includes('catalog')
   return !routePermissions[page] || data.rights.includes(routePermissions[page])
 }
 

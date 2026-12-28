@@ -16,6 +16,7 @@ const adminFiles =
   )
 const css = [
   'shared/base.css',
+  'shared/rent.css',
   ...['select', 'cart', 'promo', 'checkout', 'tracking'].map((x) => 'shared/' + x + '.css'),
   'shared/common.css',
 ]

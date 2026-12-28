@@ -52,13 +52,13 @@ function dashboard(db) {
     }),
   )
   for (const unit of db.all(`
-    SELECT u.*,o.ref,t.reason AS exit,EXISTS(SELECT 1 FROM service_cases s JOIN claims c ON c.id=s.claim WHERE s.unit=u.id AND s.disposition IS NULL AND c.status='À contrôler') inService FROM units u LEFT JOIN retired_units t ON t.unit=u.id
+    SELECT u.*,NOT EXISTS(SELECT 1 FROM available WHERE id=u.id) unavailable,o.ref,t.reason AS exit,EXISTS(SELECT 1 FROM service_cases s JOIN claims c ON c.id=s.claim WHERE s.unit=u.id AND s.disposition IS NULL AND c.status='À contrôler') inService FROM units u LEFT JOIN retired_units t ON t.unit=u.id
     LEFT JOIN allocations a ON a.unit=u.id AND a.released IS NULL
     LEFT JOIN lines l ON l.id=a.line LEFT JOIN orders o ON o.id=l.sale
     ORDER BY u.id DESC`)) {
     const item = index.get(unit.variant)
     item.units.push(unit)
-    if (!unit.ref && !unit.blocked) item.available++
+    if (!unit.unavailable) item.available++
   }
   const migrated = db.one("SELECT 1 FROM sqlite_master WHERE name='reconciled'")
   if (migrated && db.one("SELECT 1 FROM sqlite_master WHERE name='shared_stock'"))

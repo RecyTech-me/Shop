@@ -1,0 +1,168 @@
+.rent {
+  padding-block: 26px 70px;
+  line-height: 1.45;
+}
+.rent h1,
+.rent h2,
+.rent h3 {
+  font-family: var(--heading);
+  letter-spacing: -0.035em;
+  margin: 0 0 12px;
+  line-height: 1.1;
+}
+.rent h1 {
+  font-size: clamp(32px, 4vw, 48px);
+}
+.rent h2 {
+  font-size: 24px;
+}
+.rent p {
+  margin: 5px 0 12px;
+  color: var(--muted);
+}
+.rent .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rent .between {
+  justify-content: space-between;
+}
+.rent .panel {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: white;
+  padding: 20px;
+  margin-block: 14px;
+  min-width: 0;
+}
+.rent .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.rent label {
+  font-size: 14px;
+  font-weight: 650;
+  display: block;
+  min-width: 0;
+}
+.rent input:not([type='checkbox']),
+.rent select,
+.rent textarea {
+  display: block;
+  font: 500 15px var(--body);
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #aebfb4;
+  background: white;
+  color: var(--ink);
+  width: 100%;
+  margin-top: 5px;
+  min-height: 44px;
+}
+.rent input[type='checkbox'] {
+  accent-color: var(--green);
+  height: 17px;
+  width: 17px;
+  vertical-align: middle;
+}
+.rent button,
+.rent .pill,
+.rent-link {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: white;
+  color: var(--ink);
+  padding: 10px 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  line-height: 1.35;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.rent button:hover,
+.rent .pill:hover,
+.rent-link:hover {
+  border-color: var(--green);
+  background: var(--tint);
+  color: var(--ink);
+}
+.rent .primary,
+.rent .active {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.rent button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.rent summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 10px 0;
+}
+.rent .line {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.rent .line:last-child {
+  border: 0;
+}
+.rent .badge {
+  color: var(--ink);
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rent .warning {
+  background: #fff1b6;
+  color: #604814;
+  border-radius: 12px;
+  padding: 10px;
+}
+.rent small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rent .row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rent .fill {
+  flex: 1 1 200px;
+}
+.rent .row select {
+  width: auto;
+  max-width: 100%;
+}
+.rent [hidden],
+.rent-link[hidden] {
+  display: none !important;
+}
+@media (max-width: 640px) {
+  .rent .panel {
+    padding: 14px;
+  }
+  .rent .row {
+    gap: 8px;
+  }
+  .rent-link {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .rent input:not([type='checkbox']),
+  .rent select {
+    font-size: 16px;
+  }
+}

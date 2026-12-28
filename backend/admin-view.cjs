@@ -8,12 +8,14 @@ function pages() {
   const shared = (name) => read('../front/shared/' + name)
   const admin = (name) => read('../front/admin/' + name)
   const header = admin('header.html')
+    .replace('<a href="#stock"', '<a href="#locations">Locations</a><a href="#stock"')
     .replace('<nav ', '<nav hidden ')
     .replace(
       '</nav>',
       '<a id="openShop" href="/">Boutique</a><button class="pref-link" id="logout">Déconnexion</button></nav>',
     )
   const views = [
+    '<main id="rentalAdmin" hidden class="shell rent"></main>',
     admin('dashboard.html'),
     admin('orders.html'),
     admin('promotions.html'),
@@ -38,6 +40,7 @@ function pages() {
     shared('shipping.js'),
     admin('sections.js'),
     admin('connected.js'),
+    admin('rentals.js'),
     admin('tag-editor.js'),
     ...[
       'order-list',

@@ -34,6 +34,7 @@ function saveCampaign(old, c) {
 }
 
 function clearPrivateViews() {
+  $('rentalAdmin').replaceChildren()
   stopScanner()
   resetDossier()
   if ($('promoDialog').open) $('promoDialog').close()
@@ -176,7 +177,7 @@ function hydrate() {
       const units = (group?.units || []).map((u) => ({
         id: u.identifier,
         serial: u.kind === 'serial' ? u.identifier : '',
-        hold: u.blocked,
+        hold: u.blocked || (!u.ref && u.unavailable),
         exit: u.exit,
         inService: u.inService,
         ref: u.ref ? data.orders.find((o) => o.ref === u.ref) || { ref: u.ref } : null,
@@ -209,6 +210,7 @@ function draw() {
   const product = data.products.find((p) => p.slug === key)
   const section =
     {
+      locations: 'rentalAdmin',
       commandes: 'orders',
       promos: 'promotions',
       parametres: 'settings',
@@ -265,6 +267,7 @@ function draw() {
     workspace: 'Administration',
   }
   document.title = (sectionTitles[section] || 'Administration') + ' · RecyTech'
+  if (section === 'rentalAdmin') return rentalAdmin()
   if (section === 'dashboard') return drawDashboard()
   if (section === 'orders') return drawOrders()
   if (section === 'analytics') return drawStats()
