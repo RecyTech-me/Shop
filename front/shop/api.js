@@ -111,6 +111,7 @@ function renderAdminBar() {
     ['Accueil', '/admin#accueil', true],
     ['Commandes', '/admin#commandes', rights.includes('orders')],
     ['Produits', '/admin#produits', rights.includes('catalog')],
+    ['Locations','/admin#locations',rights.includes('catalog') && rights.includes('orders') && !externalServices],
     ['Stock', '/admin#stock', rights.includes('catalog')],
     ['Promos', '/admin#promos', rights.includes('promotions')],
     ['Paramètres', '/admin#parametres', true, false, true],

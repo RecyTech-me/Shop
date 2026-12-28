@@ -177,6 +177,8 @@ function schedule(db, s, start, end) {
       "SELECT unit,start,end,state FROM rental_slots WHERE state!='done' OR end>=?",
       plus(start, -s.gap),
     )
+  const current = today(db),
+    until = plus(end, s.gap)
   const archived = new Set(
     db.one("select 1 from sqlite_master where name='archived_options'")
       ? db.all('select variant from archived_options').map((x) => x.variant)
@@ -193,15 +195,15 @@ function schedule(db, s, start, end) {
       !busy.some(
         (v) =>
           v.state === 'repair' ||
-          (v.end < today(db) && v.state !== 'done') ||
-          (v.start <= plus(end, s.gap) && plus(v.end, s.gap) >= start),
+          (v.end < current && v.state !== 'done') ||
+          (v.start <= until && plus(v.end, s.gap) >= start),
       )
     )
       item.ids.push(u.id)
     const held = busy.filter((a) => a.state !== 'done')
     if (u.mode === 'both' && held.length)
       item.returns.push(
-        held.some((v) => v.state === 'repair' || v.end < today(db))
+        held.some((v) => v.state === 'repair' || v.end < current)
           ? ''
           : held
               .map((v) => plus(v.end, s.gap + 1))
@@ -213,7 +215,8 @@ function schedule(db, s, start, end) {
 }
 function availability(db) {
   const t = today(db)
-  return [...schedule(db, config(db), t, t).values()].map(({ slug, returns }) => ({
+  return [...schedule(db, config(db), t, t).values()].map(({ slug, returns, rates }) => ({
+    dayRate: rates[0],
     slug,
     eta: returns.length ? returns.filter((d) => d > t).sort()[0] || 'pending' : null,
   }))
@@ -222,11 +225,11 @@ function option(row) {
   const [name, price, ...rules] = row.split('|')
   return { name, price: Number(price), rules }
 }
-function estimate(db, x, allocate = false) {
+function estimate(db, x) {
   const s = config(db),
     now = today(db),
     start = x.start ?? plus(now, 1),
-    end = x.end ?? plus(start, 6)
+    end = x.end ?? (Number.isFinite(Date.parse(start)) ? plus(start, 6) : '')
   for (const d of [start, end])
     check(
       typeof d === 'string' &&
@@ -251,6 +254,7 @@ function estimate(db, x, allocate = false) {
     deposit = 0,
     valid = true
   const groups = lines.map((g) => {
+    check(g && typeof g === 'object')
     const p = offers.find((p) => p.slug === g?.slug)
     check(p, 'Ce modèle ne fait plus partie du parc. Retirez-le du panier.')
     const qty = number(g.qty, 500, 1),
@@ -283,7 +287,7 @@ function estimate(db, x, allocate = false) {
     line.price = unit * qty
     total += line.price
     deposit += line.deposit
-    if (allocate) line.ids = assigned
+
     return line
   })
   const services = {}
@@ -427,6 +431,19 @@ function change(db, x, user) {
     check(r.status === 'request' && r.start >= today(db), 'Demande expirée ou déjà traitée.')
     const s = config(db),
       items = schedule(db, s, r.start, r.end)
+    if (x.quantities) {
+      check(Array.isArray(x.quantities) && x.quantities.length === r.groups.length)
+      r.groups = r.groups
+        .map((g, i) => {
+          const qty = number(x.quantities[i], g.qty)
+          return { ...g, qty, deposit: (g.deposit / g.qty) * qty, price: (g.price / g.qty) * qty }
+        })
+        .filter((g) => g.qty)
+      check(r.groups.length, 'Conservez au moins un appareil.')
+      r.total =
+        r.groups.reduce((n, g) => n + g.price, 0) +
+        Object.values(r.services).reduce((a, b) => a + b, 0)
+    }
     r.groups.forEach((g, i) => {
       const ids = items.get(g.slug)?.ids.splice(0, g.qty)
       check(
@@ -471,7 +488,20 @@ function change(db, x, user) {
     r.ledger = []
     r.onlineHours = s.onlineHours
     r.transferDays = s.transferDays
-    record(db, r, 'quote', user.name, 'quote', db.now() + number(x.hours, 720, 1) * 3600000)
+    let expires = db.now() + number(x.hours, 720, 1) * 3600000
+    // A quote can never be accepted after the first rental day in Zurich.
+    const cutoff = Date.parse(plus(r.start, 1))
+    const localHour = Number(
+      new Intl.DateTimeFormat('fr-CH', {
+        timeZone: 'Europe/Zurich',
+        hour: '2-digit',
+        hourCycle: 'h23',
+      })
+        .format(cutoff)
+        .slice(0, 2),
+    )
+    expires = Math.min(expires, cutoff - localHour * 3600000)
+    record(db, r, 'quote', user.name, 'quote', expires)
   } else if (['payment', 'receive', 'refund', 'retain', 'extend', 'retry'].includes(x.action)) {
     check(['confirmed', 'out', 'done', 'due', 'review'].includes(r.status))
     if (x.action === 'extend' || x.action === 'retry') {
@@ -573,8 +603,9 @@ function tick(db) {
     }
   }
   for (const row of db.all(
-    "select * from rentals where status in ('quote','due') and expires<=?",
+    "select * from rentals where (status in ('quote','due') and expires<=?) or (status='quote' and json_extract(body,'$.start')<?)",
     db.now(),
+    today(db),
   )) {
     if (row.status === 'due' && load(row).paid) {
       record(db, load(row), 'review', 'system', 'partial')

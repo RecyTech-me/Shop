@@ -225,3 +225,93 @@
     padding: 8px 10px;
   }
 }
+.rentWeek {
+  display: grid;
+  grid-template-columns: minmax(68px, 1.8fr) repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+  margin: 15px 0;
+  align-items: stretch;
+}
+.rentWeek > * {
+  display: grid;
+  align-content: center;
+  min-height: 36px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+.rentWeek strong,
+.rentWeek div {
+  text-align: left;
+}
+.rentWeek span {
+  background: var(--paper);
+}
+.rentWeek a {
+  background: var(--tint);
+  font-weight: 700;
+}
+.rentWeek .pending {
+  background: #ffefb2;
+}
+.rentWeek .buffer {
+  background: #e2e8e4;
+}
+.rent #rentBasket details {
+  margin: 8px 0;
+}
+.rent [data-kind='operate'] label {
+  overflow-wrap: anywhere;
+}
+.rent details {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .rentWeek {
+    gap: 2px;
+  }
+  .rentWeek > * {
+    font-size: 12px;
+  }
+  .rent .panel .line {
+    padding-block: 10px;
+  }
+  .rent nav .pill {
+    padding: 8px 12px;
+  }
+}
+
+.rent .moreRent {
+  position: relative;
+}
+.rent .moreRent > .panel {
+  display: grid;
+  min-width: 160px;
+  gap: 8px;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 5px;
+  padding: 12px;
+  z-index: 5;
+  box-shadow: 0 10px 24px #102f241c;
+}
+.rent .moreRent summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 600px) {
+  .rent .rentTabs {
+    gap: 4px;
+  }
+  .rent .rentTabs .pill {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .rent .rentTabs .pill {
+    font-size: 12px;
+    padding: 8px;
+  }
+}

@@ -71,6 +71,7 @@ function operate(db, s, r, x, user, today) {
     check(next, 'Appareil déjà contrôlé.')
     const stage = a.state === 'reserved' ? 'before' : a.state === 'returned' ? 'after' : null
     const indices = x.checked?.[a.unit] || []
+    check(Array.isArray(indices))
     if (stage && !x.damage) {
       data[stage] = indices
       if (a.tasks[stage].some((t, i) => t.required && !indices.includes(String(i)))) {
@@ -79,6 +80,10 @@ function operate(db, s, r, x, user, today) {
       }
     }
     if (next === 'out') {
+      check(
+        today >= r.start && today <= r.end,
+        'La remise doit avoir lieu pendant la période réservée.',
+      )
       check(
         !db.one(
           "select 1 from rental_slots where unit=? and rental<>? and state in ('out','returned','repair')",

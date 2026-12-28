@@ -1,3 +1,4 @@
+let rentalStockDirty = false
 async function rentalAdmin(input) {
   const root = $('rentalAdmin'),
     hash = location.hash
@@ -24,7 +25,10 @@ async function rentalAdmin(input) {
     )
     const result = await response.json()
     if (!data || location.hash !== hash) return
-    if (!response.ok) throw Error(result.error)
+    if (!response.ok) {
+      if (response.status === 401) return lock('Session expirée.')
+      throw Error(result.error)
+    }
     const { settings: s, units, slots } = result
     const [, tab = 'dossiers', slug] = hash.split('/')
     const products = [...new Map(units.map((u) => [u.slug, u])).values()]
@@ -58,17 +62,18 @@ async function rentalAdmin(input) {
     <label>Motif ou référence du justificatif<input name="note" maxlength="300"></label><p>Enregistrement manuel sans mouvement bancaire.</p>${submit()}</form></details></section>`
     }
     const current = result.records.find((r) => String(r.id) === slug)
-    const link = (r) => ' /#devis/' + r.token
+    const link = (r) => '/#devis/' + r.token
     if (tab === 'dossiers') {
       if (!current)
         view = `<section class="panel"><h2>Demandes et locations</h2>${result.records.map((r) => `<div class="row line"><div class="fill"><b>L-${r.id} · ${e(r.contact.name)}</b><br><small>${r.start} → ${r.end} · ${r.groups.reduce((n, g) => n + g.qty, 0)} appareil(s)</small></div><span class="badge">${result.labels[r.status]}</span><b>${money(r.total)}</b><a class="pill" href="#locations/dossiers/${r.id}">Ouvrir</a></div>`).join('') || '<p>Aucune demande pour le moment. Activez les produits dans le parc.</p>'}</section>`
       else {
         const r = current
-        view = `<a href="#locations/dossiers">← Dossiers</a><div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${e(r.contact.email)} · ${e(r.contact.address)}</p><p>${e(r.contact.note)}</p>${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
-       <a target="_blank" rel="noopener" href="${link(r).trim()}">Ouvrir le suivi client ↗</a></section>
+        view = `<a href="#locations/dossiers">← Dossiers</a><div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${e(r.contact.email)}${r.contact.address ? ' · ' + e(r.contact.address) : ''}</p><p>${e(r.contact.note)}</p>${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
+       <a target="_blank" rel="noopener" href="${link(r)}">Ouvrir le suivi client ↗</a></section>
        <div>${
          r.status === 'request'
            ? `<form class="panel" data-kind="quote"><h2>Préparer le devis</h2><div class="grid">${cash('total', 'Total (CHF)', r.total)}${cash('deposit', 'Caution (CHF)', r.deposit)}${num('hours', 'Validité (h)', s.quoteHours)}</div>
+       <details><summary>Adapter les quantités</summary><p>Indiquez zéro pour enlever une ligne. Le total et la caution seront recalculés.</p>${r.groups.map((g, i) => `<label>Groupe ${i + 1} · ${e(g.name)}<input type="number" min="0" max="${g.qty}" value="${g.qty}" name="qty"></label>`).join('')}</details>
        <label>Règlement<select name="terms"><option value="pickup">Au retrait</option><option value="advance">Intégral à l’avance</option><option value="part">Acompte</option><option value="invoice">Sur facture</option></select></label>
        <div id="rentAdvance" hidden>${cash('advance', 'Acompte en CHF', 0)}</div>
        <details><summary>Moyens de paiement</summary>${Object.entries(rentMethods)
@@ -78,7 +83,7 @@ async function rentalAdmin(input) {
          )
          .join('')}<small>Les espèces sont exclues des paiements anticipés.</small></details>
        <label>Précisions pour le client<textarea name="message" maxlength="1000"></textarea></label>
-       <p>Les appareils seront bloqués ensemble à l’envoi.</p>${submit('Envoyer le devis')}</form>`
+       <p>Les appareils seront bloqués ensemble à l’envoi. Le devis expire au plus tard à la fin du premier jour de location.</p>${submit('Envoyer le devis')}</form>`
            : ''
        }
        ${['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) ? finance(r) : ''}
@@ -86,15 +91,17 @@ async function rentalAdmin(input) {
       }
       if (current) view += rentalOperations(result, current, e, money, submit)
     } else if (tab === 'calendrier') {
-      view = `<section class="panel"><h2>Calendrier du parc</h2>${
-        slots
-          .filter((a) => a.state !== 'done')
-          .map(
-            (a) =>
-              `<div class="row line"><div class="fill"><b>${e(a.identifier)} · ${e(a.name)}</b><br>${a.start} → ${a.end}</div><span class="badge">${e(a.label)}</span><a class="pill" href="#locations/dossiers/${a.rental}">L-${a.rental}</a></div>`,
-          )
-          .join('') || '<p>Aucun appareil réservé.</p>'
-      }</section>`
+      view =
+        rentalWeek(result, Number(slug || 0), e) +
+        `<section class="panel"><h2>Réservations en cours et à venir</h2>${
+          slots
+            .filter((a) => a.state !== 'done')
+            .map(
+              (a) =>
+                `<div class="row line"><div class="fill"><b>${e(a.identifier)} · ${e(a.name)}</b><br>${a.start} → ${a.end}</div><span class="badge">${e(a.label)}</span><a class="pill" href="#locations/dossiers/${a.rental}">L-${a.rental}</a></div>`,
+            )
+            .join('') || '<p>Aucun appareil réservé.</p>'
+        }</section>`
     } else if (tab === 'messages') {
       view = `<section class="panel"><h2>Messages locaux</h2><p>Aucun e-mail externe en mode local.</p>${result.messages.map((m) => `<details><summary>${e(m.subject)} · ${e(m.recipient)}</summary>${e(m.body)}</details>`).join('')}</section>`
     } else if (tab === 'parc' && selected) {
@@ -161,7 +168,7 @@ async function rentalAdmin(input) {
    .map((p) => {
      const list = units.filter((u) => u.slug === p.slug),
        n = list.filter((u) => u.mode !== 'sale').length
-     return `<div class="row line" data-model="${e(p.name)}"><div class="fill"><strong>${e(p.name)}</strong><br><small>${list.length} en parc${!p.published ? ' · Non publié' : ''}</small></div>${n ? `<span class="badge">${n} en location possible · ${money(s['p:' + p.slug].rates[0])} / j</span>` : '<small>Vente seule</small>'}<a class="pill" href="#locations/parc/${e(p.slug)}">Configurer</a></div>`
+     return `<div class="row line" data-model="${e(p.name)}"><div class="fill"><strong>${e(p.name)}</strong><br><small>${list.length} en parc${!p.published ? ' · Non publié' : ''}</small></div>${n ? `<span class="badge">${n} à louer · ${money(s['p:' + p.slug].rates[0])} / j</span>` : '<small>Vente seule</small>'}<a class="pill" href="#locations/parc/${e(p.slug)}">Configurer</a></div>`
    })
    .join('')}</section>`
     }
@@ -174,15 +181,10 @@ async function rentalAdmin(input) {
       messages: 'Messages',
       regles: 'Réglages',
     }
-    root.innerHTML = `<div class="row between"><h1>Locations</h1><nav class="row">${Object.entries(
-      tabs,
-    )
-      .map(
-        ([k, n]) => `<a class="pill ${k === tab ? 'active' : ''}" href="#locations/${k}">${n}</a>`,
-      )
-      .join(
-        '',
-      )}</nav></div>${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">L-${w.id} · ${e(w.text)}</a></p>`).join('')}${view}`
+    const secondary = ['catalogue', 'controles', 'messages', 'regles']
+    const linkTab = (k) =>
+      `<a class="pill ${k === tab ? 'active' : ''}" href="#locations/${k}">${tabs[k]}</a>`
+    root.innerHTML = `<div class="row between"><h1>Locations</h1><nav aria-label="Locations" class="row rentTabs">${['dossiers', 'calendrier', 'parc'].map(linkTab).join('')}<details class="moreRent"><summary class="pill ${secondary.includes(tab) ? 'active' : ''}">${secondary.includes(tab) ? tabs[tab] : 'Plus'}</summary><div class="panel">${secondary.map(linkTab).join('')}</div></details></nav></div>${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">L-${w.id} · ${e(w.text)}</a></p>`).join('')}${view}`
     bindRentalOperations(root, current)
     if ($('rentSearch'))
       $('rentSearch').oninput = (ev) =>
@@ -195,10 +197,31 @@ async function rentalAdmin(input) {
     if ($('rentAll'))
       $('rentAll').onchange = (ev) => {
         if (ev.target.value)
-          root.querySelectorAll('[name^=mode]').forEach((x) => (x.value = ev.target.value))
+          root.querySelectorAll('[name^=mode]').forEach((x) => {
+            x.value = ev.target.value
+            x.dispatchEvent(new Event('change'))
+          })
       }
     const terms = root.querySelector('[name=terms]')
-    if (terms) terms.onchange = () => ($('rentAdvance').hidden = terms.value !== 'part')
+    for (const input of root.querySelectorAll('[name=qty]'))
+      input.onchange = () => {
+        let total = current.total,
+          deposit = current.deposit
+        const values = new FormData(input.form).getAll('qty')
+        current.groups.forEach((g, i) => {
+          total += ((Number(values[i]) - g.qty) * g.price) / g.qty
+          deposit += ((Number(values[i]) - g.qty) * g.deposit) / g.qty
+        })
+        input.form.elements.total.value = (total / 100).toFixed(2)
+        input.form.elements.deposit.value = (deposit / 100).toFixed(2)
+      }
+    if (terms)
+      terms.onchange = () => {
+        $('rentAdvance').hidden = terms.value !== 'part'
+        const cash = root.querySelector('[name=methods][value=cash]')
+        cash.disabled = ['advance', 'part'].includes(terms.value)
+        cash.closest('label').hidden = cash.disabled
+      }
     root.onsubmit = async (ev) => {
       ev.preventDefault()
       const form = ev.target,
@@ -226,6 +249,7 @@ async function rentalAdmin(input) {
         })
       if (['extend', 'retry'].includes(action)) payload.hours = +f.hours
       if (current) Object.assign(payload, { id: current.id, version: current.version })
+      if (action === 'quote' && !form.reportValidity()) return
       if (action === 'cancel' && !confirm('Annuler cette location et libérer le matériel ?')) return
       if (action === 'quote')
         Object.assign(payload, {
@@ -233,6 +257,7 @@ async function rentalAdmin(input) {
           deposit: cents('deposit'),
           hours: +f.hours,
           message: f.message,
+          quantities: new FormData(form).getAll('qty').map(Number),
           terms: f.terms,
           methods: new FormData(form).getAll('methods'),
           advance: cents('advance'),
@@ -285,11 +310,13 @@ async function rentalAdmin(input) {
         })
       await rentalAdmin(payload)
     }
+    if (input) rentalStockDirty = true
     if (input)
       showNotice(
         result.skipped.length ? 'Contrôles manquants · ' + result.skipped.join(', ') : 'Enregistré',
       )
   } catch (err) {
+    if (!input && location.hash === hash) root.textContent = err.message
     showNotice(err.message)
   }
 }
@@ -404,4 +431,41 @@ function bindRentalOperations(root, current) {
         showNotice(err.message)
       }
     }
+}
+
+function rentalWeek({ today, slots, settings }, offset, e) {
+  const base = new Date(today)
+  base.setUTCDate(base.getUTCDate() - ((base.getUTCDay() + 6) % 7) + offset * 7)
+  if (!Number.isInteger(offset) || Math.abs(offset) > 520) return ''
+  const day = (i) => new Date(base.getTime() + i * 86400000).toISOString().slice(0, 10)
+  const days = Array.from({ length: 7 }, (_, i) => day(i))
+  const active = slots.filter(
+    (a) => a.start <= day(6) && a.end >= day(-settings.gap) && a.state !== 'done',
+  )
+  const devices = new Map(active.map((a) => [a.unit, a]))
+  const date = (d) => d.slice(5).split('-').reverse().join('.')
+  return `<section class="panel"><div class="row between"><h2>${date(day(0))} – ${date(day(6))}.${day(6).slice(0, 4)}</h2>
+ <div class="row"><a class="pill" aria-label="Semaine précédente" href="#locations/calendrier/${offset - 1}">←</a><a class="pill" href="#locations/calendrier">Aujourd’hui</a><a class="pill" aria-label="Semaine suivante" href="#locations/calendrier/${offset + 1}">→</a></div></div>
+ <div class="rentWeek"><div>Appareil</div>${days.map((d, i) => `<b>${['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'][i]}<br>${d.slice(8)}</b>`).join('')}
+ ${[...devices.values()]
+   .map(
+     (a) =>
+       `<strong title="${e(a.name)}">${e(a.identifier)}</strong>` +
+       days
+         .map((d) => {
+           const b = active.find((b) => b.unit === a.unit && b.start <= d && b.end >= d)
+           const gap = active.some(
+             (b) =>
+               b.unit === a.unit &&
+               b.end < d &&
+               Date.parse(d) - Date.parse(b.end) <= settings.gap * 86400000,
+           )
+           return b
+             ? `<a href="#locations/dossiers/${b.rental}" title="${e(b.name)} · ${e(b.label)}" class="${b.status === 'quote' ? 'pending' : ''}">L-${b.rental}</a>`
+             : `<span class="${gap ? 'buffer' : ''}">${gap ? '•' : ''}</span>`
+         })
+         .join(''),
+   )
+   .join('')}</div>
+ <small>${active.length ? 'Vert · réservation   Jaune · devis en attente   • · préparation' : 'Aucune réservation cette semaine.'}</small></section>`
 }

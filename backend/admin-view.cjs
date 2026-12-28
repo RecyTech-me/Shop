@@ -3,12 +3,12 @@ const path = require('node:path')
 const crypto = require('node:crypto')
 const ver = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 10)
 
-function pages() {
+function pages(localRentals = true) {
   const read = (file) => fs.readFileSync(path.resolve(__dirname, file), 'utf8')
   const shared = (name) => read('../front/shared/' + name)
   const admin = (name) => read('../front/admin/' + name)
   const header = admin('header.html')
-    .replace('<a href="#stock"', '<a href="#locations">Locations</a><a href="#stock"')
+    .replace('<a href="#stock"', localRentals ? '<a href="#locations">Locations</a><a href="#stock"' : '<a href="#stock"')
     .replace('<nav ', '<nav hidden ')
     .replace(
       '</nav>',

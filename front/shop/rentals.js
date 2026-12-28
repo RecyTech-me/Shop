@@ -9,9 +9,10 @@ const rentMoney = (n) => format(n / 100)
 function rentETA(slug) {
   const d = rentalOffers.get(slug)?.eta
   if (!d || d === 'pending') return 'En location · retour à confirmer'
-  const n = Math.ceil((Date.parse(d) - Date.now()) / 86400000)
+  const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(Date.now())
+  const n = (Date.parse(d) - Date.parse(now)) / 86400000
   return (
-    'Retour estimé ' +
+    'En location · retour estimé ' +
     (n > 0 ? 'dans ' + n + ' j' : 'prochainement') +
     ' · ' +
     d.slice(5).split('-').reverse().join('.')
@@ -26,7 +27,8 @@ function rentalDetail(p) {
   box.innerHTML =
     (!p[4] && offer.eta
       ? `<form class="panel"><strong>${escapeHTML(rentETA(slug))}</strong><p>Recevez un e-mail dès que ce modèle revient en vente.</p><div class="row"><label class="fill">E-mail<input required type="email" name="email" autocomplete="email"></label><button>Me prévenir</button></div><p role="status"></p></form>`
-      : '') + `<a href="#location/${escapeHTML(slug)}" class="pill">Louer ce modèle →</a>`
+      : '') +
+    `<a href="#location/${escapeHTML(slug)}" class="pill">Louer ce modèle · ${rentMoney(offer.dayRate)} / jour →</a>`
   box.onsubmit = async (ev) => {
     ev.preventDefault()
     const f = ev.target
@@ -48,12 +50,15 @@ async function openRental(focus) {
     e = escapeHTML,
     cart = rentCart
   root.hidden = false
+  root.onclick = null
   window.scrollTo(0, 0)
   document.title = 'Location · RecyTech'
   root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. RecyTech confirme votre demande sur devis.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
   const box = $('rentContent')
   async function draw() {
     const seq = ++rentSeq
+    const next = box.querySelector('[data-next]')
+    if (next) next.disabled = true
     const opened = [...box.querySelectorAll('details[open]')].map((d) => d.id)
     try {
       const r = await shopRequest('rentals', { ...cart, action: 'estimate' })
@@ -86,18 +91,18 @@ async function openRental(focus) {
         .map((o) => {
           const p = products.find((p) => p[6] === o.slug),
             left = o.count - used(o.slug)
-          return `<article class="line row"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small>${o.count ? o.count + ' disponible' + (o.count > 1 ? 's' : '') : 'Indisponible sur ces dates'}</small><br><strong>${rentMoney(o.price)}</strong> <small>/ ${r.days} j</small></div><button data-add="${e(o.slug)}" ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? (o.count ? 'Ajouté' : 'Indisponible') : used(o.slug) ? '+ Groupe' : '+ Ajouter'}</button></article>`
+          return `<article class="line row"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small>${o.count ? o.count + ' disponible' + (o.count > 1 ? 's' : '') : 'Indisponible sur ces dates'}</small><br><strong>${rentMoney(o.price)}</strong> <small>/ ${r.days} j</small></div><button data-add="${e(o.slug)}" ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? (o.count ? 'Ajouté' : 'Indisponible') : used(o.slug) ? (o.pc ? '+ Groupe' : '+ 1') : '+ Ajouter'}</button></article>`
         })
         .join('')
       function details(g, i) {
         const o = r.offers.find((p) => p.slug === g.slug),
           line = r.groups[i]
-        return `<div class="line" data-index="${i}"><div class="row between"><b>${e(o.name)}</b><button data-del="${i}" aria-label="Retirer ${e(o.name)}">Retirer</button></div>
- <div class="row between"><label>Quantité<input class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"></label><strong>${rentMoney(line.price)}</strong></div>
+        return `<div class="line" data-index="${i}"><div class="row between"><b>${e(o.name)}${cart.lines.filter((x) => x.slug === g.slug).length > 1 ? ' · Groupe ' + (i + 1) : ''}</b><button data-del="${i}" aria-label="Retirer ${e(o.name)}">Retirer</button></div>
+ <div class="row between"><label>Quantité<input class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"></label><div><strong>${rentMoney(line.price)}</strong><br><small>Caution · ${rentMoney(line.deposit)}</small></div></div>
  ${used(g.slug) > o.count ? `<p class="warning">Seulement ${o.count} disponible(s) à ces dates.</p>` : ''}
  ${
    o.pc
-     ? `<details id="config${i}" ${opened.includes('config' + i) ? 'open' : ''}><summary>${e(g.os)} · ${e(g.language)} · Personnaliser</summary>
+     ? `<details id="config${i}" ${opened.includes('config' + i) ? 'open' : ''}><summary>${e(g.os)} · <span data-language>${e(g.language)}</span> · Personnaliser</summary>
  <label>Système<select data-key="os">${r.systems.map((os) => `<option value="${e(os.name)}" ${os.name === g.os ? 'selected' : ''}>${e(os.name)} ${os.price ? ' + ' + rentMoney(os.price) : ''}</option>`).join('')}</select></label>
  <div class="grid"><label>Langue<input data-key="language" maxlength="100" value="${e(g.language)}"></label><label>Clavier (logiciel uniquement)<input data-key="keyboard" maxlength="100" value="${e(g.keyboard)}"></label></div><p>Les inscriptions sur les touches restent inchangées.</p>
  ${r.apps.map((a) => `<label class="line"><input type="checkbox" data-app="${e(a.name)}" ${g.apps.includes(a.name) ? 'checked' : ''} ${a.rules.includes('-' + g.os) ? 'disabled' : ''}> ${e(a.name)} · ${a.rules.includes('-' + g.os) ? 'Incompatible' : a.rules.includes('?' + g.os) ? 'Sur devis' : a.price ? rentMoney(a.price) + ' / appareil' : 'Inclus'}</label>`).join('')}
@@ -119,7 +124,7 @@ async function openRental(focus) {
              `<label><input type="checkbox" data-service="${k}" ${cart[k] ? 'checked' : ''}> ${l} · ${rentMoney(r.fees[k])}</label>`,
          )
          .join('')}</details>
- <div class="line"><div class="row between"><b>Estimation</b><h2>${rentMoney(r.total)}</h2></div>${r.groups.some((g) => g.extra || g.review?.length) ? '<p>Hors logiciels à chiffrer sur devis.</p>' : ''}<p>Caution remboursable · ${rentMoney(r.deposit)}</p></div>
+ <div class="line"><div class="row between"><b>Estimation</b><h2>${rentMoney(r.total)}</h2></div><p data-review ${r.groups.some((g) => g.extra || g.review?.length) ? '' : 'hidden'}>Hors logiciels à chiffrer sur devis.</p><p>Caution remboursable · ${rentMoney(r.deposit)}</p></div>
  <button class="primary" data-next ${r.valid ? '' : 'disabled'}>Continuer vers le devis →</button>`
      : ''
  }</section></div>`
@@ -128,8 +133,13 @@ async function openRental(focus) {
         const btn = ev.target.closest('button')
         if (!btn) return
         const d = btn.dataset
-        if (d.add) add(r.offers.find((o) => o.slug === d.add))
-        else if (d.del !== undefined) cart.lines.splice(+d.del, 1)
+        if (d.add) {
+          const o = r.offers.find((o) => o.slug === d.add)
+          const line = cart.lines.find((g) => g.slug === d.add)
+          if (line && !o.pc) line.qty++
+          else if (line) cart.lines.push({ ...line, qty: 1, apps: [...line.apps] })
+          else add(o)
+        } else if (d.del !== undefined) cart.lines.splice(+d.del, 1)
         else if ('next' in d) return rentRequest(root, r)
         else return
         draw().then(() => {
@@ -163,14 +173,21 @@ async function openRental(focus) {
               notifySaved('Logiciels incompatibles retirés du groupe.')
           }
           if (['keyboard', 'language', 'extra'].includes(d.key)) {
-            sessionStorage.setItem('rental-basket', JSON.stringify(cart))
+            if (d.key === 'language')
+              t.closest('details').querySelector('[data-language]').textContent = g.language
+            if (d.key === 'extra')
+              box.querySelector('[data-review]').hidden =
+                !cart.lines.some((g) => g.extra.trim()) && !r.groups.some((g) => g.review?.length)
+            try {
+              sessionStorage.setItem('rental-basket', JSON.stringify(cart))
+            } catch {}
             return
           }
         }
         draw()
       }
     } catch (err) {
-      if (!box.isConnected) return
+      if (seq !== rentSeq || !box.isConnected) return
       $('rentError').innerHTML =
         `<p class="warning">${e(err.message)}</p><button>Réinitialiser la sélection</button>`
       $('rentError').querySelector('button').onclick = () => {
@@ -185,7 +202,24 @@ async function openRental(focus) {
 function rentRequest(root, r) {
   const e = escapeHTML,
     box = $('rentContent')
-  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2><p>${r.groups.map((g) => g.qty + ' × ' + e(g.name)).join(' · ')} · ${r.days} j · ${rentMoney(r.total)} estimés</p>
+  if (cartMissingLanguage()) {
+    notifySaved('Indiquez la langue et le clavier de chaque groupe.')
+    return
+  }
+  function cartMissingLanguage() {
+    return r.groups.some(
+      (g, i) => g.os && (!rentCart.lines[i].language.trim() || !rentCart.lines[i].keyboard.trim()),
+    )
+  }
+  r.groups.forEach((g, i) => {
+    if (g.os)
+      Object.assign(g, {
+        language: rentCart.lines[i].language,
+        keyboard: rentCart.lines[i].keyboard,
+        extra: rentCart.lines[i].extra,
+      })
+  })
+  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'request', label: r.days + ' j' }, e, rentMoney)}
  <div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
  ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
  <label>Précisions (facultatif)<textarea name="note" maxlength="600"></textarea></label>
@@ -207,7 +241,9 @@ function rentRequest(root, r) {
         deposit: r.deposit,
       })
       rentCart = { lines: [] }
-      sessionStorage.removeItem('rental-basket')
+      try {
+        sessionStorage.removeItem('rental-basket')
+      } catch {}
       box.innerHTML = `<section class="panel"><h2>Demande L-${out.id} enregistrée</h2><p>RecyTech va vérifier votre configuration et les disponibilités. Conservez ce lien privé pour suivre votre demande.</p><a class="pill primary" href="#devis/${out.token}">Suivre ma demande</a></section>`
     } catch (err) {
       f.querySelector('[role=alert]').textContent = err.message
@@ -224,6 +260,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
   try {
     const r = await shopRequest('rentals', { token, action, version, ...extra })
     if (location.hash !== '#devis/' + token) return
+    document.title = 'Location L-' + r.id + ' · RecyTech'
     root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
  ${r.status === 'quote' ? `<label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p>Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p>` : ''}
 ${r.status === 'due' ? '<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><button class="primary" data-answer="submitted">Simuler un paiement</button>' : ''}

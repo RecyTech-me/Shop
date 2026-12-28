@@ -47,7 +47,9 @@ function start(db, port = 4174, provider = null, gateway = null) {
   require('./admin.cjs').importHistory(db)
   photos.prepare(db)
   const rentals = require('./rentals.cjs')
-  db.transaction(() => rentals.prepare(db))
+  // The rental pilot uses local mail and simulated payments only.
+  const localRentals = !provider && !gateway
+  if (localRentals) db.transaction(() => rentals.prepare(db))
   const permissions = require('./staff-access.cjs')
   const staffMode = !!db.one("SELECT 1 FROM sqlite_master WHERE name='staff'")
   if (staffMode) permissions.prepare(db)
@@ -68,7 +70,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       buckets.set(key, { count: 0, until: now + 60000 })
     check(++buckets.get(key).count <= max, 'Trop de demandes. Réessayez dans une minute.', 429)
   }
-  const pages = require('./admin-view.cjs').pages()
+  const pages = require('./admin-view.cjs').pages(localRentals)
   async function dispatch(req, res, headers, url) {
     const origin = provider?.origin || 'http://' + req.headers.host
     const post = req.method === 'POST'
@@ -235,6 +237,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
       post &&
       url === '/api/admin/product' &&
       req.headers['content-type']?.startsWith('multipart/form-data;')
+    if (!localRentals && ['/api/rentals','/api/admin/rentals','/api/admin/rental-photo'].includes(url))
+      check(false, 'Module de location réservé au pilote local.', 404)
     let input = post && !uploading && url !== '/api/admin/rental-photo' ? await body(req) : {}
     if (url === '/api/rentals' && post) {
       limit('rental:' + (require('./traffic.cjs').clientIp(req) || 'local'), 180)
@@ -298,7 +302,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       permissions.checkRoute(user, url)
       if (url === '/api/admin/rental-photo' && post) {
         check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
-        return json(await rentals.photo(db,await body(req,false,230000),user))
+        return json(await rentals.photo(db, await body(req, false, 230000), user))
       }
       if (url === '/api/admin/rentals') {
         check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
@@ -495,7 +499,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           }
           const issuerInfo = require('./admin-settings.cjs').issuer(db)
           return {
-            rentals: rentals.availability(db),
+            rentals: localRentals ? rentals.availability(db) : [],
             admin: adminInfo,
             bank: issuerInfo.iban
               ? {
@@ -719,7 +723,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
   })
   const timer = setInterval(() => {
     try {
-      db.transaction(() => {expire(db);rentals.tick(db)})
+      db.transaction(() => expire(db))
+      if (localRentals) db.transaction(() => rentals.tick(db))
     } catch {
       console.error('Expiration différée.')
     }

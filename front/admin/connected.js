@@ -202,6 +202,10 @@ function draw() {
   $('views').hidden = $('adminNav').hidden = false
   if ($('promoDialog').open) $('promoDialog').close()
   const [page, key] = location.hash.slice(1).split('/')
+  if (page !== 'locations' && rentalStockDirty) {
+    rentalStockDirty=false
+    return api('dashboard')
+  }
   applyRights()
   if (!permitted(page)) {
     location.replace('#accueil')
