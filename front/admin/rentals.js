@@ -57,6 +57,7 @@ async function rentalAdmin(input) {
         .join('')
     const selected = products.find((p) => p.slug === slug)
     function finance(r) {
+      const cancelled = r.status === 'cancelled'
       const labels = {
         payment: 'Paiement',
         'refund-payment': 'Remboursement du paiement',
@@ -67,6 +68,7 @@ async function rentalAdmin(input) {
       const ledgerTone = (kind) =>
         ['refund-payment', 'retain'].includes(kind) ? 'warn' : 'ok'
       return `<section class="panel"><h2>Règlements</h2><p class="rent-meta-line">Encaissé · <strong>${money(r.paid || 0)}</strong> / ${money(r.total)} · Caution détenue · <strong>${money(r.balance || 0)}</strong> / ${money(r.deposit)}</p>
+    ${(r.bitcoinReceipts || []).map((b) => `<p>Versement Bitcoin partiel · ${e(b.ref)} · montant signalé par Sattle.me : ${e(b.received)}. Vérifiez le montant en CHF avant de saisir le paiement.</p>`).join('')}
     ${['review', 'due'].includes(r.status) ? `<form class="row rent-inline-form" data-kind="${r.status === 'due' ? 'extend' : 'retry'}">${num('hours', 'Heures supplémentaires', 24)}${submit(r.status === 'due' ? 'Prolonger' : 'Redemander le paiement')}</form>` : ''}
     ${
       r.ledger?.length
@@ -78,17 +80,18 @@ async function rentalAdmin(input) {
             .join('')}</div>`
         : ''
     }
-    <details class="rent-accordion" ${r.status === 'review' ? 'open' : ''}><summary class="control">Enregistrer une opération</summary><form class="rent-accordion-body" data-kind="finance"><label>Opération<select name="kind">${Object.entries(
+    ${cancelled && !r.paid ? '</section>' : `<details class="rent-accordion" ${cancelled || r.status === 'review' ? 'open' : ''}><summary class="control">Enregistrer une opération</summary><form class="rent-accordion-body" data-kind="finance"><label>Opération<select name="kind">${Object.entries(
       labels,
     )
+      .filter(([k]) => !cancelled || k === 'refund-payment')
       .map(([k, l]) => `<option value="${k}">${l}</option>`)
       .join('')}</select></label>
-    <div class="grid">${cash('amount', 'Montant (CHF)', Math.max(0, (r.upfront > r.paid ? r.upfront : r.total) - (r.paid || 0)))}<label>Moyen<select name="method">${Object.entries(
+    <div class="grid">${cash('amount', 'Montant (CHF)', cancelled ? r.paid : r.bitcoinReceipts?.length ? 0 : Math.max(0, (r.upfront > r.paid ? r.upfront : r.total) - (r.paid || 0)))}<label>Moyen<select name="method">${Object.entries(
       rentMethods,
     )
       .map(([k, l]) => `<option value="${k}" ${k === r.method ? 'selected' : ''}>${l}</option>`)
       .join('')}</select></label></div>
-    <label>Motif ou référence du justificatif<input name="note" maxlength="300"></label><p>Enregistrement manuel sans mouvement bancaire.</p><div class="rent-form-actions">${submit()}</div></form></details></section>`
+    <label>Motif ou référence du justificatif<input name="note" maxlength="300"></label><p>Enregistrement manuel sans mouvement bancaire.</p><div class="rent-form-actions">${submit()}</div></form></details></section>`}`
     }
     const current = result.records.find((r) => String(r.id) === slug)
     const link = (r) => '/#devis/' + r.token
@@ -174,7 +177,7 @@ async function rentalAdmin(input) {
              ? `<details class="panel rent-accordion"><summary class="control">Modifier le devis envoyé</summary>${quoteFields('revise', '', 'Mettre à jour le devis')}</details>`
              : ''
        }
-       ${['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) ? finance(r) : ''}</div></div>`
+       ${['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) || (r.status === 'cancelled' && r.ledger?.length) ? finance(r) : ''}</div></div>`
       }
       if (current) view += rentalOperations(result, current, e, money, submit)
     } else if (tab === 'nouvelle') {

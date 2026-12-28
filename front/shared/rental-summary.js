@@ -38,7 +38,7 @@ ${r.estimate != null && r.estimate !== r.total - (r.penalty || 0) ? `<p>Ajusteme
 ${r.penalty ? `<p>Frais de retard · ${price(r.penalty)}</p>` : ''}
 <div class="row between rent-summary-total"><b>${['request', 'estimate'].includes(r.status) ? 'Estimation' : 'Total'}</b><strong class="rent-total-amount">${price(r.total)}</strong></div>
 <p>Caution remboursable · ${price(r.deposit)}</p>
-${r.terms ? `<p>${rentTerms[r.terms]} ${r.upfront ? ' · À régler à l’avance ' + price(r.upfront) : ''}${r.method ? ' · ' + rentMethods[r.method] : ''}</p><p>Reste à payer · ${price(r.total - (r.paid || 0))}</p>` : ''}
+${r.terms && r.status !== 'cancelled' ? `<p>${rentTerms[r.terms]} ${r.upfront ? ' · À régler à l’avance ' + price(r.upfront) : ''}${r.method ? ' · ' + rentMethods[r.method] : ''}</p><p>Reste à payer · ${price(r.total - (r.paid || 0))}</p>` : ''}
 ${r.message ? `<p>${e(r.message)}</p>` : ''}
 ${r.expires ? `<p>Échéance · ${new Date(r.expires).toLocaleString('fr-CH', { timeZone: 'Europe/Zurich' })}</p>` : ''}`
 }

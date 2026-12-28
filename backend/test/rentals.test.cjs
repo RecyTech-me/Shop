@@ -687,3 +687,51 @@ test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling
   assert.equal(v2.paid, 4000)
   assert.equal(db.one('select state from rental_sattleme where rental=?', r2.id).state, 'paid')
 })
+
+test('paiement tardif remboursable sans rouvrir la location annulée', (t) => {
+  const { db, staff, client, ask, quote, tick } = setup(t)
+  const { id, token } = ask()
+  quote(id, { methods: ['card'], terms: 'advance' })
+  client({ action: 'accept', version: 2, method: 'card', token })
+  tick(4)
+  db.transaction(() => rent.settleOnline(db, id, 'card', 32000, 'cs_late'))
+  const { records: [r], warnings } = staff({})
+  assert.equal(r.status, 'cancelled')
+  assert.ok(warnings.some((w) => w.id === id))
+  const op = { id, version: r.version, method: 'card', amount: 32000, note: 'Retour Stripe' }
+  assert.throws(() => staff({ ...op, action: 'receive' }))
+  assert.throws(() => staff({ ...op, action: 'refund-payment', amount: 32001 }))
+  const after = staff({ ...op, action: 'refund-payment' })
+  assert.equal(after.records[0].paid, 0)
+  assert.equal(after.records[0].status, 'cancelled')
+  assert.equal(after.slots.length, 0)
+  assert.equal(after.warnings.length, 0)
+})
+
+for (const received of ['123', '0']) {
+  test('échéance avant réponse Bitcoin, montant reçu ' + received, async (t) => {
+    const { db, staff, client, ask, quote, tick } = setup(t)
+    const bitcoin = require('../bitcoin.cjs')
+    const { id, token } = ask()
+    quote(id, { methods: ['bitcoin'], terms: 'advance' })
+    client({ action: 'accept', version: 2, method: 'bitcoin', token })
+    const service = {
+      kind: 'sattleme', origin: 'https://example.invalid',
+      client: {
+        createInvoice: async () => ({ checkoutUrl: 'https://example.invalid/pay' }),
+        getStatus: async () => ({ state: 'expired', received }),
+      },
+    }
+    await bitcoin.rentalCheckout(db, service, token)
+    tick(4)
+    assert.equal(staff({}).slots.length, 8)
+    await bitcoin.pollPending(db, service)
+    await bitcoin.pollPending(db, service)
+    tick(1)
+    const { records: [r], slots } = staff({})
+    assert.equal(r.status, received === '0' ? 'cancelled' : 'review')
+    assert.equal(slots.length, received === '0' ? 0 : 8)
+    assert.equal(r.paid, 0)
+    if (received !== '0') assert.deepEqual(r.bitcoinReceipts.map((b) => b.received), [received])
+  })
+}
