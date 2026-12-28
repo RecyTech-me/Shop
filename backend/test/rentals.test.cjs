@@ -208,6 +208,10 @@ test('caution manuelle indépendante, remboursement et retenue justifiée', (t) 
 })
 test('navigation mobile, réservation de huit machines et validation admin', async (t) => {
   const { db } = setup(t)
+  const variant = db.run(
+    "INSERT INTO variants(product,code,label,cents,grams) SELECT product,'ram16','16 Go RAM · 512 Go SSD',cents,grams FROM variants WHERE id=2",
+  ).lastInsertRowid
+  db.run('UPDATE units SET variant=? WHERE id IN (1,2)', variant)
   const { configure } = require('../account.cjs')
   const { start } = require('../server.cjs')
   const { once } = require('node:events')
@@ -230,12 +234,30 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     const navigation = { waitUntil: 'domcontentloaded', timeout: 15000 }
     await page.goto(url, navigation)
     await page.click('#rentLink')
+    const all = page.locator('[data-rent-all=product-example]')
+    assert.equal(await page.locator('[data-rent-all=p2417h]').isVisible(), false)
+    await all.click()
+    const modal = page.locator('.rent-all-dialog')
+    assert.deepEqual(await modal.locator('li strong').allTextContents(), ['× 6', '× 2'])
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('.rentQty').count(), 0)
+    await all.click()
+    db.run("UPDATE rental_modes SET mode='sale' WHERE unit=1")
+    await modal.locator('.primary').click()
+    await page.waitForSelector('#savedNotice:text("Aucun appareil ajouté")')
+    assert.equal(await page.locator('.rentQty').count(), 0)
+    db.run("UPDATE rental_modes SET mode='both' WHERE unit=1")
+    await page.reload(navigation)
     await page.click('[data-add=product-example]')
-    await page.fill('.rentQty', '8')
-    await page.press('.rentQty', 'Tab')
+    await page.waitForSelector('.rentQty')
+    await all.click()
+    assert.deepEqual(await modal.locator('li strong').allTextContents(), ['× 5', '× 2'])
+    await modal.locator('.primary').click()
     await page.waitForFunction(() =>
       document.querySelector('#rentBasket')?.textContent.includes('320.00 CHF'),
     )
+    assert.equal(await all.isVisible(), false)
+    assert.deepEqual(await page.locator('.rentQty').evaluateAll((els) => els.map((el) => el.value)), ['1', '5', '2'])
     await page.click('[data-next]')
     await page.fill('#askQuote [name=name]', 'Pilote')
     await page.fill('#askQuote [name=email]', 'test@example.invalid')

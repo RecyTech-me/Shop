@@ -660,3 +660,65 @@
     grid-template-columns: 1fr;
   }
 }
+
+.rent-actions {
+  display: grid;
+  gap: 7px;
+}
+.rent [data-rent-all]:not([hidden]) {
+  color: var(--green);
+  background: var(--tint);
+  border-color: var(--green);
+}
+.rent [data-rent-all]:hover {
+  background: var(--green);
+  color: white;
+}
+.rent .rent-all-dialog {
+  width: min(460px, calc(100% - 28px));
+  max-height: 90dvh;
+  border: 1px solid var(--line);
+  padding: clamp(18px, 4vw, 28px);
+  border-radius: 20px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.rent-all-dialog::backdrop {
+  background: #102f2480;
+}
+.rent-all-dialog ul {
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--line);
+}
+.rent-all-dialog li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+.rent-all-dialog li + li {
+  border-top: 1px solid var(--line);
+}
+.rent-all-dialog li strong {
+  white-space: nowrap;
+  padding: 5px 10px;
+  background: var(--tint);
+  color: var(--green);
+  border-radius: 10px;
+}
+.rent-all-dialog .row:last-child {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+@media (max-width: 520px) {
+  .rent-actions:has([data-rent-all]:not([hidden])) {
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 380px) {
+  .rent-all-dialog .row:last-child button {
+    width: 100%;
+  }
+}

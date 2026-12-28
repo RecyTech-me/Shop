@@ -384,6 +384,12 @@ function estimate(db, x) {
     deposit += line.deposit
     groups[i] = line
   }
+  // Include automatic allocations in the remaining quantities shown by “Louer tout”.
+  for (const offer of offers) {
+    const units = items.get(offer.slug).unitList
+    for (const v of offer.variants)
+      v.remaining = units.filter((u) => u.variant === v.id).length
+  }
   const services = {}
   for (const k of ['delivery', 'collection', 'setup'])
     if (x[k] === true) {

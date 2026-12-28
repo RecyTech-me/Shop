@@ -83,7 +83,7 @@ async function openRental(focus) {
       list.innerHTML = r.offers
         .map((o) => {
           const p = products.find((p) => p[6] === o.slug)
-          return `<article class="line row" data-offer="${e(o.slug)}"><a class="photo" href="#produit/${e(o.slug)}" aria-label="Voir ${e(o.name)}">${p ? photo(p) : ''}</a><div class="fill"><a class="rent-offer-link" href="#produit/${e(o.slug)}"><b>${e(o.name)}</b></a><br><small data-avail></small><br><strong data-offer-price></strong> <small data-offer-days></small></div><button data-add="${e(o.slug)}"></button></article>`
+          return `<article class="line row" data-offer="${e(o.slug)}"><a class="photo" href="#produit/${e(o.slug)}" aria-label="Voir ${e(o.name)}">${p ? photo(p) : ''}</a><div class="fill"><a class="rent-offer-link" href="#produit/${e(o.slug)}"><b>${e(o.name)}</b></a><br><small data-avail></small><br><strong data-offer-price></strong> <small data-offer-days></small></div><div class="rent-actions"><button data-add="${e(o.slug)}"></button><button data-rent-all="${e(o.slug)}" aria-haspopup="dialog" hidden>Louer tout</button></div></article>`
         })
         .join('')
       refreshPhotos(list)
@@ -115,6 +115,7 @@ async function openRental(focus) {
       card.querySelector('[data-offer-price]').textContent = rentMoney(o.price)
       card.querySelector('[data-offer-days]').textContent = '/ ' + rentDays(r.days)
       const btn = card.querySelector('[data-add]')
+      card.querySelector('[data-rent-all]').hidden = o.variants.length < 2 || left <= 0 || !o.count
       btn.disabled = left <= 0
       btn.textContent =
         left <= 0
@@ -193,33 +194,81 @@ async function openRental(focus) {
       .join('')
   }
 
-  async function draw(mode = 'all') {
+  function newGroup(o, qty = 1, variant = null) {
+    return {
+      slug: o.slug, qty, variant,
+      language: 'Français', keyboard: 'Français (Suisse)',
+      os: latest.systems[0]?.name, apps: [], extra: '',
+    }
+  }
+
+  async function rentAll(slug) {
+    await inFlight
+    if (!box.isConnected || root.hidden || root.querySelector('dialog[open]') || $('rentError').textContent) return
+    const o = latest.offers.find((offer) => offer.slug === slug)
+    if (!o) return
+    const variants = o.variants.filter((v) => v.remaining)
+    const additions = variants.map((v) => newGroup(o, v.remaining, v.id))
+    const count = additions.reduce((n, g) => n + g.qty, 0)
+    if (!count) return
+    const dialog = document.createElement('dialog')
+    dialog.className = 'rent-all-dialog'
+    dialog.setAttribute('aria-labelledby', 'rentAllTitle')
+    const date = (d) => d.split('-').reverse().join('.')
+    const unitPrice = o.price + (o.pc ? latest.systems[0].price : 0)
+    const amount = unitPrice * count
+    dialog.innerHTML = `<h2 id="rentAllTitle">Confirmer les configurations</h2>
+      <b>${e(o.name)}</b>
+      <p>Du ${date(latest.start)} au ${date(latest.end)} · ${rentDays(latest.days)}</p>
+      ${o.count > count ? '<p>Les groupes déjà ajoutés restent inchangés.</p>' : ''}
+      <ul>${variants.map((v) => `<li><strong>× ${v.remaining}</strong><span>${e(v.label)}</span></li>`).join('')}</ul>
+      <div class="row between"><b>Location estimée</b><strong>${rentMoney(amount)}</strong></div>
+      <p>Caution remboursable · ${rentMoney(o.deposit * count)}</p>
+      ${o.pc ? `<p>Vous pourrez personnaliser le système, la langue et les logiciels de chaque groupe dans le panier.</p>` : ''}
+      <div class="row"><button data-cancel>Annuler</button><button class="primary">Ajouter ${count} appareil${count > 1 ? 's' : ''}</button></div>`
+    root.append(dialog)
+    const close = () => dialog.close()
+    window.addEventListener('hashchange', close)
+    dialog.onclose = () => {
+      window.removeEventListener('hashchange', close)
+      dialog.remove()
+    }
+    dialog.querySelector('[data-cancel]').onclick = close
+    dialog.querySelector('.primary').onclick = async () => {
+      close()
+      const added = await draw('all', { additions, amount, deposit: o.deposit * count })
+      if (added && innerWidth < 760)
+        $('rentBasket')?.scrollIntoView({ block: 'start' })
+    }
+    dialog.showModal()
+  }
+
+  async function draw(mode = 'all', bulk = null) {
     const seq = ++rentSeq
     const run = (async () => {
       try {
-        const r = await shopRequest('rentals', { ...cart, action: 'estimate' })
+        const lines = bulk ? [...cart.lines, ...bulk.additions] : cart.lines
+        const r = await shopRequest('rentals', { ...cart, lines, action: 'estimate' })
         if (seq !== rentSeq || root.hidden || !box.isConnected) return
+        if (bulk) {
+          if (!r.valid || r.total !== latest.total + bulk.amount || r.deposit !== latest.deposit + bulk.deposit) {
+            await draw()
+            notifySaved('Vérifiez les disponibilités et les tarifs. Aucun appareil ajouté.')
+            return
+          }
+          cart.lines = lines
+        }
         latest = r
         $('rentError').textContent = ''
         Object.assign(cart, { start: r.start, end: r.end })
         try {
           sessionStorage.setItem('rental-basket', JSON.stringify(cart))
         } catch {}
-        const add = (o) =>
-          cart.lines.push({
-            slug: o.slug,
-            qty: 1,
-            language: 'Français',
-            keyboard: 'Français (Suisse)',
-            os: r.systems[0]?.name,
-            apps: [],
-            extra: '',
-          })
         if (focus) {
           const o = r.offers.find((p) => p.slug === focus)
           focus = null
           if (o && o.count && !cart.lines.some((g) => g.slug === o.slug)) {
-            add(o)
+            cart.lines.push(newGroup(o))
             return draw('all')
           }
         }
@@ -229,8 +278,14 @@ async function openRental(focus) {
           renderLines(r)
         }
         updateSummary(r)
+        return true
       } catch (err) {
         if (seq !== rentSeq || !box.isConnected) return
+        if (bulk) {
+          await draw()
+          notifySaved(err.message)
+          return
+        }
         $('rentError').innerHTML =
           `<p class="warning">${e(err.message)}</p><button>Réinitialiser la sélection</button>`
         $('rentError').querySelector('button').onclick = () => {
@@ -247,6 +302,7 @@ async function openRental(focus) {
     const btn = ev.target.closest('button')
     if (!btn || !latest) return
     const d = btn.dataset
+    if (d.rentAll) return rentAll(d.rentAll)
     if (d.step) {
       const line = cart.lines[btn.closest('[data-index]').dataset.index]
       line.qty += Number(d.step)
@@ -255,16 +311,7 @@ async function openRental(focus) {
       const line = cart.lines.find((g) => g.slug === d.add)
       if (line && !o.pc) line.qty++
       else if (line) cart.lines.push({ ...line, qty: 1, apps: [...line.apps] })
-      else
-        cart.lines.push({
-          slug: o.slug,
-          qty: 1,
-          language: 'Français',
-          keyboard: 'Français (Suisse)',
-          os: latest.systems[0]?.name,
-          apps: [],
-          extra: '',
-        })
+      else cart.lines.push(newGroup(o))
     } else if (d.del !== undefined) cart.lines.splice(+d.del, 1)
     else if ('next' in d) {
       if (inFlight) await inFlight
