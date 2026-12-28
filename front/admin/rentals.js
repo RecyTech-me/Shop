@@ -828,6 +828,7 @@ function rentalOperations(result, r, e, money, submit) {
               (u) =>
                 u.mode !== 'sale' &&
                 u.slug === r.groups[a.group].slug &&
+                (!r.groups[a.group].variant || u.variant === r.groups[a.group].variant) &&
                 !items.some((it) => it.unit === u.id),
             )
             .map(

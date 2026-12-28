@@ -130,6 +130,10 @@ function reassign(db, r, x, user, free) {
   const data = JSON.parse(old.body),
     g = r.groups[data.group]
   check(free.get(g.slug)?.ids.includes(x.target), 'Ce modèle est indisponible.')
+  check(
+    !g.variant || free.get(g.slug).unitList.some((u) => u.id === x.target && u.variant === g.variant),
+    'Choisissez un appareil de la configuration réservée.',
+  )
   data.before = []
   ;(data.log ??= []).push({
     at: db.now(),

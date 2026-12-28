@@ -548,6 +548,13 @@ test('phase 2: attribution par variante matérielle et création manuelle', (t) 
     [u1, u2],
   )
   assert.equal(specSlots[0].variantLabel, '16 Go RAM · 512 Go SSD')
+  const target = staff({}).units.find((u) =>
+    u.slug === 'product-example' && u.variant !== vid && !slots.some((s) => s.unit === u.id),
+  ).id
+  const swap = { action: 'swap', id: res.createdId, version: 2, target }
+  assert.throws(() => staff({ ...swap, unit: u1 }), /configuration réservée/)
+  const after = staff({ ...swap, unit: slots.find((s) => s.group === 0).unit })
+  assert.ok(after.slots.some((s) => s.unit === target && s.group === 0))
 })
 
 test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling, idempotence)', async (t) => {
