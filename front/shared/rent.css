@@ -530,6 +530,33 @@
   font-size: 13px;
   font-weight: 550;
 }
+.rent .rent-mail-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  margin: 14px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rent .rent-mail-notice svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rent .rent-mail-notice p {
+  margin: 4px 0 0;
+}
 .rent .rent-danger {
   border-color: #e4c2be;
   color: #963d33;

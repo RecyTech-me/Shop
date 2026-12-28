@@ -367,7 +367,8 @@ function rentRequest(root, r) {
       try {
         sessionStorage.removeItem('rental-basket')
       } catch {}
-      box.innerHTML = `<section class="panel"><h2>Demande L-${out.id} enregistrée</h2><p>RecyTech va vérifier votre configuration et les disponibilités. Conservez ce lien privé pour suivre votre demande.</p><a class="pill primary" href="#devis/${out.token}">Suivre ma demande</a></section>`
+      const sentTo = e(f.email.value.trim())
+      box.innerHTML = `<section class="panel"><h2>Demande L-${out.id} enregistrée</h2><p>RecyTech va vérifier votre configuration et les disponibilités. Conservez ce lien privé pour suivre votre demande.</p><div class="rent-mail-notice" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2 8 5 8-5"/></svg><div><strong>E-mail de confirmation envoyé</strong><p>Un récapitulatif a été envoyé à <strong>${sentTo}</strong>. Si vous ne le recevez pas d’ici quelques minutes, pensez à vérifier vos courriers indésirables (spams).</p></div></div><a class="pill primary" href="#devis/${out.token}">Suivre ma demande</a></section>`
     } catch (err) {
       f.querySelector('[role=alert]').textContent = err.message
       btn.disabled = false
