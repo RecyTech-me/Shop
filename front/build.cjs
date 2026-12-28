@@ -115,7 +115,7 @@ build(
   'Boutique',
   shopBody,
   ['shop/shop.css'],
-  ['api', 'configuration', 'catalogue', 'cart', 'checkout', 'tracking', 'service', 'route'].map(
+  ['api', 'configuration', 'catalogue', 'cart', 'checkout', 'tracking', 'service', 'rentals', 'route'].map(
     (x) => 'shop/' + x + '.js',
   ),
   'const pages=' + JSON.stringify(JSON.parse(read('shop/pages.json'))).replaceAll('<', '\\u003c') + ';',

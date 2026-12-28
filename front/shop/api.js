@@ -238,6 +238,8 @@ async function syncStore() {
   sessionOrders.clear()
   for (const record of data.orders) sessionOrders.set(record.ref, record)
   publishedSlugs.clear()
+  rentalOffers = new Map((data.rentals || []).map(x => [x.slug, x]))
+  $('rentLink').hidden = !rentalOffers.size
   const bySlug = new Map(products.map((p) => [p[6], p]))
   for (const p of products) {
     p[4] = 0

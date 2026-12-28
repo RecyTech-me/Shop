@@ -504,3 +504,13 @@
     margin-bottom: 12px;
   }
 }
+@media(max-width:520px){
+ .nav:has(#rentLink:not([hidden])) .cartlabel{display:none}
+ .nav:has(#rentLink:not([hidden])) .cart{padding:0 12px;gap:6px}
+ .nav:has(#rentLink:not([hidden])) .brand{font-size:21px;gap:5px}
+ .nav:has(#rentLink:not([hidden])) .header-right{gap:5px}
+ body.has-shop-admin .nav:has(#rentLink:not([hidden])) .brand{font-size:0}
+}
+@media(max-width:359px){
+ .nav:has(#rentLink:not([hidden])) .brand{font-size:0}
+}

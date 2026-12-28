@@ -95,4 +95,201 @@ function staff(db, x, user) {
     slots: db.all("select * from rental_slots where state!='done'"),
   }
 }
-module.exports = { staff, prepare }
+
+function cheapest(days, [d, w, m]) {
+  const dp = [0]
+  for (let i = 1; i <= days; i++)
+    dp[i] = Math.min(d + dp[i - 1], w + dp[Math.max(0, i - 7)], m + dp[Math.max(0, i - 30)])
+  return dp[days]
+}
+function str(v, max = 100, optional = false) {
+  check(
+    typeof v === 'string' && v.length <= max && (optional || v.trim()),
+    'Champ manquant ou trop long.',
+  )
+  return v.trim()
+}
+function email(v) {
+  check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(v, 240)), 'Adresse e-mail invalide.')
+  return v.trim().toLowerCase()
+}
+function schedule(db, s, start, end) {
+  const items = new Map(),
+    slots = db.all("SELECT unit,start,end,state FROM rental_slots WHERE state!='done'")
+  const archived = new Set(
+    db.one("select 1 from sqlite_master where name='archived_options'")
+      ? db.all('select variant from archived_options').map((x) => x.variant)
+      : [],
+  )
+  for (const u of units(db)) {
+    const p = s['p:' + u.slug]
+    if (!u.published || !p || u.mode === 'sale' || archived.has(u.variant)) continue
+    if (!items.has(u.slug))
+      items.set(u.slug, { ...p, slug: u.slug, name: u.name, ids: [], returns: [] })
+    const item = items.get(u.slug),
+      busy = slots.filter((v) => v.unit === u.id)
+    if (
+      !busy.some(
+        (v) =>
+          v.state === 'repair' ||
+          (v.end < today(db) && v.state !== 'done') ||
+          (v.start <= plus(end, s.gap) && plus(v.end, s.gap) >= start),
+      )
+    )
+      item.ids.push(u.id)
+    if (u.mode === 'both' && busy.length)
+      item.returns.push(
+        busy.some((v) => v.state === 'repair')
+          ? ''
+          : busy
+              .map((v) => plus(v.end, s.gap + 1))
+              .sort()
+              .at(-1),
+      )
+  }
+  return items
+}
+function availability(db) {
+  const t = today(db)
+  return [...schedule(db, config(db), t, t).values()].map(({ slug, returns }) => ({
+    slug,
+    eta: returns.length ? returns.filter((d) => d > t).sort()[0] || 'pending' : null,
+  }))
+}
+function option(row) {
+  const [name, price, ...rules] = row.split('|')
+  return { name, price: Number(price), rules }
+}
+function estimate(db, x, allocate = false) {
+  const s = config(db),
+    now = today(db),
+    start = x.start ?? plus(now, 1),
+    end = x.end ?? plus(start, 6)
+  for (const d of [start, end])
+    check(
+      typeof d === 'string' &&
+        /^\d{4}-\d\d-\d\d$/.test(d) &&
+        Number.isFinite(Date.parse(d)) &&
+        plus(d, 0) === d,
+      'Date invalide.',
+    )
+  const days = 1 + (Date.parse(end) - Date.parse(start)) / day
+  check(start >= now && days > 0 && days <= 366, 'Choisissez une période à venir de 1 à 366 jours.')
+  const items = schedule(db, s, start, end),
+    systems = s.systems.map(option),
+    apps = s.apps.map(option)
+  const offers = [...items.values()].map(({ ids, returns, ...p }) => ({
+    ...p,
+    count: ids.length,
+    price: cheapest(days, p.rates),
+  }))
+  const lines = x.lines ?? []
+  check(Array.isArray(lines) && lines.length <= 60)
+  let total = 0,
+    deposit = 0,
+    valid = true
+  const groups = lines.map((g) => {
+    const p = offers.find((p) => p.slug === g?.slug)
+    check(p, 'Ce modèle ne fait plus partie du parc. Retirez-le du panier.')
+    const qty = number(g.qty, 500, 1),
+      pool = items.get(g.slug).ids
+    const assigned = pool.splice(0, qty)
+    if (assigned.length !== qty) valid = false
+    const line = { slug: p.slug, name: p.name, qty, deposit: p.deposit * qty }
+    let unit = p.price
+    if (p.pc) {
+      const os = systems.find((o) => o.name === g.os)
+      check(os, 'Choisissez un système disponible.')
+      unit += os.price
+      check(Array.isArray(g.apps) && new Set(g.apps).size === g.apps.length)
+      const review = []
+      for (const name of g.apps) {
+        const app = apps.find((a) => a.name === name)
+        check(app && !app.rules.includes('-' + os.name), 'Logiciel incompatible.')
+        if (app.rules.includes('?' + os.name)) review.push(name)
+        else unit += app.price
+      }
+      Object.assign(line, {
+        os: g.os,
+        language: str(g.language),
+        keyboard: str(g.keyboard),
+        apps: g.apps,
+        review,
+        extra: str(g.extra || '', 500, true),
+      })
+    }
+    line.price = unit * qty
+    total += line.price
+    deposit += line.deposit
+    if (allocate) line.ids = assigned
+    return line
+  })
+  const services = {}
+  for (const k of ['delivery', 'collection', 'setup'])
+    if (x[k] === true) {
+      services[k] = s[k]
+      total += s[k]
+    }
+  return {
+    now,
+    start,
+    end,
+    days,
+    offers,
+    systems,
+    apps,
+    groups,
+    total,
+    deposit,
+    services,
+    fees: { delivery: s.delivery, collection: s.collection, setup: s.setup },
+    valid: valid && !!groups.length,
+  }
+}
+function publicApi(db, x) {
+  if (x.action === 'request') return request(db, x)
+  if (x.action === 'estimate') return estimate(db, x)
+  if (x.action === 'alert') {
+    check(
+      availability(db).some((p) => p.slug === x.slug && p.eta),
+      'Aucun retour prévu.',
+    )
+    db.run('insert or ignore into rental_alerts values(?,?)', x.slug, email(x.email))
+    return { ok: true }
+  }
+  check(false)
+}
+module.exports = { staff, prepare, publicApi, availability, estimate, cheapest }
+
+function request(db, x) {
+  const { groups, start, end, services, total, deposit, valid } = estimate(db, x)
+  check(valid, 'Vérifiez les quantités disponibles.', 409)
+  check(
+    total === x.total && deposit === x.deposit,
+    'Les tarifs ont changé. Actualisez votre estimation.',
+    409,
+  )
+  const contact = {
+    name: str(x.name, 100),
+    email: email(x.email),
+    address: str(x.address || '', 400, !(x.delivery || x.collection || x.setup)),
+    note: str(x.note, 600, true),
+  }
+  const body = { groups, start, end, services, total, deposit, contact, history: [] }
+  const token = require('./account.cjs').token()
+  const id = db.run(
+    "insert into rentals(token,status,created,body) values(?,'request',?,?)",
+    token,
+    db.now(),
+    JSON.stringify(body),
+  ).lastInsertRowid
+  db.event('customer', 'rental-request', id)
+  db.run(
+    'insert into rental_mail(recipient,subject,body,created) values(?,?,?,?)',
+    contact.email,
+    'Demande L-' + id,
+    'Votre demande est enregistrée. Suivi : /#devis/' + token,
+    db.now(),
+  )
+  return { id, token }
+}

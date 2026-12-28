@@ -1,0 +1,218 @@
+let rentalOffers = new Map(),
+  rentCart = { lines: [] },
+  rentSeq = 0
+try {
+  const saved = JSON.parse(sessionStorage.getItem('rental-basket'))
+  if (saved?.lines) rentCart = saved
+} catch {}
+const rentMoney = (n) => format(n / 100)
+function rentETA(slug) {
+  const d = rentalOffers.get(slug)?.eta
+  if (!d || d === 'pending') return 'En location · retour à confirmer'
+  const n = Math.ceil((Date.parse(d) - Date.now()) / 86400000)
+  return (
+    'Retour estimé ' +
+    (n > 0 ? 'dans ' + n + ' j' : 'prochainement') +
+    ' · ' +
+    d.slice(5).split('-').reverse().join('.')
+  )
+}
+function rentalDetail(p) {
+  const box = $('rentDetail'),
+    slug = p[6],
+    offer = rentalOffers.get(slug)
+  box.hidden = !offer
+  if (!offer) return
+  box.innerHTML =
+    (!p[4] && offer.eta
+      ? `<form class="panel"><strong>${escapeHTML(rentETA(slug))}</strong><p>Recevez un e-mail dès que ce modèle revient en vente.</p><div class="row"><label class="fill">E-mail<input required type="email" name="email" autocomplete="email"></label><button>Me prévenir</button></div><p role="status"></p></form>`
+      : '') + `<a href="#location/${escapeHTML(slug)}" class="pill">Louer ce modèle →</a>`
+  box.onsubmit = async (ev) => {
+    ev.preventDefault()
+    const f = ev.target
+    try {
+      await shopRequest('rentals', { action: 'alert', slug, email: f.email.value })
+      f.textContent = 'Alerte enregistrée.'
+    } catch (err) {
+      f.querySelector('[role=status]').textContent = err.message
+    }
+  }
+}
+const rentServices = {
+  delivery: 'Livraison par RecyTech',
+  collection: 'Récupération par RecyTech',
+  setup: 'Installation sur place',
+}
+async function openRental(focus) {
+  const root = $('rentalPage'),
+    e = escapeHTML,
+    cart = rentCart
+  root.hidden = false
+  window.scrollTo(0, 0)
+  document.title = 'Location · RecyTech'
+  root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. RecyTech confirme votre demande sur devis.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
+  const box = $('rentContent')
+  async function draw() {
+    const seq = ++rentSeq
+    const opened = [...box.querySelectorAll('details[open]')].map((d) => d.id)
+    try {
+      const r = await shopRequest('rentals', { ...cart, action: 'estimate' })
+      if (seq !== rentSeq || root.hidden || !box.isConnected) return
+      $('rentError').textContent = ''
+      Object.assign(cart, { start: r.start, end: r.end })
+      try {
+        sessionStorage.setItem('rental-basket', JSON.stringify(cart))
+      } catch {}
+      const add = (o) =>
+        cart.lines.push({
+          slug: o.slug,
+          qty: 1,
+          language: 'Français',
+          keyboard: 'Français (Suisse)',
+          os: r.systems[0]?.name,
+          apps: [],
+          extra: '',
+        })
+      if (focus) {
+        const o = r.offers.find((p) => p.slug === focus)
+        focus = null
+        if (o && o.count && !cart.lines.some((g) => g.slug === o.slug)) {
+          add(o)
+          return draw()
+        }
+      }
+      const used = (slug) => cart.lines.reduce((a, g) => a + (g.slug === slug ? g.qty : 0), 0)
+      const cards = r.offers
+        .map((o) => {
+          const p = products.find((p) => p[6] === o.slug),
+            left = o.count - used(o.slug)
+          return `<article class="line row"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small>${o.count ? o.count + ' disponible' + (o.count > 1 ? 's' : '') : 'Indisponible sur ces dates'}</small><br><strong>${rentMoney(o.price)}</strong> <small>/ ${r.days} j</small></div><button data-add="${e(o.slug)}" ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? (o.count ? 'Ajouté' : 'Indisponible') : used(o.slug) ? '+ Groupe' : '+ Ajouter'}</button></article>`
+        })
+        .join('')
+      function details(g, i) {
+        const o = r.offers.find((p) => p.slug === g.slug),
+          line = r.groups[i]
+        return `<div class="line" data-index="${i}"><div class="row between"><b>${e(o.name)}</b><button data-del="${i}" aria-label="Retirer ${e(o.name)}">Retirer</button></div>
+ <div class="row between"><label>Quantité<input class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"></label><strong>${rentMoney(line.price)}</strong></div>
+ ${used(g.slug) > o.count ? `<p class="warning">Seulement ${o.count} disponible(s) à ces dates.</p>` : ''}
+ ${
+   o.pc
+     ? `<details id="config${i}" ${opened.includes('config' + i) ? 'open' : ''}><summary>${e(g.os)} · ${e(g.language)} · Personnaliser</summary>
+ <label>Système<select data-key="os">${r.systems.map((os) => `<option value="${e(os.name)}" ${os.name === g.os ? 'selected' : ''}>${e(os.name)} ${os.price ? ' + ' + rentMoney(os.price) : ''}</option>`).join('')}</select></label>
+ <div class="grid"><label>Langue<input data-key="language" maxlength="100" value="${e(g.language)}"></label><label>Clavier (logiciel uniquement)<input data-key="keyboard" maxlength="100" value="${e(g.keyboard)}"></label></div><p>Les inscriptions sur les touches restent inchangées.</p>
+ ${r.apps.map((a) => `<label class="line"><input type="checkbox" data-app="${e(a.name)}" ${g.apps.includes(a.name) ? 'checked' : ''} ${a.rules.includes('-' + g.os) ? 'disabled' : ''}> ${e(a.name)} · ${a.rules.includes('-' + g.os) ? 'Incompatible' : a.rules.includes('?' + g.os) ? 'Sur devis' : a.price ? rentMoney(a.price) + ' / appareil' : 'Inclus'}</label>`).join('')}
+ <label>Autres logiciels sur devis<textarea maxlength="500" data-key="extra">${e(g.extra)}</textarea></label>
+ </details>`
+     : ''
+ }</div>`
+      }
+      box.innerHTML = `<div class="panel row"><label class="fill">Début<input type="date" min="${r.now}" value="${r.start}" data-date="start"></label><label class="fill">Retour inclus<input type="date" min="${r.start}" value="${r.end}" data-date="end"></label><span class="badge">${r.days} jour${r.days > 1 ? 's' : ''}</span></div>
+ <div class="rentLayout"><section class="panel"><h2>Matériel</h2>${cards || '<p>Aucun matériel proposé en ce moment.</p>'}</section>
+ <section class="panel" id="rentBasket"><h2>Votre location</h2>${cart.lines.map(details).join('') || '<p>Ajoutez un article pour obtenir une estimation.</p>'}
+ ${
+   cart.lines.length
+     ? `<details id="rentTransport" ${opened.includes('rentTransport') ? 'open' : ''}><summary>Retrait, retour et installation</summary><p>Par défaut, retrait et retour chez RecyTech.</p>${Object.entries(
+         rentServices,
+       )
+         .map(
+           ([k, l]) =>
+             `<label><input type="checkbox" data-service="${k}" ${cart[k] ? 'checked' : ''}> ${l} · ${rentMoney(r.fees[k])}</label>`,
+         )
+         .join('')}</details>
+ <div class="line"><div class="row between"><b>Estimation</b><h2>${rentMoney(r.total)}</h2></div>${r.groups.some((g) => g.extra || g.review?.length) ? '<p>Hors logiciels à chiffrer sur devis.</p>' : ''}<p>Caution remboursable · ${rentMoney(r.deposit)}</p></div>
+ <button class="primary" data-next ${r.valid ? '' : 'disabled'}>Continuer vers le devis →</button>`
+     : ''
+ }</section></div>`
+      refreshPhotos(box)
+      box.onclick = (ev) => {
+        const btn = ev.target.closest('button')
+        if (!btn) return
+        const d = btn.dataset
+        if (d.add) add(r.offers.find((o) => o.slug === d.add))
+        else if (d.del !== undefined) cart.lines.splice(+d.del, 1)
+        else if ('next' in d) return rentRequest(root, r)
+        else return
+        draw().then(() => {
+          if (d.add && innerWidth < 760) $('rentBasket')?.scrollIntoView({ block: 'start' })
+        })
+      }
+      box.oninput = (ev) => {
+        const t = ev.target
+        if (['text', 'textarea'].includes(t.type) && t.dataset.key)
+          cart.lines[t.closest('[data-index]').dataset.index][t.dataset.key] = t.value
+      }
+      box.onchange = (ev) => {
+        const t = ev.target,
+          d = t.dataset
+        if (d.date) {
+          if (!t.value) return
+          cart[d.date] = t.value
+          if (cart.end < cart.start) cart.end = cart.start
+        } else if (d.service) cart[d.service] = t.checked
+        else {
+          const g = cart.lines[t.closest('[data-index]').dataset.index]
+          if (d.app) g.apps = t.checked ? [...g.apps, d.app] : g.apps.filter((a) => a !== d.app)
+          if (d.key === 'qty') g.qty = Math.max(1, Math.min(500, Math.round(+t.value)))
+          if (d.key === 'os') {
+            g.os = t.value
+            const old = g.apps
+            g.apps = old.filter(
+              (name) => !r.apps.find((a) => a.name === name).rules.includes('-' + g.os),
+            )
+            if (old.length !== g.apps.length)
+              notifySaved('Logiciels incompatibles retirés du groupe.')
+          }
+          if (['keyboard', 'language', 'extra'].includes(d.key)) {
+            sessionStorage.setItem('rental-basket', JSON.stringify(cart))
+            return
+          }
+        }
+        draw()
+      }
+    } catch (err) {
+      if (!box.isConnected) return
+      $('rentError').innerHTML =
+        `<p class="warning">${e(err.message)}</p><button>Réinitialiser la sélection</button>`
+      $('rentError').querySelector('button').onclick = () => {
+        rentCart = { lines: [] }
+        openRental()
+      }
+    }
+  }
+  await draw()
+}
+
+function rentRequest(root, r) {
+  const e = escapeHTML,
+    box = $('rentContent')
+  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2><p>${r.groups.map((g) => g.qty + ' × ' + e(g.name)).join(' · ')} · ${r.days} j · ${rentMoney(r.total)} estimés</p>
+ <div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
+ ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
+ <label>Précisions (facultatif)<textarea name="note" maxlength="600"></textarea></label>
+ <p>Le matériel sera bloqué à l’envoi du devis par RecyTech. Aucun paiement maintenant.</p>
+ <div class="row"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary">Envoyer la demande</button></div><p role="alert"></p></form>`
+  box.onclick = box.oninput = box.onchange = null
+  $('rentBack').onclick = () => openRental()
+  $('askQuote').onsubmit = async (ev) => {
+    ev.preventDefault()
+    const f = ev.target,
+      btn = f.querySelector('.primary')
+    btn.disabled = true
+    try {
+      const out = await shopRequest('rentals', {
+        ...rentCart,
+        ...Object.fromEntries(new FormData(f)),
+        action: 'request',
+        total: r.total,
+        deposit: r.deposit,
+      })
+      rentCart = { lines: [] }
+      sessionStorage.removeItem('rental-basket')
+      box.innerHTML = `<section class="panel"><h2>Demande L-${out.id} enregistrée</h2><p>RecyTech va vérifier votre configuration et les disponibilités. Conservez ce lien privé pour suivre votre demande.</p><a class="pill primary" href="#devis/${out.token}">Suivre ma demande</a></section>`
+    } catch (err) {
+      f.querySelector('[role=alert]').textContent = err.message
+      btn.disabled = false
+    }
+  }
+  window.scrollTo(0, 0)
+}

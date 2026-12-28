@@ -236,6 +236,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
       url === '/api/admin/product' &&
       req.headers['content-type']?.startsWith('multipart/form-data;')
     let input = post && !uploading ? await body(req) : {}
+    if (url === '/api/rentals' && post) {
+      limit('rental:' + (require('./traffic.cjs').clientIp(req) || 'local'), 180)
+      return json(db.transaction(() => rentals.publicApi(db, input)))
+    }
     if (url === '/api/admin/login' && post) {
       const clientKey = digest(require('./traffic.cjs').clientIp(req) || 'local').slice(0, 16)
       limit('login:' + clientKey, 5)
@@ -487,6 +491,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           }
           const issuerInfo = require('./admin-settings.cjs').issuer(db)
           return {
+            rentals: rentals.availability(db),
             admin: adminInfo,
             bank: issuerInfo.iban
               ? {

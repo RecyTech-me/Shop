@@ -31,7 +31,7 @@ function render() {
   let matches = products.map(listingProduct).filter(
     (x) =>
       (!active || active === x[2]) &&
-      x[4] > 0 &&
+      (x[4] > 0 || (rentalOffers.get(x[6])?.eta && !min && !max)) &&
       (!query ||
         normalizeText(
           x[0] +
@@ -87,8 +87,8 @@ function render() {
           '<span class="price">' +
           format(p[3]) +
           '</span></div><div class="stock"><span class="dot"></span>' +
-          escapeHTML(p[4]) +
-          ' en stock</div></div><span class="arrow" aria-hidden="true">' +
+          (p[4] ? escapeHTML(p[4]) + ' en stock' : rentETA(p[6])) +
+          '</div></div><span class="arrow" aria-hidden="true">' +
           svg('arrow') +
           '</span></div></div></a>',
       )
@@ -274,6 +274,7 @@ function updatePurchase() {
     stock = getAvailable(currentProduct, v)
   quantity = Math.min(Math.max(quantity, 1), Math.max(stock, 1))
   $('unitPrice').textContent = format(productPrice())
+  rentalDetail(currentProduct)
   $('detailStock').textContent = stock
     ? v.orderLimit
       ? '1 par configuration et par commande'
