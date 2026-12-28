@@ -217,8 +217,12 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
   const server = start(db, 0)
   await once(server, 'listening')
   const url = 'http://127.0.0.1:' + server.address().port
-  const browser = await chromium.launch()
+  let browser
   try {
+    browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+      chromiumSandbox: true,
+    })
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'fr-CH' })
     page.setDefaultTimeout(5000)
     const errors = []
@@ -260,7 +264,7 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     assert.equal(await page.isDisabled('#addButton'), true)
     assert.deepEqual(errors, [])
   } finally {
-    await browser.close()
+    await browser?.close()
     await new Promise((resolve) => server.close(resolve))
   }
 })
@@ -774,8 +778,12 @@ test('statistiques et CSV par date suisse de règlement et solde de caution', as
   await require('../account.cjs').configure(db, password)
   const server = require('../server.cjs').start(db, 0)
   await require('node:events').once(server, 'listening')
-  const browser = await require('../../front/node_modules/playwright').chromium.launch()
+  let browser
   try {
+    browser = await require('../../front/node_modules/playwright').chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+      chromiumSandbox: true,
+    })
     const page = await browser.newPage()
     page.setDefaultTimeout(5000)
     await page.goto('http://127.0.0.1:' + server.address().port + '/admin#statistiques')
@@ -798,7 +806,7 @@ test('statistiques et CSV par date suisse de règlement et solde de caution', as
     assert.match(csv, /"320.00";"170.00";"30.00"/)
     await period('2027-03-01', '2027-03-31', ['-50.00 CHF', '0.00 CHF', '0.00 CHF'])
   } finally {
-    await browser.close()
+    await browser?.close()
     await new Promise((resolve) => server.close(resolve))
   }
 })
