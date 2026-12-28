@@ -436,7 +436,7 @@ function productEditor(list, item, pack) {
     maxLength: 80,
     disabled: !!item,
   })
-  const category = field(fields, 'Catégorie', '', { disabled: !!item || pack }, 'select')
+  const category = field(fields, 'Catégorie boutique', '', { disabled: !!item || pack }, 'select')
   data.categories.forEach((title, i) => {
     if (i && (pack || i < data.categories.length - 1)) category.add(new Option(title, i))
   })
@@ -466,6 +466,8 @@ function productEditor(list, item, pack) {
     updateWeight()
   }
   const baseWeight = () => (grams?.value ? grams.valueAsNumber : 0)
+  if (data.tags.length)
+    fields.append(el('p', 'Étiquettes internes (administration uniquement)', 'wide'))
   const tags = data.tags.map((tag) => {
     const label = el('label', tag, 'co-check')
     const box = Object.assign(el('input'), {

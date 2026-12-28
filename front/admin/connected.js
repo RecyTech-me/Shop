@@ -394,7 +394,7 @@ function drawConnectedTags() {
   const box = $('tagsRows')
   box.replaceChildren()
   if (!data?.tags?.length) {
-    box.append(el('p', 'Aucune catégorie complémentaire.', 'rt-history-empty'))
+    box.append(el('p', 'Aucune étiquette interne.', 'rt-history-empty'))
     return
   }
   for (const tag of data.tags) {
@@ -414,12 +414,12 @@ function drawConnectedTags() {
           'Supprimer',
           () => {
             const msg = count
-              ? 'Supprimer la catégorie « ' +
+              ? 'Supprimer l’étiquette « ' +
                 tag +
                 ' » ? Elle sera retirée de ' +
                 count +
                 (count === 1 ? ' fiche.' : ' fiches.')
-              : 'Supprimer la catégorie « ' + tag + ' » ?'
+              : 'Supprimer l’étiquette « ' + tag + ' » ?'
             if (confirm(msg)) api('category', { action: 'delete', tag })
           },
           'link-delete',

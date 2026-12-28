@@ -73,14 +73,17 @@
 <dialog id="categoriesDialog" aria-labelledby="tagsTitle">
   <form class="co-panel" id="tagsForm">
     <div class="co-heading">
-      <h2 id="tagsTitle">Catégories complémentaires</h2>
+      <h2 id="tagsTitle">Étiquettes internes</h2>
       <button type="button" class="pref-link" id="closeTags">Fermer</button>
     </div>
-    <p>Ajoutez des catégories aux fiches sans changer le type de matériel ni ses options.</p>
+    <p>
+      Classez vos fiches dans l’administration (filtres internes uniquement, sans effet sur les
+      catégories de la boutique publique).
+    </p>
     <div id="tagsRows"></div>
     <div class="co-fields">
       <label class="wide"
-        >Nouvelle catégorie<input required maxlength="50" id="tagName" placeholder="Ex. Bureautique"
+        >Nouvelle étiquette<input required maxlength="50" id="tagName" placeholder="Ex. Bureautique"
       /></label>
     </div>
     <p id="tagsError" role="status"></p>
