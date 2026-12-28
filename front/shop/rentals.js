@@ -5,6 +5,7 @@ try {
   const saved = JSON.parse(sessionStorage.getItem('rental-basket'))
   if (saved?.lines) rentCart = saved
 } catch {}
+const rentDays = (days) => days + (days === 1 ? ' jour' : ' jours')
 const rentMoney = (n) => format(n / 100)
 function rentETA(slug) {
   const d = rentalOffers.get(slug)?.eta
@@ -28,7 +29,7 @@ function rentalDetail(p) {
     (!p[4] && offer.eta
       ? `<form class="panel"><strong>${escapeHTML(rentETA(slug))}</strong><p>Recevez un e-mail dès que ce modèle revient en vente.</p><div class="row"><label class="fill">E-mail<input required type="email" name="email" autocomplete="email"></label><button>Me prévenir</button></div><p role="status"></p></form>`
       : '') +
-    `<a href="#location/${escapeHTML(slug)}" class="pill">Louer ce modèle · ${rentMoney(offer.dayRate)} / jour →</a>`
+    `<a href="#location/${escapeHTML(slug)}" class="pill">Louer ce modèle · ${rentMoney(offer.dayRate)} / jour ${svg('arrow')}</a>`
   box.onsubmit = async (ev) => {
     ev.preventDefault()
     const f = ev.target
@@ -53,7 +54,7 @@ async function openRental(focus) {
   root.onclick = null
   window.scrollTo(0, 0)
   document.title = 'Location · RecyTech'
-  root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. RecyTech confirme votre demande sur devis.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
+  root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. RecyTech confirme votre demande sur devis.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
   const box = $('rentContent')
   async function draw() {
     const seq = ++rentSeq
@@ -91,18 +92,18 @@ async function openRental(focus) {
         .map((o) => {
           const p = products.find((p) => p[6] === o.slug),
             left = o.count - used(o.slug)
-          return `<article class="line row"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small>${o.count ? o.count + ' disponible' + (o.count > 1 ? 's' : '') : 'Indisponible sur ces dates'}</small><br><strong>${rentMoney(o.price)}</strong> <small>/ ${r.days} j</small></div><button data-add="${e(o.slug)}" ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? (o.count ? 'Ajouté' : 'Indisponible') : used(o.slug) ? (o.pc ? '+ Groupe' : '+ 1') : '+ Ajouter'}</button></article>`
+          return `<article class="line row"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small>${o.count ? o.count + ' disponible' + (o.count > 1 ? 's' : '') : 'Indisponible sur ces dates'}</small><br><strong>${rentMoney(o.price)}</strong> <small>/ ${rentDays(r.days)}</small></div><button data-add="${e(o.slug)}" ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? (o.count ? 'Ajouté' : 'Indisponible') : used(o.slug) ? (o.pc ? '+ Groupe' : '+ 1') : '+ Ajouter'}</button></article>`
         })
         .join('')
       function details(g, i) {
         const o = r.offers.find((p) => p.slug === g.slug),
           line = r.groups[i]
         return `<div class="line" data-index="${i}"><div class="row between"><b>${e(o.name)}${cart.lines.filter((x) => x.slug === g.slug).length > 1 ? ' · Groupe ' + (i + 1) : ''}</b><button data-del="${i}" aria-label="Retirer ${e(o.name)}">Retirer</button></div>
- <div class="row between"><label>Quantité<input class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"></label><div><strong>${rentMoney(line.price)}</strong><br><small>Caution · ${rentMoney(line.deposit)}</small></div></div>
+ <div class="row between rentAmounts"><div class="quantity"><button type="button" aria-label="Réduire la quantité" data-step="-1" ${g.qty === 1 ? 'disabled' : ''}>−</button><input aria-label="Quantité de ${e(o.name)}" class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"><button type="button" aria-label="Augmenter la quantité" data-step="1" ${used(g.slug) >= o.count ? 'disabled' : ''}>+</button></div><div><strong>${rentMoney(line.price)}</strong><br><small>Caution · ${rentMoney(line.deposit)}</small></div></div>
  ${used(g.slug) > o.count ? `<p class="warning">Seulement ${o.count} disponible(s) à ces dates.</p>` : ''}
  ${
    o.pc
-     ? `<details id="config${i}" ${opened.includes('config' + i) ? 'open' : ''}><summary>${e(g.os)} · <span data-language>${e(g.language)}</span> · Personnaliser</summary>
+     ? `<details id="config${i}" ${opened.includes('config' + i) ? 'open' : ''}><summary class="control"><span>${e(g.os)} · <span data-language>${e(g.language)}</span> · Personnaliser</span></summary>
  <label>Système<select data-key="os">${r.systems.map((os) => `<option value="${e(os.name)}" ${os.name === g.os ? 'selected' : ''}>${e(os.name)} ${os.price ? ' + ' + rentMoney(os.price) : ''}</option>`).join('')}</select></label>
  <div class="grid"><label>Langue<input data-key="language" maxlength="100" value="${e(g.language)}"></label><label>Clavier (logiciel uniquement)<input data-key="keyboard" maxlength="100" value="${e(g.keyboard)}"></label></div><p>Les inscriptions sur les touches restent inchangées.</p>
  ${r.apps.map((a) => `<label class="line"><input type="checkbox" data-app="${e(a.name)}" ${g.apps.includes(a.name) ? 'checked' : ''} ${a.rules.includes('-' + g.os) ? 'disabled' : ''}> ${e(a.name)} · ${a.rules.includes('-' + g.os) ? 'Incompatible' : a.rules.includes('?' + g.os) ? 'Sur devis' : a.price ? rentMoney(a.price) + ' / appareil' : 'Inclus'}</label>`).join('')}
@@ -111,29 +112,33 @@ async function openRental(focus) {
      : ''
  }</div>`
       }
-      box.innerHTML = `<div class="panel row"><label class="fill">Début<input type="date" min="${r.now}" value="${r.start}" data-date="start"></label><label class="fill">Retour inclus<input type="date" min="${r.start}" value="${r.end}" data-date="end"></label><span class="badge">${r.days} jour${r.days > 1 ? 's' : ''}</span></div>
+      box.innerHTML = `<div class="panel rentDates"><label>Début<input type="date" min="${r.now}" value="${r.start}" data-date="start"></label><label>Retour inclus<input type="date" min="${r.start}" value="${r.end}" data-date="end"></label><span class="rentDuration">Durée<output aria-live="polite">${rentDays(r.days)}</output></span></div>
  <div class="rentLayout"><section class="panel"><h2>Matériel</h2>${cards || '<p>Aucun matériel proposé en ce moment.</p>'}</section>
  <section class="panel" id="rentBasket"><h2>Votre location</h2>${cart.lines.map(details).join('') || '<p>Ajoutez un article pour obtenir une estimation.</p>'}
  ${
    cart.lines.length
-     ? `<details id="rentTransport" ${opened.includes('rentTransport') ? 'open' : ''}><summary>Retrait, retour et installation</summary><p>Par défaut, retrait et retour chez RecyTech.</p>${Object.entries(
+     ? `<details id="rentTransport" ${opened.includes('rentTransport') ? 'open' : ''}><summary class="control">Retrait, retour et installation</summary><p>Par défaut, retrait et retour chez RecyTech.</p>${Object.entries(
          rentServices,
        )
          .map(
            ([k, l]) =>
-             `<label><input type="checkbox" data-service="${k}" ${cart[k] ? 'checked' : ''}> ${l} · ${rentMoney(r.fees[k])}</label>`,
+             `<label><input type="checkbox" data-service="${k}" ${cart[k] ? 'checked' : ''}> <span>${l}</span><span>${r.fees[k] ? rentMoney(r.fees[k]) : "Inclus"}</span></label>`,
          )
          .join('')}</details>
- <div class="line"><div class="row between"><b>Estimation</b><h2>${rentMoney(r.total)}</h2></div><p data-review ${r.groups.some((g) => g.extra || g.review?.length) ? '' : 'hidden'}>Hors logiciels à chiffrer sur devis.</p><p>Caution remboursable · ${rentMoney(r.deposit)}</p></div>
- <button class="primary" data-next ${r.valid ? '' : 'disabled'}>Continuer vers le devis →</button>`
+ <div class="line"><div class="row between basket-total"><b>Estimation</b><strong>${rentMoney(r.total)}</strong></div><p data-review ${r.groups.some((g) => g.extra || g.review?.length) ? '' : 'hidden'}>Hors logiciels à chiffrer sur devis.</p><p>Caution remboursable · ${rentMoney(r.deposit)}</p></div>
+ <button class="primary basket-next" data-next ${r.valid ? '' : 'disabled'}>Continuer vers le devis ${svg('arrow')}</button>`
      : ''
  }</section></div>`
       refreshPhotos(box)
+
       box.onclick = (ev) => {
         const btn = ev.target.closest('button')
         if (!btn) return
         const d = btn.dataset
-        if (d.add) {
+        if (d.step) {
+          const line = cart.lines[btn.closest('[data-index]').dataset.index]
+          line.qty += Number(d.step)
+        } else if (d.add) {
           const o = r.offers.find((o) => o.slug === d.add)
           const line = cart.lines.find((g) => g.slug === d.add)
           if (line && !o.pc) line.qty++
@@ -155,9 +160,14 @@ async function openRental(focus) {
         const t = ev.target,
           d = t.dataset
         if (d.date) {
-          if (!t.value) return
+          if (!t.value) {
+            t.value = cart[d.date]
+            return
+          }
           cart[d.date] = t.value
           if (cart.end < cart.start) cart.end = cart.start
+          const duration = 1 + (Date.parse(cart.end) - Date.parse(cart.start)) / 86400000
+          box.querySelector('.rentDuration output').textContent = rentDays(duration)
         } else if (d.service) cart[d.service] = t.checked
         else {
           const g = cart.lines[t.closest('[data-index]').dataset.index]
@@ -219,12 +229,12 @@ function rentRequest(root, r) {
         extra: rentCart.lines[i].extra,
       })
   })
-  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'request', label: r.days + ' j' }, e, rentMoney)}
+  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'request', label: rentDays(r.days) }, e, rentMoney)}
  <div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
  ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
  <label>Précisions (facultatif)<textarea name="note" maxlength="600"></textarea></label>
  <p>Le matériel sera bloqué à l’envoi du devis par RecyTech. Aucun paiement maintenant.</p>
- <div class="row"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary">Envoyer la demande</button></div><p role="alert"></p></form>`
+ <div class="row"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary basket-save">Envoyer la demande</button></div><p role="alert"></p></form>`
   box.onclick = box.oninput = box.onchange = null
   $('rentBack').onclick = () => openRental()
   $('askQuote').onsubmit = async (ev) => {
@@ -261,7 +271,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
     const r = await shopRequest('rentals', { token, action, version, ...extra })
     if (location.hash !== '#devis/' + token) return
     document.title = 'Location L-' + r.id + ' · RecyTech'
-    root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
+    root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
  ${r.status === 'quote' ? `<label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p>Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p>` : ''}
 ${r.status === 'due' ? '<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><button class="primary" data-answer="submitted">Simuler un paiement</button>' : ''}
 ${r.status === 'quote' ? '<div class="row"><button class="primary" data-answer="accept">Accepter le devis</button><button data-answer="decline">Refuser</button></div>' : ''}</section>`

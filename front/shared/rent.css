@@ -31,8 +31,8 @@
 }
 .rent .panel {
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: white;
+  border-radius: 20px;
+  background: var(--white);
   padding: 20px;
   margin-block: 14px;
   min-width: 0;
@@ -57,7 +57,7 @@
   padding: 10px;
   border-radius: 10px;
   border: 1px solid #aebfb4;
-  background: white;
+  background: var(--white);
   color: var(--ink);
   width: 100%;
   margin-top: 5px;
@@ -74,7 +74,7 @@
 .rent-link {
   border: 1px solid var(--line);
   border-radius: 30px;
-  background: white;
+  background: var(--white);
   color: var(--ink);
   padding: 10px 16px;
   font-weight: 700;
@@ -96,9 +96,9 @@
 }
 .rent .primary,
 .rent .active {
-  background: var(--ink);
-  color: white;
-  border-color: var(--ink);
+  background: var(--green);
+  color: var(--white);
+  border-color: var(--green);
 }
 .rent button:disabled {
   opacity: 0.5;
@@ -126,8 +126,8 @@
   font-weight: 700;
 }
 .rent .warning {
-  background: #fff1b6;
-  color: #604814;
+  background: var(--yellow);
+  color: var(--ink);
   border-radius: 12px;
   padding: 10px;
 }
@@ -186,13 +186,13 @@
   object-fit: contain;
 }
 .rent .rentQty {
-  max-width: 90px;
+  max-width: 52px;
 }
 #rentDetail {
   padding: 10px 0;
 }
 #rentalPage h1 {
-  margin-top: 16px;
+  margin-top: 0;
 }
 #rentBasket {
   scroll-margin-top: 100px;
@@ -313,5 +313,184 @@
   .rent .rentTabs .pill {
     font-size: 12px;
     padding: 8px;
+  }
+}
+
+.rent .primary {
+  border-radius: 12px;
+  min-height: 46px;
+  font-size: 15px;
+}
+.rent .primary:not(:disabled):hover {
+  background: #095f39;
+  color: var(--white);
+}
+.rent .back-link {
+  margin-bottom: 14px;
+}
+.rent summary {
+  list-style: none;
+}
+.rent summary::-webkit-details-marker {
+  display: none;
+}
+.rent summary::marker {
+  content: '';
+}
+.rent summary.control {
+  justify-content: space-between;
+  background: var(--white);
+  border-radius: 12px;
+  font-size: 14px;
+  min-height: 46px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.rent summary.control::after {
+  content: '+';
+  display: grid;
+  place-items: center;
+  font: 700 19px/1 var(--body);
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--green);
+}
+.rent details[open] > summary.control::after {
+  content: '−';
+}
+.rent summary.control:hover,
+.rent details[open] > summary.control {
+  border-color: var(--green);
+  color: var(--green);
+}
+.rentDates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(112px, auto);
+  gap: 16px;
+  align-items: end;
+}
+.rentDuration {
+  font-size: 14px;
+  font-weight: 650;
+}
+.rentDuration output {
+  display: grid;
+  place-items: center;
+  margin-top: 5px;
+  min-height: 46px;
+  padding: 0 12px;
+  font: 750 17px/1.2 var(--heading);
+  color: var(--green);
+  background: var(--tint);
+  border-radius: 10px;
+}
+.rent .quantity button {
+  padding: 0;
+  border: 0;
+  color: var(--green);
+  font-size: 20px;
+  background: transparent;
+}
+.rent .quantity input.rentQty {
+  text-align: center;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font-weight: 750;
+  appearance: textfield;
+}
+.rentQty::-webkit-inner-spin-button {
+  appearance: none;
+}
+.rent .pill svg {
+  width: 16px;
+  height: 16px;
+}
+.rent .basket-total {
+  margin: 12px 0;
+}
+@media (max-width: 600px) {
+  .rentDates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rentDates input[type='date'] {
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  .rentDuration {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rentDuration output {
+    min-height: 32px;
+    margin: 0;
+  }
+}
+
+.rent .basket-next svg {
+  width: 18px;
+  height: 18px;
+}
+.rent .basket-next {
+  font-size: 16px;
+}
+.rent .rentDates label,
+.rent .rentDuration {
+  min-width: 0;
+}
+.rent .rentDates input {
+  min-width: 0;
+}
+.rent .rentDates input:focus-visible,
+.rent .quantity:focus-within {
+  border-color: var(--green);
+}
+.rent .rentDates input {
+  height: 46px;
+}
+#rentTransport label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+#rentTransport label span:last-child {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.rent .rentAmounts {
+  margin-block: 10px;
+}
+.rent .rentAmounts > div:last-child {
+  text-align: right;
+}
+.rent .rentAmounts .quantity input.rentQty {
+  max-width: 40px;
+}
+.rent .rentAmounts .quantity button {
+  width: 36px;
+}
+.rent .rentAmounts small {
+  display: block;
+  font-size: 12px;
+}
+.rent .rentAmounts br {
+  display: none;
+}
+.rent .panel .row h2 {
+  color: var(--green);
+}
+@media (max-width: 359px) {
+  .rentDates {
+    grid-template-columns: 1fr;
   }
 }

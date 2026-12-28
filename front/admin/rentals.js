@@ -68,7 +68,7 @@ async function rentalAdmin(input) {
         view = `<section class="panel"><h2>Demandes et locations</h2>${result.records.map((r) => `<div class="row line"><div class="fill"><b>L-${r.id} · ${e(r.contact.name)}</b><br><small>${r.start} → ${r.end} · ${r.groups.reduce((n, g) => n + g.qty, 0)} appareil(s)</small></div><span class="badge">${result.labels[r.status]}</span><b>${money(r.total)}</b><a class="pill" href="#locations/dossiers/${r.id}">Ouvrir</a></div>`).join('') || '<p>Aucune demande pour le moment. Activez les produits dans le parc.</p>'}</section>`
       else {
         const r = current
-        view = `<a href="#locations/dossiers">← Dossiers</a><div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${e(r.contact.email)}${r.contact.address ? ' · ' + e(r.contact.address) : ''}</p><p>${e(r.contact.note)}</p>${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
+        view = `<a class="pill" href="#locations/dossiers">Retour aux dossiers</a><div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${e(r.contact.email)}${r.contact.address ? ' · ' + e(r.contact.address) : ''}</p><p>${e(r.contact.note)}</p>${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
        <a target="_blank" rel="noopener" href="${link(r)}">Ouvrir le suivi client ↗</a></section>
        <div>${
          r.status === 'request'
