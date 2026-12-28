@@ -54,7 +54,7 @@ async function openRental(focus) {
   root.onclick = null
   window.scrollTo(0, 0)
   document.title = 'Location · RecyTech'
-  root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. Les tarifs affichés sont une estimation confirmée ensuite sur devis par RecyTech.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
+  root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location de matériel</h1><p id="rentIntro">Choisissez vos dates pour voir les disponibilités. Les tarifs affichés sont une estimation confirmée ensuite sur devis par RecyTech.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
   const box = $('rentContent')
   let latest = null,
     inFlight = null,
@@ -341,6 +341,7 @@ function rentRequest(root, r) {
         extra: rentCart.lines[i].extra,
       })
   })
+  if ($('rentIntro')) $('rentIntro').hidden = true
   box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'estimate', label: rentDays(r.days) }, e, rentMoney)}
  <div class="rent-form-fields"><div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
  ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
