@@ -2794,21 +2794,85 @@
   border-color: #963d33;
 }
 
-.connected-admin #rentalAdmin .pill {
-  border-radius: 12px;
-  min-height: 44px;
+.connected-admin #rentalAdmin {
+  padding-top: 34px;
 }
-.connected-admin #rentalAdmin .rentTabs .pill {
-  min-height: 50px;
+.connected-admin #rentalAdmin .orders-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'title search actions';
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0;
 }
-.connected-admin #rentalAdmin .stock-menu {
+.connected-admin #rentalAdmin .orders-top h1 {
+  grid-area: title;
+  margin: 0;
+  font-size: clamp(36px, 4.4vw, 52px);
+}
+.connected-admin #rentalAdmin .find-order {
+  grid-area: search;
+  display: flex;
+  align-items: center;
+  min-width: 260px;
+  font-weight: 500;
+}
+.connected-admin #rentalAdmin .find-order input {
+  border: 0;
   margin: 0;
   padding: 0;
+  min-height: 44px;
+  background: transparent;
+}
+.connected-admin #rentalAdmin .stock-menu {
+  grid-area: actions;
+  justify-self: end;
+  margin: 0;
+  padding: 0;
+}
+.connected-admin #rentalAdmin .back-link {
+  margin: 0 0 12px;
+}
+.connected-admin #rentalAdmin .line:has(+ .rent-form-actions),
+.connected-admin #rentalAdmin .line:has(+ h2) {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+.connected-admin #rentalAdmin .rent-subnav {
+  margin: 18px 0 6px;
+  flex-wrap: wrap;
+}
+.connected-admin #rentalAdmin .rent-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.connected-admin #rentalAdmin .rent-subnav a:hover:not(.active) {
+  background: rgba(10, 108, 64, 0.08);
+  color: var(--green);
+}
+.connected-admin #rentalAdmin .rent-subnav a.active {
+  background: var(--green);
+  color: white;
 }
 .connected-admin #rentalAdmin .stock-toggle {
   border-radius: 12px;
   justify-content: center;
   font-weight: 650;
+}
+.connected-admin #rentalAdmin .stock-toggle.is-active {
+  border-color: var(--green);
+  background: var(--tint);
+  color: var(--green);
 }
 .connected-admin #rentalActionMenu a {
   text-decoration: none;
@@ -2816,20 +2880,387 @@
 }
 .connected-admin #rentalActionMenu a[aria-current] {
   background: var(--tint);
+  color: var(--green);
+  font-weight: 700;
 }
-@media (max-width: 940px) {
-  .connected-admin #rentalAdmin .rentTabs .pill {
-    min-height: 44px;
+.connected-admin #rentalAdmin .rent-table {
+  padding: 0;
+  overflow: hidden;
+}
+.connected-admin #rentalAdmin .rent-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 20px;
+  background: #f5f9f2;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.connected-admin #rentalAdmin .rent-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.12s;
+}
+.connected-admin #rentalAdmin .rent-item-row:last-child {
+  border-bottom: 0;
+}
+.connected-admin #rentalAdmin .rent-item-row:hover {
+  background: #f9fcf7;
+}
+.connected-admin #rentalAdmin .rent-item-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.connected-admin #rentalAdmin .rent-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+.connected-admin #rentalAdmin .rent-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--green);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.connected-admin #rentalAdmin .rent-row-action:hover {
+  background: var(--tint);
+  border-color: var(--green);
+}
+.connected-admin #rentalAdmin .rent-empty {
+  padding: 28px 20px;
+  margin: 0;
+  text-align: center;
+}
+.connected-admin #rentalAdmin .rent-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.connected-admin #rentalAdmin .rent-ext-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.connected-admin #rentalAdmin .rent-ext-link:hover {
+  background: var(--tint);
+  border-color: var(--green);
+}
+.connected-admin #rentalAdmin .rent-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.connected-admin #rentalAdmin .rent-form-actions .primary {
+  min-height: 44px;
+  padding: 0 20px;
+}
+.connected-admin #rentalAdmin .rent-sections h2:not(:first-child) {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.connected-admin #rentalAdmin .rent-filter-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 14px;
+}
+.connected-admin #rentalAdmin .rent-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.connected-admin #rentalAdmin .rent-filter-pill:hover {
+  border-color: var(--green);
+  background: var(--tint);
+  color: var(--green);
+}
+.connected-admin #rentalAdmin .rent-filter-pill.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.connected-admin #rentalAdmin .rent-unit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.connected-admin #rentalAdmin .rent-unit-head {
+  padding: 16px 0 12px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.connected-admin #rentalAdmin .rent-unit-row select,
+.connected-admin #rentalAdmin .rent-unit-row .rt-select {
+  width: 240px;
+  flex: 0 0 240px;
+  margin-top: 0;
+}
+.connected-admin #rentalAdmin .rent-check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  cursor: pointer;
+}
+.connected-admin #rentalAdmin .rent-check-inline input {
+  margin: 0;
+}
+.connected-admin #rentalAdmin .rent-unit-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.connected-admin #rentalAdmin .rent-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.connected-admin #rentalAdmin .rent-check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.connected-admin #rentalAdmin .rent-check-chip:has(input:checked) {
+  border-color: var(--green);
+  background: var(--tint);
+  color: var(--ink);
+}
+.connected-admin #rentalAdmin .rent-check-chip input {
+  margin: 0;
+  flex: none;
+}
+.connected-admin #rentalAdmin .rent-op-head {
+  margin-bottom: 8px;
+}
+.connected-admin #rentalAdmin .rent-op-head h2 {
+  margin: 0;
+}
+.connected-admin #rentalAdmin .rent-op-footer {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.connected-admin #rentalAdmin .rent-ledger {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.connected-admin #rentalAdmin .rent-ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 13.5px;
+}
+.connected-admin #rentalAdmin .rent-ledger-date {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.connected-admin #rentalAdmin .rent-inline-form {
+  align-items: flex-end;
+  margin: 12px 0;
+}
+.connected-admin #rentalAdmin .rent-inline-form input {
+  width: 160px;
+}
+.connected-admin #rentalAdmin .rent-cal-head {
+  margin-bottom: 10px;
+}
+.connected-admin #rentalAdmin .rent-cal-head h2 {
+  margin: 0;
+}
+.connected-admin #rentalAdmin .rent-cal-nav {
+  gap: 8px;
+}
+.connected-admin #rentalAdmin .rent-legend {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.connected-admin #rentalAdmin .rent-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.connected-admin #rentalAdmin .rent-legend .dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 4px;
+  display: inline-block;
+}
+.connected-admin #rentalAdmin .rent-legend .dot.ok {
+  background: var(--tint);
+  border: 1px solid var(--green);
+}
+.connected-admin #rentalAdmin .rent-legend .dot.pending {
+  background: #ffefb2;
+  border: 1px solid #d4a72c;
+}
+.connected-admin #rentalAdmin .rent-legend .dot.buffer {
+  background: #e2e8e4;
+  border: 1px solid #aebfb4;
+}
+.connected-admin #rentalAdmin .rent-messages {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.connected-admin #rentalAdmin .rent-messages details.rent-accordion {
+  margin: 0;
+}
+.connected-admin #rentalAdmin .rent-msg-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.connected-admin #rentalAdmin .rent-mail-body {
+  margin: 0;
+  white-space: pre-wrap;
+  font: 450 14px/1.55 var(--body);
+  color: var(--ink);
+}
+.connected-admin #rentalAdmin .rent-two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.connected-admin #rentalAdmin .rent-task-row input[name='task'] {
+  margin-top: 0;
+}
+.connected-admin #rentalAdmin .rent-swap-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 240px;
+}
+.connected-admin #rentalAdmin .rent-swap-field span {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .connected-admin #rentalAdmin .rent-two-col {
+    grid-template-columns: 1fr;
   }
 }
-@media (max-width: 600px) {
-  .connected-admin #rentalAdmin .rentTabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 640px) {
+  .connected-admin #rentalAdmin {
+    padding-top: 20px;
+  }
+  .connected-admin #rentalAdmin .orders-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'title actions' 'search search';
+    gap: 12px 10px;
+  }
+  .connected-admin #rentalAdmin .find-order {
     width: 100%;
+    min-width: 0;
+  }
+  .connected-admin #rentalAdmin .rent-table-head {
+    display: none;
+  }
+  .connected-admin #rentalAdmin .rent-item-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .connected-admin #rentalAdmin .rent-item-meta {
+    justify-content: space-between;
+    width: 100%;
+    flex-wrap: nowrap;
     gap: 8px;
   }
-  .connected-admin #rentalAdmin .stock-toggle {
+  .connected-admin #rentalAdmin .rent-item-meta .badge {
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+  .connected-admin #rentalAdmin .rent-item-meta .rent-price {
+    font-size: 14px;
+  }
+  .connected-admin #rentalAdmin .rent-item-meta .rent-row-action {
+    min-height: 34px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  .connected-admin #rentalAdmin .rent-unit-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .connected-admin #rentalAdmin .rent-unit-row select,
+  .connected-admin #rentalAdmin .rent-unit-row .rt-select {
     width: 100%;
+    flex: 1 1 auto;
+  }
+  .connected-admin #rentalAdmin .rent-form-actions {
+    justify-content: stretch;
+  }
+  .connected-admin #rentalAdmin .rent-form-actions > * {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

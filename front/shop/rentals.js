@@ -229,12 +229,12 @@ function rentRequest(root, r) {
         extra: rentCart.lines[i].extra,
       })
   })
-  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'request', label: rentDays(r.days) }, e, rentMoney)}
+  box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'estimate', label: rentDays(r.days) }, e, rentMoney)}
  <div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
  ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
  <label>Précisions (facultatif)<textarea name="note" maxlength="600"></textarea></label>
  <p>Le matériel sera bloqué à l’envoi du devis par RecyTech. Aucun paiement maintenant.</p>
- <div class="row"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary basket-save">Envoyer la demande</button></div><p role="alert"></p></form>`
+ <div class="row rent-pair-actions"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary basket-save">Envoyer la demande</button></div><p role="alert"></p></form>`
   box.onclick = box.oninput = box.onchange = null
   $('rentBack').onclick = () => openRental()
   $('askQuote').onsubmit = async (ev) => {
@@ -274,7 +274,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
     root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
  ${r.status === 'quote' ? `<label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p>Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p>` : ''}
 ${r.status === 'due' ? '<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><button class="primary" data-answer="submitted">Simuler un paiement</button>' : ''}
-${r.status === 'quote' ? '<div class="row"><button class="primary" data-answer="accept">Accepter le devis</button><button data-answer="decline">Refuser</button></div>' : ''}</section>`
+${r.status === 'quote' ? '<div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>' : ''}</section>`
     root.onclick = (ev) => {
       const answer = ev.target.dataset.answer
       if (answer === 'submitted') return rentalTracking(token, answer, r.version)

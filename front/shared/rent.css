@@ -118,12 +118,27 @@
   border: 0;
 }
 .rent .badge {
-  color: var(--ink);
+  color: var(--green);
   background: var(--tint);
-  border-radius: 10px;
-  padding: 5px 10px;
+  border-radius: 999px;
+  padding: 5px 12px;
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+.rent .badge[data-tone='warn'] {
+  background: #fef3c7;
+  color: #854d0e;
+}
+.rent .badge[data-tone='danger'] {
+  background: #fce8e6;
+  color: #963d33;
+}
+.rent .badge[data-tone='muted'] {
+  background: #eef2ec;
+  color: var(--muted);
 }
 .rent .warning {
   background: var(--yellow);
@@ -452,8 +467,79 @@
 .rent .rentAmounts br {
   display: none;
 }
-.rent .panel .row h2 {
+.rent .rent-total-amount {
+  font-family: var(--heading);
+  font-size: 24px;
+  line-height: 1.1;
   color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.rent .rent-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rent .rent-summary-head {
+  margin-bottom: 10px;
+}
+.rent .rent-summary-total {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.rent .rent-pair-actions button {
+  min-height: 46px;
+}
+.rent .rent-danger {
+  border-color: #e4c2be;
+  color: #963d33;
+  background: var(--white);
+}
+.rent .rent-danger:hover {
+  background: #fce8e6;
+  border-color: #963d33;
+  color: #963d33;
+}
+.rent summary.control {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+}
+.rent details.rent-accordion {
+  margin: 12px 0;
+}
+.rent details.rent-accordion > summary.control {
+  margin-bottom: 0;
+}
+.rent details.rent-accordion[open] > summary.control {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.rent .rent-accordion-body {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  background: var(--white);
+}
+.rent details.panel.rent-accordion {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.rent details.panel.rent-accordion > summary.control {
+  padding: 14px 18px;
+  border-radius: 20px;
+  font-size: 16px;
+}
+.rent details.panel.rent-accordion[open] > summary.control {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.rent details.panel.rent-accordion > .rent-accordion-body {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+  padding: 16px 20px;
 }
 @media (max-width: 359px) {
   .rentDates {
