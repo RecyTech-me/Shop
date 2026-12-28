@@ -181,7 +181,7 @@
 .stock-filters,
 #warehouseStats,
 .stock-toggle,
-.stock-popup button {
+.stock-popup :is(button, a) {
   display: flex;
   align-items: center;
 }
@@ -268,7 +268,7 @@
   white-space: nowrap;
 }
 
-#stockActions {
+:is(#stockActions, #rentalActions) {
   min-height: 50px;
   background: transparent;
   border-color: #adb9af;
@@ -282,16 +282,16 @@
   flex: none;
 }
 
-#stockActions svg {
+:is(#stockActions, #rentalActions) svg {
   stroke: none;
   fill: currentColor;
   color: inherit;
 }
 
 .stock-toggle:hover,
-#stockActions:hover,
+:is(#stockActions, #rentalActions):hover,
 .stock-toggle[aria-expanded='true'],
-#stockActions[aria-expanded='true'] {
+:is(#stockActions, #rentalActions)[aria-expanded='true'] {
   border-color: var(--green);
   color: var(--green);
   background: #f4faf1;
@@ -313,11 +313,11 @@
   overscroll-behavior: contain;
 }
 
-#stockActionMenu {
+:is(#stockActionMenu, #rentalActionMenu) {
   width: min(310px, calc(100vw - 48px));
 }
 
-.stock-popup button {
+.stock-popup :is(button, a) {
   width: 100%;
   text-align: left;
   gap: 10px;
@@ -329,7 +329,7 @@
   font-weight: 550;
 }
 
-.stock-popup button:is(:hover, :focus-visible) {
+.stock-popup :is(button, a):is(:hover, :focus-visible) {
   background: #f1f6ef;
   outline-offset: -2px;
 }
@@ -344,7 +344,7 @@
     grid-template-areas: 'title actions' 'stats stats' 'search search';
     gap: 16px 8px;
   }
-  #stockActions {
+  :is(#stockActions, #rentalActions) {
     min-height: 44px;
   }
   .stock-filters {
@@ -372,7 +372,7 @@
   #warehouseStats b {
     font-size: 16px;
   }
-  #stockActions {
+  :is(#stockActions, #rentalActions) {
     padding: 0 12px;
     gap: 7px;
   }

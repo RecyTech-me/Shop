@@ -34,6 +34,7 @@ function saveCampaign(old, c) {
 }
 
 function clearPrivateViews() {
+  rentalMenuEvents?.abort()
   $('rentalAdmin').replaceChildren()
   stopScanner()
   resetDossier()

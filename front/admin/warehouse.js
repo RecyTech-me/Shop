@@ -9,7 +9,9 @@ const categoryNames = [
 let filteredGroups = []
 for (const [i, name] of categoryNames.entries()) $('stockCategory').add(new Option(name, i || ''))
 $('stockCategory').onchange = drawStock
-for (const menu of document.querySelectorAll('#inventory .stock-menu')) {
+for (const menu of document.querySelectorAll('#inventory .stock-menu')) bindActionMenu(menu)
+
+function bindActionMenu(menu, signal) {
   const trigger = menu.firstElementChild,
     panel = menu.lastElementChild
   const items = () => [...panel.children].filter((b) => !b.hidden)
@@ -35,7 +37,7 @@ for (const menu of document.querySelectorAll('#inventory .stock-menu')) {
   panel.addEventListener(
     'click',
     (e) => {
-      if (e.target.closest('button')) closeStockMenu(true)
+      if (e.target.closest('button, a')) closeStockMenu(true)
     },
     true,
   )
@@ -63,8 +65,8 @@ for (const menu of document.querySelectorAll('#inventory .stock-menu')) {
   })
   document.addEventListener('pointerdown', (e) => {
     if (!menu.contains(e.target)) closeStockMenu()
-  })
-  window.addEventListener('hashchange', () => closeStockMenu())
+  }, { signal })
+  window.addEventListener('hashchange', () => closeStockMenu(), { signal })
 }
 
 function warehouseTotals(groups) {

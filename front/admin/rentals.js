@@ -1,4 +1,5 @@
 let rentalStockDirty = false
+let rentalMenuEvents
 async function rentalAdmin(input) {
   const root = $('rentalAdmin'),
     hash = location.hash
@@ -182,9 +183,24 @@ async function rentalAdmin(input) {
       regles: 'Réglages',
     }
     const secondary = ['catalogue', 'controles', 'messages', 'regles']
+    const icons = {
+      catalogue: 'M3 4h18v13H3z M8 21h8 M12 17v4',
+      controles: 'M3 6l2 2 4-5 M12 6h9 M3 15l2 2 4-5 M12 15h9',
+      messages: 'M3 5h18v14H3z M3 6l9 7 9-7',
+      regles: 'M3 6h5 M12 6h9 M3 18h10 M17 18h4 M8 4h4v4H8z M13 16h4v4h-4z',
+    }
+    const actions = secondary.map(k => `<a role="menuitem" href="#locations/${k}" ${k===tab?'aria-current="page"':''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>${tabs[k]}</a>`).join('')
     const linkTab = (k) =>
       `<a class="pill ${k === tab ? 'active' : ''}" href="#locations/${k}">${tabs[k]}</a>`
-    root.innerHTML = `<div class="row between"><h1>Locations</h1><nav aria-label="Locations" class="row rentTabs">${['dossiers', 'calendrier', 'parc'].map(linkTab).join('')}<details class="moreRent"><summary class="pill ${secondary.includes(tab) ? 'active' : ''}">${secondary.includes(tab) ? tabs[tab] : 'Plus'}</summary><div class="panel">${secondary.map(linkTab).join('')}</div></details></nav></div>${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">L-${w.id} · ${e(w.text)}</a></p>`).join('')}${view}`
+    root.innerHTML = `<div class="row between"><h1>Locations</h1><nav aria-label="Locations" class="row rentTabs">${['dossiers', 'calendrier', 'parc'].map(linkTab).join('')}<div class="stock-menu">
+      <button type="button" class="stock-toggle" id="rentalActions" aria-haspopup="menu" aria-expanded="false" aria-controls="rentalActionMenu">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>Actions
+      </button>
+      <div id="rentalActionMenu" class="stock-popup" role="menu" aria-labelledby="rentalActions" hidden>${actions}</div>
+    </div></nav></div>${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">L-${w.id} · ${e(w.text)}</a></p>`).join('')}${view}`
+    rentalMenuEvents?.abort()
+    rentalMenuEvents = new AbortController()
+    bindActionMenu(root.querySelector('.stock-menu'), rentalMenuEvents.signal)
     bindRentalOperations(root, current)
     if ($('rentSearch'))
       $('rentSearch').oninput = (ev) =>

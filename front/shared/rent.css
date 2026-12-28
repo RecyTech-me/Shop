@@ -282,40 +282,6 @@
   }
 }
 
-.rent .moreRent {
-  position: relative;
-}
-.rent .moreRent > .panel {
-  display: grid;
-  min-width: 160px;
-  gap: 8px;
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 5px;
-  padding: 12px;
-  z-index: 5;
-  box-shadow: 0 10px 24px #102f241c;
-}
-.rent .moreRent summary::-webkit-details-marker {
-  display: none;
-}
-@media (max-width: 600px) {
-  .rent .rentTabs {
-    gap: 4px;
-  }
-  .rent .rentTabs .pill {
-    padding: 9px 10px;
-    font-size: 13px;
-  }
-}
-@media (max-width: 370px) {
-  .rent .rentTabs .pill {
-    font-size: 12px;
-    padding: 8px;
-  }
-}
-
 .rent .primary {
   border-radius: 12px;
   min-height: 46px;

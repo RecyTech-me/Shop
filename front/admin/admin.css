@@ -1019,7 +1019,7 @@
   padding: 12px 16px;
 }
 
-.connected-admin #stockActions:not(:hover):not([aria-expanded='true']) {
+.connected-admin :is(#stockActions, #rentalActions):not(:hover):not([aria-expanded='true']) {
   background: white;
   color: var(--green);
   border-color: var(--line);
@@ -2792,4 +2792,44 @@
 .connected-admin .danger-pill-btn:hover {
   background: #fce8e6;
   border-color: #963d33;
+}
+
+.connected-admin #rentalAdmin .pill {
+  border-radius: 12px;
+  min-height: 44px;
+}
+.connected-admin #rentalAdmin .rentTabs .pill {
+  min-height: 50px;
+}
+.connected-admin #rentalAdmin .stock-menu {
+  margin: 0;
+  padding: 0;
+}
+.connected-admin #rentalAdmin .stock-toggle {
+  border-radius: 12px;
+  justify-content: center;
+  font-weight: 650;
+}
+.connected-admin #rentalActionMenu a {
+  text-decoration: none;
+  color: var(--ink);
+}
+.connected-admin #rentalActionMenu a[aria-current] {
+  background: var(--tint);
+}
+@media (max-width: 940px) {
+  .connected-admin #rentalAdmin .rentTabs .pill {
+    min-height: 44px;
+  }
+}
+@media (max-width: 600px) {
+  .connected-admin #rentalAdmin .rentTabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .connected-admin #rentalAdmin .stock-toggle {
+    width: 100%;
+  }
 }
