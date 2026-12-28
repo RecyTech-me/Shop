@@ -426,13 +426,18 @@ function publicApi(db, x, ctx = {}) {
 }
 function stats(db) {
   if (!db.one("select 1 from sqlite_master where name='rentals'")) return { dossiers: [] }
+  const swissDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' })
   const dossiers = db.all('select * from rentals order by id desc').map((row) => {
     const r = load(row)
     const retained = (r.ledger || [])
       .filter((l) => l.kind === 'retain')
       .reduce((n, l) => n + (l.amount || 0), 0)
-    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(r.created)
+    const day = swissDay.format(r.created)
+    const movements = (r.ledger || []).map(({ at, kind, amount }) => ({
+      day: swissDay.format(at), kind, amount,
+    }))
     return {
+      movements,
       id: r.id,
       created: r.created,
       day,
@@ -533,7 +538,16 @@ function settleOnline(db, rentalId, method, amount, providerRef, ctx = {}) {
   return 'review'
 }
 
+function partialBitcoin(db, id, ref, received, ctx) {
+  const r = loadRequired(db.one('SELECT * FROM rentals WHERE id=?', id))
+  // Keep the native amount for reconciliation. Only staff can book the CHF equivalent.
+  ;(r.bitcoinReceipts ??= []).push({ ref, received, at: db.now() })
+  const status = r.status === 'due' ? 'review' : r.status
+  record(db, r, status, 'bitcoin', 'bitcoin-partial', null, ctx)
+}
+
 module.exports = {
+  partialBitcoin,
   staff,
   prepare,
   publicApi,
@@ -815,7 +829,8 @@ function change(db, x, user, ctx = {}) {
       x.action,
     )
   ) {
-    check(['confirmed', 'out', 'done', 'due', 'review'].includes(r.status))
+    const lateRefund = r.status === 'cancelled' && x.action === 'refund-payment'
+    check(lateRefund || ['confirmed', 'out', 'done', 'due', 'review'].includes(r.status))
     if (x.action === 'extend' || x.action === 'retry') {
       check(r.status === (x.action === 'extend' ? 'due' : 'review'))
       r.reminded = false
@@ -904,7 +919,7 @@ function customer(db, x, ctx = {}) {
     } else record(db, r, 'declined', 'customer', 'decline', null, ctx)
     r = get()
   }
-  const { contact, history, token, ledger, ...safe } = r
+  const { contact, history, token, ledger, bitcoinReceipts, ...safe } = r
   return { ...safe, label: labels[r.status] }
 }
 function tick(db, ctx = {}) {
@@ -936,6 +951,10 @@ function tick(db, ctx = {}) {
     db.now(),
     today(db),
   )) {
+    // Wait for the provider's final result, even if polling runs after the deadline.
+    if (row.status === 'due' && db.one(
+      "SELECT 1 FROM rental_sattleme WHERE rental=? AND state='open'", row.id,
+    )) continue
     if (row.status === 'due' && load(row).paid) {
       record(db, load(row), 'review', 'system', 'partial', null, ctx)
       continue

@@ -278,6 +278,9 @@ async function pollPending(db, service) {
           { origin: service.origin, external: true },
         )
       } else if (status.received && status.received !== '0') {
+        require('./rentals.cjs').partialBitcoin(db, row.rental, row.ref, status.received, {
+          origin: service.origin, external: true,
+        })
         decision = 'review'
       }
       db.run('UPDATE rental_sattleme SET state=? WHERE id=?', decision, row.id)

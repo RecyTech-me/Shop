@@ -130,6 +130,10 @@ function reassign(db, r, x, user, free) {
   const data = JSON.parse(old.body),
     g = r.groups[data.group]
   check(free.get(g.slug)?.ids.includes(x.target), 'Ce modèle est indisponible.')
+  check(
+    !g.variant || free.get(g.slug).unitList.some((u) => u.id === x.target && u.variant === g.variant),
+    'Choisissez un appareil de la configuration réservée.',
+  )
   data.before = []
   ;(data.log ??= []).push({
     at: db.now(),
@@ -149,6 +153,12 @@ function delays(db, s, today, mail, origin = '') {
   const warnings = [],
     fees = {}
   const items = list(db, s)
+  for (const row of db.all(`SELECT id FROM rentals WHERE status='due' AND expires<=?
+      AND EXISTS(SELECT 1 FROM rental_sattleme WHERE rental=rentals.id AND state='open')`, db.now()))
+    warnings.push({ id: row.id, text: 'Échéance dépassée, confirmation Bitcoin en attente' })
+  for (const row of db.all(`SELECT id, json_extract(body,'$.paid') paid FROM rentals
+      WHERE status='cancelled' AND json_extract(body,'$.paid')>0`))
+    warnings.push({ id: row.id, text: 'Paiement tardif de ' + (row.paid / 100).toFixed(2) + ' CHF à rembourser' })
   for (const row of db.all("select id,body from rentals where status='done'")) {
     const b = JSON.parse(row.body)
     if ((b.balance || 0) > 0)

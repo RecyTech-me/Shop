@@ -217,8 +217,8 @@ async function pdf({ order: o, issuer: i, subtotal, saving }, invoice, label = n
 
 async function rentalPdf({ rental: r, issuer: i, slots = [], label = '' }) {
   logo ??= await sharp(asset('logo-paper.svg')).resize(150).png().toBuffer()
-  const isQuote = ['request', 'quote', 'expired', 'declined'].includes(r.status)
-  const title = isQuote ? 'Devis de location' : 'Contrat de location'
+  // A method is selected on acceptance. Cancellation alone says nothing about acceptance.
+  const title = r.method ? 'Contrat de location' : r.terms ? 'Devis de location' : 'Demande de location'
   const ref = 'L-' + r.id
   const fmt = (d) => (d ? String(d).split('-').reverse().join('.') : '')
   const doc = new PDF({
@@ -367,7 +367,7 @@ async function rentalPdf({ rental: r, issuer: i, slots = [], label = '' }) {
   if (r.paid && r.total > r.paid) sumRows.push(['Solde à régler', r.total - r.paid])
   if (r.balance) sumRows.push(['Caution détenue', r.balance])
   const bank =
-    i.iban && (!r.method || r.method === 'transfer')
+    r.status !== 'cancelled' && r.terms && i.iban && (!r.method || r.method === 'transfer')
       ? join(
           'Coordonnées de virement :',
           i.holder,
@@ -388,13 +388,13 @@ async function rentalPdf({ rental: r, issuer: i, slots = [], label = '' }) {
     sy = Math.max(end + 5, sy + 20)
   }
   rule(sy, green, 1.5, sumX)
-  write(r.status === 'request' ? 'Total estimé' : 'Total', sumX, sy + 8, 100, 14, true, green)
+  write(!r.terms ? 'Total estimé' : 'Total', sumX, sy + 8, 100, 14, true, green)
   write(money(r.total), right - 150, sy + 8, 150, 14, true, green, 'right')
   y = Math.max(sy + 44, y + height(bank, half, 9.5) + 28)
   if (r.message) {
     y = write('Remarque : ' + r.message, x, y, w, 10, false, muted) + 16
   }
-  if (!isQuote) {
+  if (r.method && r.status !== 'cancelled') {
     if (y + 72 > bottom) page()
     rule(y, line, 0.8)
     y += 12

@@ -223,7 +223,8 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror', (err) => errors.push(err.message))
-    await page.goto(url)
+    const navigation = { waitUntil: 'domcontentloaded', timeout: 15000 }
+    await page.goto(url, navigation)
     await page.click('#rentLink')
     await page.click('[data-add=product-example]')
     await page.fill('.rentQty', '8')
@@ -244,7 +245,7 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     await admin.click('#signIn')
     await admin.click('[data-kind=quote] button.primary')
     await admin.waitForSelector('#rentalAdmin .badge:text("Devis à valider")')
-    await page.goto(url + '/' + path)
+    await page.goto(url + '/' + path, navigation)
     page.on('dialog', (d) => d.accept())
     await page.click('[data-answer=accept]')
     await page.waitForSelector('#rentalPage .badge:text("Confirmée")')
@@ -252,8 +253,8 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     )
-    await page.goto(url + '/#catalogue')
-    await page.reload()
+    await page.goto(url + '/#catalogue', navigation)
+    await page.reload(navigation)
     await page.click('#products [href="#produit/product-example"]')
     await page.waitForSelector('#rentDetail [type=email]')
     assert.equal(await page.isDisabled('#addButton'), true)
@@ -548,6 +549,13 @@ test('phase 2: attribution par variante matérielle et création manuelle', (t) 
     [u1, u2],
   )
   assert.equal(specSlots[0].variantLabel, '16 Go RAM · 512 Go SSD')
+  const target = staff({}).units.find((u) =>
+    u.slug === 'product-example' && u.variant !== vid && !slots.some((s) => s.unit === u.id),
+  ).id
+  const swap = { action: 'swap', id: res.createdId, version: 2, target }
+  assert.throws(() => staff({ ...swap, unit: u1 }), /configuration réservée/)
+  const after = staff({ ...swap, unit: slots.find((s) => s.group === 0).unit })
+  assert.ok(after.slots.some((s) => s.unit === target && s.group === 0))
 })
 
 test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling, idempotence)', async (t) => {
@@ -686,4 +694,111 @@ test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling
   assert.equal(v2.status, 'confirmed')
   assert.equal(v2.paid, 4000)
   assert.equal(db.one('select state from rental_sattleme where rental=?', r2.id).state, 'paid')
+})
+
+test('paiement tardif remboursable sans rouvrir la location annulée', (t) => {
+  const { db, staff, client, ask, quote, tick } = setup(t)
+  const { id, token } = ask()
+  quote(id, { methods: ['card'], terms: 'advance' })
+  client({ action: 'accept', version: 2, method: 'card', token })
+  tick(4)
+  db.transaction(() => rent.settleOnline(db, id, 'card', 32000, 'cs_late'))
+  const { records: [r], warnings } = staff({})
+  assert.equal(r.status, 'cancelled')
+  assert.ok(warnings.some((w) => w.id === id))
+  const op = { id, version: r.version, method: 'card', amount: 32000, note: 'Retour Stripe' }
+  assert.throws(() => staff({ ...op, action: 'receive' }))
+  assert.throws(() => staff({ ...op, action: 'refund-payment', amount: 32001 }))
+  const after = staff({ ...op, action: 'refund-payment' })
+  assert.equal(after.records[0].paid, 0)
+  assert.equal(after.records[0].status, 'cancelled')
+  assert.equal(after.slots.length, 0)
+  assert.equal(after.warnings.length, 0)
+})
+
+for (const received of ['123', '0']) {
+  test('échéance avant réponse Bitcoin, montant reçu ' + received, async (t) => {
+    const { db, staff, client, ask, quote, tick } = setup(t)
+    const bitcoin = require('../bitcoin.cjs')
+    const { id, token } = ask()
+    quote(id, { methods: ['bitcoin'], terms: 'advance' })
+    client({ action: 'accept', version: 2, method: 'bitcoin', token })
+    const service = {
+      kind: 'sattleme', origin: 'https://example.invalid',
+      client: {
+        createInvoice: async () => ({ checkoutUrl: 'https://example.invalid/pay' }),
+        getStatus: async () => ({ state: 'expired', received }),
+      },
+    }
+    await bitcoin.rentalCheckout(db, service, token)
+    tick(4)
+    assert.equal(staff({}).slots.length, 8)
+    await bitcoin.pollPending(db, service)
+    await bitcoin.pollPending(db, service)
+    tick(1)
+    const { records: [r], slots } = staff({})
+    assert.equal(r.status, received === '0' ? 'cancelled' : 'review')
+    assert.equal(slots.length, received === '0' ? 0 : 8)
+    assert.equal(r.paid, 0)
+    if (received !== '0') assert.deepEqual(r.bitcoinReceipts.map((b) => b.received), [received])
+  })
+}
+
+test('le PDF conserve la nature du document après annulation', async (t) => {
+  const { db, staff, ask, quote, accept } = setup(t)
+  for (const [version, title] of [[1, 'Demande'], [2, 'Devis'], [3, 'Contrat']]) {
+    const { id, token } = ask()
+    if (version >= 2) quote(id)
+    if (version === 3) accept(token)
+    staff({ action: 'cancel', id, version })
+    const pdf = await rent.document(db, { token })
+    assert.ok(pdf.includes(Buffer.from(title + ' de location', 'utf16le').swap16()))
+  }
+})
+
+test('statistiques et CSV par date suisse de règlement et solde de caution', async (t) => {
+  const { db, staff, ask, quote, accept, tick } = setup(t)
+  const { id, token } = ask()
+  quote(id, { deposit: 20000 })
+  accept(token)
+  const post = (action, amount, version) =>
+    staff({ id, action, version, method: 'transfer', amount, note: 'Vérifié' })
+  post('receive', 20000, 3)
+  tick(30 + 13.5 / 24) // January 31, 23:30 UTC is February 1 in Zurich.
+  post('payment', 32000, 4)
+  post('retain', 3000, 5)
+  tick(28)
+  post('refund-payment', 5000, 6)
+  post('refund', 17000, 7)
+  const password = crypto.randomUUID()
+  await require('../account.cjs').configure(db, password)
+  const server = require('../server.cjs').start(db, 0)
+  await require('node:events').once(server, 'listening')
+  const browser = await require('../../front/node_modules/playwright').chromium.launch()
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5000)
+    await page.goto('http://127.0.0.1:' + server.address().port + '/admin#statistiques')
+    await page.fill('#password', password)
+    await page.click('#signIn')
+    await page.locator('#statsTabs').getByText('Locations').click()
+    await page.selectOption('#statsPeriod', 'custom')
+    const period = async (from, to, amounts) => {
+      await page.fill('#statsFrom', from)
+      await page.fill('#statsTo', to)
+      await page.dispatchEvent('#statsTo', 'change')
+      const figures = page.locator('#rentalStatsView .links-figures strong')
+      assert.deepEqual((await figures.allTextContents()).slice(0, 3), amounts)
+    }
+    await period('2027-01-01', '2027-01-31', ['0.00 CHF', '0.00 CHF', '200.00 CHF'])
+    await period('2027-02-01', '2027-02-28', ['320.00 CHF', '30.00 CHF', '170.00 CHF'])
+    const download = page.waitForEvent('download')
+    await page.click('#statsExport')
+    const csv = require('node:fs').readFileSync(await (await download).path(), 'utf8')
+    assert.match(csv, /"320.00";"170.00";"30.00"/)
+    await period('2027-03-01', '2027-03-31', ['-50.00 CHF', '0.00 CHF', '0.00 CHF'])
+  } finally {
+    await browser.close()
+    await new Promise((resolve) => server.close(resolve))
+  }
 })
