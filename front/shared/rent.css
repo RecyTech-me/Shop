@@ -486,8 +486,36 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+.rent .rent-pair-actions {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
 .rent .rent-pair-actions button {
   min-height: 46px;
+}
+.rent .rent-form-fields {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.rent .rent-form-fields .grid {
+  margin: 0;
+  gap: 16px;
+}
+.rent .rent-form-note {
+  margin: 0;
+}
+.rent form label + label,
+.rent form .grid + label,
+.rent form details + label {
+  margin-top: 14px;
+}
+.rent .rent-form-fields label + label,
+.rent .rent-form-fields .grid + label {
+  margin-top: 0;
 }
 .rent .rent-subnote {
   margin-top: -6px;

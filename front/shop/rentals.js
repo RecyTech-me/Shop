@@ -342,10 +342,10 @@ function rentRequest(root, r) {
       })
   })
   box.innerHTML = `<form class="panel" id="askQuote"><h2>Demander un devis</h2>${rentalSummary({ ...r, status: 'estimate', label: rentDays(r.days) }, e, rentMoney)}
- <div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
+ <div class="rent-form-fields"><div class="grid"><label>Nom ou organisation<input name="name" required autocomplete="name" maxlength="100"></label><label>E-mail<input type="email" name="email" required autocomplete="email" maxlength="240"></label></div>
  ${Object.keys(r.services).length ? '<label>Adresse pour les prestations sur place<textarea name="address" required maxlength="400"></textarea></label>' : ''}
  <label>Précisions (facultatif)<textarea name="note" maxlength="600"></textarea></label>
- <p>Le matériel sera bloqué à l’envoi du devis par RecyTech. Aucun paiement maintenant.</p>
+ <p class="rent-form-note">Le matériel sera bloqué à l’envoi du devis par RecyTech. Aucun paiement maintenant.</p></div>
  <div class="row rent-pair-actions"><button type="button" id="rentBack">Modifier ma sélection</button><button class="primary basket-save">Envoyer la demande</button></div><p role="alert"></p></form>`
   box.onclick = box.oninput = box.onchange = null
   $('rentBack').onclick = () => openRental()
