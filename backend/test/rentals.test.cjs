@@ -742,3 +742,15 @@ for (const received of ['123', '0']) {
     if (received !== '0') assert.deepEqual(r.bitcoinReceipts.map((b) => b.received), [received])
   })
 }
+
+test('le PDF conserve la nature du document après annulation', async (t) => {
+  const { db, staff, ask, quote, accept } = setup(t)
+  for (const [version, title] of [[1, 'Demande'], [2, 'Devis'], [3, 'Contrat']]) {
+    const { id, token } = ask()
+    if (version >= 2) quote(id)
+    if (version === 3) accept(token)
+    staff({ action: 'cancel', id, version })
+    const pdf = await rent.document(db, { token })
+    assert.ok(pdf.includes(Buffer.from(title + ' de location', 'utf16le').swap16()))
+  }
+})

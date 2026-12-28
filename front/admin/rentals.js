@@ -165,9 +165,7 @@ async function rentalAdmin(input) {
           .filter(Boolean)
           .map(e)
           .join(' · ')
-        const docLabel = ['request', 'quote', 'expired', 'declined'].includes(r.status)
-          ? 'Devis PDF ↗'
-          : 'Contrat PDF ↗'
+        const docLabel = r.method ? 'Contrat PDF ↗' : r.terms ? 'Devis PDF ↗' : 'Demande PDF ↗'
         view = `<div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${contactMeta}</p>${r.contact.note ? `<p>${e(r.contact.note)}</p>` : ''}${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
        <div class="rent-card-footer"><a class="rent-ext-link" target="_blank" rel="noopener" href="${link(r)}">Ouvrir le suivi client ↗</a><a class="rent-ext-link" target="_blank" rel="noopener" href="/api/admin/rental-document/${r.id}">${docLabel}</a>${['request', 'quote', 'confirmed', 'due', 'review'].includes(r.status) ? '<form data-kind="cancel"><button class="rent-danger">Annuler le dossier</button></form>' : ''}</div></section>
        <div>${

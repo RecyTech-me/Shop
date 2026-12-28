@@ -403,7 +403,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
     const e = escapeHTML
     const dueAmount = Math.max(0, (r.upfront || r.total) - (r.paid || 0))
     const refCode = 'L-' + r.id
-    const isQuoteDoc = ['request', 'quote', 'expired', 'declined'].includes(r.status)
+    const docName = r.method ? 'le contrat' : r.terms ? 'le devis' : 'la demande'
     let dueBlock = ''
     if (r.status === 'due') {
       if (r.method === 'transfer' && shopBank?.iban) {
@@ -433,7 +433,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
         dueBlock = `<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">Simuler un paiement</button></div>`
       }
     }
-    const docLink = `<div class="rent-doc-bar"><a class="rent-link" target="_blank" rel="noopener" href="/api/rental-document/${encodeURIComponent(token)}">${isQuoteDoc ? 'Télécharger le devis (PDF) ↗' : 'Télécharger le contrat (PDF) ↗'}</a></div>`
+    const docLink = `<div class="rent-doc-bar"><a class="rent-link" target="_blank" rel="noopener" href="/api/rental-document/${encodeURIComponent(token)}">Télécharger ${docName} (PDF) ↗</a></div>`
     root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, e, rentMoney)}
  ${r.status === 'request' ? '<div class="row rent-pair-actions"><button class="rent-danger" data-answer="cancel">Annuler ma demande</button></div>' : ''}
  ${r.status === 'quote' ? `<div class="rent-form-fields"><label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p class="rent-form-note">Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p></div><div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>` : ''}
