@@ -415,6 +415,7 @@ test('phase 2: photos sur disque, PDF devis/contrat et statistiques comptables',
     phone: '+41 21 000 00 00',
   })
   assert.ok(created.createdId > 0)
+  assert.match(created.createdRef, /^L-[0-9A-F]{8}$/)
   const rid = created.createdId
   staff({
     action: 'quote',
@@ -596,6 +597,7 @@ test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling
 
   // 1) Stripe Checkout + Webhook + Idempotency
   const r1 = ask()
+  assert.match(r1.ref, /^L-[0-9A-F]{8}$/)
   staffExt({
     action: 'quote',
     id: r1.id,
@@ -656,7 +658,7 @@ test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling
             mode: 'payment',
             currency: 'chf',
             amount_total: 32000,
-            client_reference_id: 'L-' + r1.id,
+            client_reference_id: r1.ref,
           },
         },
       }),

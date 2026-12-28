@@ -83,9 +83,18 @@ function number(n, max = 100000000, min = 0) {
   check(Number.isSafeInteger(n) && n >= min && n <= max, 'Montant ou quantité invalide.')
   return n
 }
+function makeRef(db) {
+  for (let i = 0; i < 8; i++) {
+    const candidate = 'L-' + randomUUID().slice(0, 8).toUpperCase()
+    if (!db.one("SELECT 1 FROM rentals WHERE json_extract(body,'$.ref')=?", candidate))
+      return candidate
+  }
+  return 'L-' + randomUUID().slice(0, 12).toUpperCase()
+}
 function staff(db, x, user, ctx = {}) {
   let skipped = [],
-    createdId = null
+    createdId = null,
+    createdRef = null
   if (x.action === 'create') {
     const { groups, start, end, services, total, deposit, valid } = estimate(db, x)
     check(valid, 'Vérifiez les quantités disponibles pour cette période.', 409)
@@ -96,7 +105,9 @@ function staff(db, x, user, ctx = {}) {
       address: str(x.address || '', 400, true),
       note: str(x.note || '', 600, true),
     }
+    createdRef = makeRef(db)
     const body = {
+      ref: createdRef,
       groups,
       start,
       end,
@@ -185,7 +196,7 @@ function staff(db, x, user, ctx = {}) {
   const hasDelivery = !!db.one("select 1 from sqlite_master where name='rental_mail_delivery'")
   return {
     skipped,
-    ...(createdId != null ? { createdId } : {}),
+    ...(createdId != null ? { createdId, createdRef } : {}),
     external: !!ctx.external,
     card: !!ctx.card,
     bitcoin: !!ctx.bitcoin,
@@ -445,6 +456,7 @@ function stats(db) {
     return {
       movements,
       id: r.id,
+      ref: r.ref,
       created: r.created,
       day,
       start: r.start,
@@ -524,15 +536,15 @@ function settleOnline(db, rentalId, method, amount, providerRef, ctx = {}) {
     mail(
       db,
       teamEmail,
-      'Paiement en ligne tardif · Location L-' + r.id,
+      'Paiement en ligne tardif · Location ' + r.ref,
       'Un règlement en ligne (' +
         (amount / 100).toFixed(2) +
         ' CHF via ' +
         actor +
         ', réf. ' +
         providerRef +
-        ') a été reçu sur le dossier L-' +
-        r.id +
+        ') a été reçu sur le dossier ' +
+        r.ref +
         ' (statut : ' +
         (labels[nextStatus] || nextStatus) +
         '). Vérifiez le dossier dans l’administration : ' +
@@ -580,7 +592,8 @@ function request(db, x, ctx = {}) {
     address: str(x.address || '', 400, !(x.delivery || x.collection || x.setup)),
     note: str(x.note, 600, true),
   }
-  const body = { groups, start, end, services, total, deposit, contact, history: [] }
+  const ref = makeRef(db)
+  const body = { ref, groups, start, end, services, total, deposit, contact, history: [] }
   const token = require('./account.cjs').token()
   const id = db.run(
     "insert into rentals(token,status,created,body) values(?,'request',?,?)",
@@ -594,11 +607,11 @@ function request(db, x, ctx = {}) {
   mail(
     db,
     contact.email,
-    'Demande de location L-' + id,
+    'Demande de location ' + ref,
     'Bonjour ' +
       contact.name +
-      ',\n\nVotre demande de location L-' +
-      id +
+      ',\n\nVotre demande de location ' +
+      ref +
       ' (du ' +
       fmt(start) +
       ' au ' +
@@ -612,7 +625,7 @@ function request(db, x, ctx = {}) {
     mail(
       db,
       teamEmail,
-      'Nouvelle demande de location L-' + id,
+      'Nouvelle demande de location ' + ref,
       contact.name +
         ' (' +
         contact.email +
@@ -629,7 +642,7 @@ function request(db, x, ctx = {}) {
         id,
     )
   }
-  return { id, token }
+  return { id, ref, token }
 }
 
 function mail(db, to, subject, body) {
@@ -644,10 +657,12 @@ function mail(db, to, subject, body) {
     db.run('insert into rental_mail_delivery(id,due) values(?,?)', id, db.now())
 }
 function load(row) {
-  return { ...row, ...JSON.parse(row.body), body: undefined }
+  const parsed = JSON.parse(row.body)
+  return { ...row, ...parsed, ref: parsed.ref || 'L-' + row.id, body: undefined }
 }
 function record(db, r, status, actor, action, expires = null, ctx = {}, forceMail = false) {
   const { id, created, token, version, status: old, expires: prev, ...body } = r
+  const ref = body.ref || 'L-' + id
   body.history.push({ at: db.now(), actor, action })
   db.run(
     'update rentals set body=?,version=version+1,status=?,expires=? where id=?',
@@ -664,7 +679,7 @@ function record(db, r, status, actor, action, expires = null, ctx = {}, forceMai
     const lines = [
       'Bonjour ' + (r.contact?.name || '') + ',',
       '',
-      'Statut de votre dossier L-' + id + ' : ' + labels[status] + '.',
+      'Statut de votre dossier ' + ref + ' : ' + labels[status] + '.',
     ]
     if (status === 'quote') {
       lines.push(
@@ -684,14 +699,14 @@ function record(db, r, status, actor, action, expires = null, ctx = {}, forceMai
           'Titulaire : ' + bank.holder,
           'Banque : ' + bank.bank,
           'IBAN : ' + bank.iban,
-          'Référence : L-' + id,
+          'Référence : ' + ref,
         )
     }
     lines.push('', 'Consulter votre dossier : ' + link, '', 'Bien à vous,', 'L’équipe RecyTech')
     mail(
       db,
       r.contact.email,
-      'Location L-' + id + ' · ' + (forceMail && status === 'quote' ? 'Devis mis à jour' : labels[status]),
+      'Location ' + ref + ' · ' + (forceMail && status === 'quote' ? 'Devis mis à jour' : labels[status]),
       lines.join('\n'),
     )
   }
@@ -941,9 +956,9 @@ function tick(db, ctx = {}) {
       mail(
         db,
         r.contact.email,
-        'Rappel de paiement L-' + r.id,
-        'Bonjour,\n\nVotre règlement pour la location L-' +
-          r.id +
+        'Rappel de paiement ' + r.ref,
+        'Bonjour,\n\nVotre règlement pour la location ' +
+          r.ref +
           ' est attendu.\n\nConsulter votre dossier : ' +
           base +
           '/#devis/' +

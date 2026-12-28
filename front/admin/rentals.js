@@ -42,7 +42,7 @@ async function rentalAdmin(input) {
     if (input && result.createdId) {
       rentalStockDirty = true
       formDirty = false
-      showNotice('Dossier L-' + result.createdId + ' créé')
+      showNotice('Dossier ' + (result.createdRef || 'L-' + result.createdId) + ' créé')
       location.hash = '#locations/dossiers/' + result.createdId
       return
     }
@@ -122,7 +122,8 @@ async function rentalAdmin(input) {
             .map((r) => {
               const bucket = Object.keys(groups).find((k) => k !== 'all' && groups[k](r)) || 'all'
               const hidden = rentalStatusFilter !== 'all' && rentalStatusFilter !== bucket ? 'hidden' : ''
-              return `<div class="rent-item-row" data-bucket="${bucket}" data-filter="${e(`L-${r.id} ${r.contact.name} ${r.contact.email} ${result.labels[r.status]}`)}" ${hidden}><div class="rent-item-main"><b>L-${r.id} · ${e(r.contact.name)}</b><small>${fmtDate(r.start)} → ${fmtDate(r.end)} · ${r.groups.reduce((n, g) => n + g.qty, 0)} appareil(s)</small></div><div class="rent-item-meta"><span class="badge" data-tone="${rentBadgeTone(r.status)}">${result.labels[r.status]}</span><strong class="rent-price">${money(r.total)}</strong><a class="rent-row-action" href="#locations/dossiers/${r.id}">Ouvrir →</a></div></div>`
+              const refCode = r.ref || 'L-' + r.id
+              return `<div class="rent-item-row" data-bucket="${bucket}" data-filter="${e(`${refCode} ${r.contact.name} ${r.contact.email} ${result.labels[r.status]}`)}" ${hidden}><div class="rent-item-main"><b>${e(refCode)} · ${e(r.contact.name)}</b><small>${fmtDate(r.start)} → ${fmtDate(r.end)} · ${r.groups.reduce((n, g) => n + g.qty, 0)} appareil(s)</small></div><div class="rent-item-meta"><span class="badge" data-tone="${rentBadgeTone(r.status)}">${result.labels[r.status]}</span><strong class="rent-price">${money(r.total)}</strong><a class="rent-row-action" href="#locations/dossiers/${r.id}">Ouvrir →</a></div></div>`
             })
             .join('') ||
           '<p class="rent-empty">Aucune demande pour le moment. Activez les produits dans le parc.</p>'
@@ -166,7 +167,7 @@ async function rentalAdmin(input) {
           .map(e)
           .join(' · ')
         const docLabel = r.method ? 'Contrat PDF ↗' : r.terms ? 'Devis PDF ↗' : 'Demande PDF ↗'
-        view = `<div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${contactMeta}</p>${r.contact.note ? `<p>${e(r.contact.note)}</p>` : ''}${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
+        view = `<div class="rentLayout"><section class="panel"><h2>${e(r.ref || 'L-' + r.id)} · ${e(r.contact.name)}</h2><p>${contactMeta}</p>${r.contact.note ? `<p>${e(r.contact.note)}</p>` : ''}${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
        <div class="rent-card-footer"><a class="rent-ext-link" target="_blank" rel="noopener" href="${link(r)}">Ouvrir le suivi client ↗</a><a class="rent-ext-link" target="_blank" rel="noopener" href="/api/admin/rental-document/${r.id}">${docLabel}</a>${['request', 'quote', 'confirmed', 'due', 'review'].includes(r.status) ? '<form data-kind="cancel"><button class="rent-danger">Annuler le dossier</button></form>' : ''}</div></section>
        <div>${
          r.status === 'request'
@@ -217,7 +218,7 @@ async function rentalAdmin(input) {
             .filter((a) => a.state !== 'done')
             .map(
               (a) =>
-                `<div class="rent-item-row"><div class="rent-item-main"><b>${e(a.identifier)} · ${e(a.name)}${a.variantLabel && a.variantLabel !== 'Configuration standard' ? ' · ' + e(a.variantLabel) : ''}</b><small>${fmtDate(a.start)} → ${fmtDate(a.end)}</small></div><div class="rent-item-meta"><span class="badge" data-tone="${rentBadgeTone(a.state)}">${e(a.label)}</span><a class="rent-row-action" href="#locations/dossiers/${a.rental}">L-${a.rental} →</a></div></div>`,
+                `<div class="rent-item-row"><div class="rent-item-main"><b>${e(a.identifier)} · ${e(a.name)}${a.variantLabel && a.variantLabel !== 'Configuration standard' ? ' · ' + e(a.variantLabel) : ''}</b><small>${fmtDate(a.start)} → ${fmtDate(a.end)}</small></div><div class="rent-item-meta"><span class="badge" data-tone="${rentBadgeTone(a.state)}">${e(a.label)}</span><a class="rent-row-action" href="#locations/dossiers/${a.rental}">${e(a.ref || 'L-' + a.rental)} →</a></div></div>`,
             )
             .join('') || '<p class="rent-empty">Aucun appareil réservé.</p>'
         }</section>`
@@ -338,7 +339,7 @@ async function rentalAdmin(input) {
       <div id="rentalActionMenu" class="stock-popup" role="menu" aria-labelledby="rentalActions" hidden>${actions}</div>
     </div></div></div>
     ${tab === 'nouvelle' ? '' : `<nav aria-label="Locations" class="stats-tabs rent-subnav">${['dossiers', 'calendrier', 'parc'].map(linkTab).join('')}${isSecondary ? `<a class="active" href="#locations/${tab}">${tabs[tab]}</a>` : ''}</nav>`}
-    ${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">L-${w.id} · ${e(w.text)}</a></p>`).join('')}${view}`
+    ${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">${e(w.ref || 'L-' + w.id)} · ${e(w.text)}</a></p>`).join('')}${view}`
     rentalMenuEvents?.abort()
     rentalMenuEvents = new AbortController()
     bindActionMenu(root.querySelector('.stock-menu'), rentalMenuEvents.signal)
@@ -929,7 +930,7 @@ function rentalWeek({ today, slots, settings }, offset, e) {
                Date.parse(d) - Date.parse(b.end) <= settings.gap * 86400000,
            )
            return b
-             ? `<a href="#locations/dossiers/${b.rental}" title="${e(b.name)} · ${e(b.label)}" class="${b.status === 'quote' ? 'pending' : ''}">L-${b.rental}</a>`
+             ? `<a href="#locations/dossiers/${b.rental}" title="${e(b.name)} · ${e(b.label)}" class="${b.status === 'quote' ? 'pending' : ''}">${e(b.ref || 'L-' + b.rental)}</a>`
              : `<span class="${gap ? 'buffer' : ''}">${gap ? '•' : ''}</span>`
          })
          .join(''),

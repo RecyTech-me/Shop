@@ -30,10 +30,12 @@ function list(db, s) {
     )
     .map(({ body, dossier, ...a }) => {
       const d = JSON.parse(body),
-        g = JSON.parse(dossier).groups[d.group]
+        parsedDossier = JSON.parse(dossier),
+        g = parsedDossier.groups[d.group]
       return {
         ...a,
         ...d,
+        ref: parsedDossier.ref || 'L-' + a.rental,
         name: g.name,
         label: states[a.state],
         tasks: d.tasks || tasks(s, a.category, g),
@@ -153,17 +155,18 @@ function delays(db, s, today, mail, origin = '') {
   const warnings = [],
     fees = {}
   const items = list(db, s)
-  for (const row of db.all(`SELECT id FROM rentals WHERE status='due' AND expires<=?
+  for (const row of db.all(`SELECT id, json_extract(body,'$.ref') ref FROM rentals WHERE status='due' AND expires<=?
       AND EXISTS(SELECT 1 FROM rental_sattleme WHERE rental=rentals.id AND state='open')`, db.now()))
-    warnings.push({ id: row.id, text: 'Échéance dépassée, confirmation Bitcoin en attente' })
-  for (const row of db.all(`SELECT id, json_extract(body,'$.paid') paid FROM rentals
+    warnings.push({ id: row.id, ref: row.ref || 'L-' + row.id, text: 'Échéance dépassée, confirmation Bitcoin en attente' })
+  for (const row of db.all(`SELECT id, json_extract(body,'$.ref') ref, json_extract(body,'$.paid') paid FROM rentals
       WHERE status='cancelled' AND json_extract(body,'$.paid')>0`))
-    warnings.push({ id: row.id, text: 'Paiement tardif de ' + (row.paid / 100).toFixed(2) + ' CHF à rembourser' })
+    warnings.push({ id: row.id, ref: row.ref || 'L-' + row.id, text: 'Paiement tardif de ' + (row.paid / 100).toFixed(2) + ' CHF à rembourser' })
   for (const row of db.all("select id,body from rentals where status='done'")) {
     const b = JSON.parse(row.body)
     if ((b.balance || 0) > 0)
       warnings.push({
         id: row.id,
+        ref: b.ref || 'L-' + row.id,
         text: 'Caution de ' + (b.balance / 100).toFixed(2) + ' CHF à restituer',
       })
   }
@@ -172,7 +175,7 @@ function delays(db, s, today, mail, origin = '') {
     const days = Math.round((Date.parse(a.actual || today) - Date.parse(a.end)) / 86400000)
     if ((due || a.actual) && days > 0) fees[a.rental] = (fees[a.rental] || 0) + days * s.lateFee
     if (due && days > 0)
-      warnings.push({ id: a.rental, text: a.identifier + ' · ' + days + ' j de retard' })
+      warnings.push({ id: a.rental, ref: a.ref, text: a.identifier + ' · ' + days + ' j de retard' })
     if (['repair', 'returned', 'out'].includes(a.state))
       for (const b of items) {
         if (
@@ -181,17 +184,18 @@ function delays(db, s, today, mail, origin = '') {
           ['reserved', 'ready'].includes(b.state) &&
           (a.state === 'repair' || Date.parse(b.start) - Date.parse(today) <= s.gap * 86400000)
         )
-          warnings.push({ id: b.rental, text: b.identifier + ' · prochaine location menacée' })
+          warnings.push({ id: b.rental, ref: b.ref, text: b.identifier + ' · prochaine location menacée' })
       }
     if (!mail || !due || ![-s.reminders[0], 0, s.reminders[1], s.reminders[2]].includes(days))
       continue
     const key = 'reminder:' + a.rental + ':' + today
     if (db.one("select 1 from events where action='rental-reminder' and target=?", key)) continue
     const row = db.one('select * from rentals where id=?', a.rental)
+    const rbody = JSON.parse(row.body)
     mail(
       db,
-      JSON.parse(row.body).contact.email,
-      'Retour L-' + a.rental + (days > 0 ? ' · retard' : ''),
+      rbody.contact.email,
+      'Retour ' + (rbody.ref || 'L-' + a.rental) + (days > 0 ? ' · retard' : ''),
       'Bonjour,\n\nRetour prévu le ' +
         a.end.split('-').reverse().join('.') +
         '.\n\nConsulter votre dossier : ' +

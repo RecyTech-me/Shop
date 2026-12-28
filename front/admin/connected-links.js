@@ -514,7 +514,7 @@ function drawRentalStatsView() {
     for (const d of rows) {
       const r = el('div', '', 'rental-stats-row')
       const main = el('span', '', 'link-main')
-      const link = el('a', 'L-' + d.id + ' · ' + d.client)
+      const link = el('a', (d.ref || 'L-' + d.id) + ' · ' + d.client)
       link.href = '#locations/dossiers/' + d.id
       main.append(link, el('small', d.units + ' appareil(s) · créé le ' + fmtD(d.day)))
       const period = el('span', fmtD(d.start) + ' → ' + fmtD(d.end), 'link-dest')
@@ -542,7 +542,7 @@ function drawRentalStatsView() {
     const lines = [
       ['Dossier', 'Client', 'Création', 'Début', 'Fin', 'Statut', 'Appareils', 'Total CHF', 'Encaissé net sur la période CHF', 'Caution en fin de période CHF', 'Retenue sur la période CHF', 'Pénalité CHF'],
       ...rows.map((d) => [
-        'L-' + d.id,
+        d.ref || 'L-' + d.id,
         d.client,
         d.day,
         d.start,

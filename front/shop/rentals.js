@@ -430,7 +430,7 @@ function rentRequest(root, r) {
         sessionStorage.removeItem('rental-basket')
       } catch {}
       const sentTo = e(f.email.value.trim())
-      box.innerHTML = `<section class="panel"><h2>Demande L-${out.id} enregistrée</h2><p>RecyTech va vérifier votre configuration et les disponibilités. Conservez ce lien privé pour suivre votre demande.</p><div class="rent-mail-notice" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2 8 5 8-5"/></svg><div><strong>E-mail de confirmation envoyé</strong><p>Un récapitulatif a été envoyé à <strong>${sentTo}</strong>. Si vous ne le recevez pas d’ici quelques minutes, pensez à vérifier vos courriers indésirables (spams).</p></div></div><a class="pill primary" href="#devis/${out.token}">Suivre ma demande</a></section>`
+      box.innerHTML = `<section class="panel"><h2>Demande ${e(out.ref || 'L-' + out.id)} enregistrée</h2><p>RecyTech va vérifier votre configuration et les disponibilités. Conservez ce lien privé pour suivre votre demande.</p><div class="rent-mail-notice" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2 8 5 8-5"/></svg><div><strong>E-mail de confirmation envoyé</strong><p>Un récapitulatif a été envoyé à <strong>${sentTo}</strong>. Si vous ne le recevez pas d’ici quelques minutes, pensez à vérifier vos courriers indésirables (spams).</p></div></div><a class="pill primary" href="#devis/${out.token}">Suivre ma demande</a></section>`
     } catch (err) {
       f.querySelector('[role=alert]').textContent = err.message
       btn.disabled = false
@@ -446,10 +446,10 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
   try {
     const r = await shopRequest('rentals', { token, action, version, ...extra })
     if (location.hash !== '#devis/' + token) return
-    document.title = 'Location L-' + r.id + ' · RecyTech'
     const e = escapeHTML
     const dueAmount = Math.max(0, (r.upfront || r.total) - (r.paid || 0))
-    const refCode = 'L-' + r.id
+    const refCode = r.ref || 'L-' + r.id
+    document.title = 'Location ' + refCode + ' · RecyTech'
     const docName = r.method ? 'le contrat' : r.terms ? 'le devis' : 'la demande'
     let dueBlock = ''
     if (r.status === 'due') {
@@ -481,7 +481,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
       }
     }
     const docLink = `<div class="rent-doc-bar"><a class="rent-link" target="_blank" rel="noopener" href="/api/rental-document/${encodeURIComponent(token)}">Télécharger ${docName} (PDF) ↗</a></div>`
-    root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, e, rentMoney)}
+    root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location ${e(refCode)}</h1><section class="panel">${rentalSummary(r, e, rentMoney)}
  ${r.status === 'request' ? '<div class="row rent-pair-actions"><button class="rent-danger" data-answer="cancel">Annuler ma demande</button></div>' : ''}
  ${r.status === 'quote' ? `<div class="rent-form-fields"><label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p class="rent-form-note">Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p></div><div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>` : ''}
  ${dueBlock}${docLink}</section>`

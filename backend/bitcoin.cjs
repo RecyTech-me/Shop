@@ -127,12 +127,18 @@ async function rentalCheckout(db, service, tok) {
     )
     if (existing?.url) return { url: existing.url }
     check(row.expires - db.now() > 65000, 'Délai de paiement trop court.', 409)
-    return { id: row.id, version: row.version, expires: row.expires, dueAmount }
+    return {
+      id: row.id,
+      ref: r.ref || 'L-' + row.id,
+      version: row.version,
+      expires: row.expires,
+      dueAmount,
+    }
   })
   if (info.url) return { url: info.url }
   const client = await sattleClient(service)
   const mod = service.mod || {}
-  const ref = 'L-' + info.id + '-v' + info.version
+  const ref = info.ref + '-v' + info.version
   const redirectUrl = service.origin + '/#devis/' + encodeURIComponent(tok)
   const durationSeconds = Math.min(3600, Math.max(60, Math.floor((info.expires - db.now()) / 1000)))
   let invoice, checkoutUrl
@@ -141,7 +147,7 @@ async function rentalCheckout(db, service, tok) {
       ref,
       fiat: { amount: (info.dueAmount / 100).toFixed(2), currency: 'CHF' },
       durationSeconds,
-      note: 'Location L-' + info.id,
+      note: 'Location ' + info.ref,
       checkout: true,
       redirectUrl,
     })

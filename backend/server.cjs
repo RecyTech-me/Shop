@@ -344,12 +344,16 @@ function start(db, port = 4174, provider = null, gateway = null) {
           'Accès refusé.',
           403,
         )
-        const pdf = await rentals.document(db, { id: Number(adminRentalDoc[1]) })
+        const rid = Number(adminRentalDoc[1])
+        const pdf = await rentals.document(db, { id: rid })
+        const rref =
+          db.one("SELECT json_extract(body,'$.ref') ref FROM rentals WHERE id=?", rid)?.ref ||
+          'L-' + rid
         res.writeHead(200, {
           ...headers,
           'Content-Type': 'application/pdf',
           'Cache-Control': 'private, no-store',
-          'Content-Disposition': 'inline; filename="location-L-' + adminRentalDoc[1] + '.pdf"',
+          'Content-Disposition': 'inline; filename="location-' + rref + '.pdf"',
         })
         return res.end(pdf)
       }

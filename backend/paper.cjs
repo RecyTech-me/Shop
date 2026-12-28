@@ -219,7 +219,7 @@ async function rentalPdf({ rental: r, issuer: i, slots = [], label = '' }) {
   logo ??= await sharp(asset('logo-paper.svg')).resize(150).png().toBuffer()
   // A method is selected on acceptance. Cancellation alone says nothing about acceptance.
   const title = r.method ? 'Contrat de location' : r.terms ? 'Devis de location' : 'Demande de location'
-  const ref = 'L-' + r.id
+  const ref = r.ref || 'L-' + r.id
   const fmt = (d) => (d ? String(d).split('-').reverse().join('.') : '')
   const doc = new PDF({
     size: 'A4',

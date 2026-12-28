@@ -154,6 +154,7 @@ async function rentalCheckout(db, provider, tok) {
     )
     return {
       id: row.id,
+      ref: r.ref || 'L-' + row.id,
       version: row.version,
       expires: row.expires,
       dueAmount,
@@ -161,7 +162,7 @@ async function rentalCheckout(db, provider, tok) {
     }
   })
   if (info.url) return { url: info.url }
-  const ref = 'L-' + info.id
+  const ref = info.ref
   const back = provider.origin + '/#devis/' + encodeURIComponent(tok)
   const expiresAt = Math.min(Math.floor(info.expires / 1000), Math.floor(db.now() / 1000) + 86000)
   const session = await provider.stripe.checkout.sessions.create(
@@ -227,15 +228,19 @@ function webhook(db, provider, raw, signature) {
       s.id,
     )
     if (!row && db.one("SELECT 1 FROM sqlite_master WHERE name='rental_checkout'")) {
-      const rrow = db.one('SELECT * FROM rental_checkout WHERE session=?', s.id)
+      const rrow = db.one(
+        "SELECT c.*, json_extract(r.body,'$.ref') ref FROM rental_checkout c JOIN rentals r ON r.id=c.rental WHERE c.session=?",
+        s.id,
+      )
       if (rrow) {
+        const expectedRef = rrow.ref || 'L-' + rrow.rental
         let decision = 'review'
         if (
           s.payment_status === 'paid' &&
           s.mode === 'payment' &&
           s.currency === 'chf' &&
           s.amount_total === rrow.amount &&
-          s.client_reference_id === 'L-' + rrow.rental &&
+          s.client_reference_id === expectedRef &&
           event.livemode === provider.live
         ) {
           decision = require('./rentals.cjs').settleOnline(
@@ -331,7 +336,7 @@ async function sendNext(db, provider) {
         /^[^\s<>,;@"\\]+@[^\s<>,;@"\\]+$/.test(rmsg.recipient) && !/[\r\n]/.test(rmsg.subject),
       )
       const name = require('./notifications.cjs').options(db).fromName
-      const refMatch = String(rmsg.subject || '').match(/L-\d+/)
+      const refMatch = String(rmsg.subject || '').match(/L-[A-Z0-9]+/)
       const html = require('./email-layout.cjs').renderHtml(
         db,
         { ...rmsg, kind: 'rental', ref: refMatch ? refMatch[0] : '' },
