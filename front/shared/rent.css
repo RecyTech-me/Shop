@@ -508,9 +508,9 @@
 .rent .rent-form-note {
   margin: 0;
 }
-.rent form label + label,
-.rent form .grid + label,
-.rent form details + label {
+.rent form > label + label,
+.rent form > .grid + label,
+.rent form > details + label {
   margin-top: 14px;
 }
 .rent .rent-form-fields label + label,
