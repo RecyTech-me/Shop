@@ -54,52 +54,120 @@ async function openRental(focus) {
   root.onclick = null
   window.scrollTo(0, 0)
   document.title = 'Location · RecyTech'
-  root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. RecyTech confirme votre demande sur devis.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
+  root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location de matériel</h1><p>Choisissez vos dates pour voir les disponibilités. Les tarifs affichés sont une estimation confirmée ensuite sur devis par RecyTech.</p><div id="rentError" role="alert"></div><div id="rentContent"></div>`
   const box = $('rentContent')
-  async function draw() {
-    const seq = ++rentSeq
-    const next = box.querySelector('[data-next]')
-    if (next) next.disabled = true
-    const opened = [...box.querySelectorAll('details[open]')].map((d) => d.id)
-    try {
-      const r = await shopRequest('rentals', { ...cart, action: 'estimate' })
-      if (seq !== rentSeq || root.hidden || !box.isConnected) return
-      $('rentError').textContent = ''
-      Object.assign(cart, { start: r.start, end: r.end })
-      try {
-        sessionStorage.setItem('rental-basket', JSON.stringify(cart))
-      } catch {}
-      const add = (o) =>
-        cart.lines.push({
-          slug: o.slug,
-          qty: 1,
-          language: 'Français',
-          keyboard: 'Français (Suisse)',
-          os: r.systems[0]?.name,
-          apps: [],
-          extra: '',
-        })
-      if (focus) {
-        const o = r.offers.find((p) => p.slug === focus)
-        focus = null
-        if (o && o.count && !cart.lines.some((g) => g.slug === o.slug)) {
-          add(o)
-          return draw()
-        }
-      }
-      const used = (slug) => cart.lines.reduce((a, g) => a + (g.slug === slug ? g.qty : 0), 0)
-      const cards = r.offers
+  let latest = null,
+    inFlight = null,
+    mounted = false
+
+  function mountShell(r) {
+    box.innerHTML = `<div class="panel rentDates"><label>Début<input type="date" min="${r.now}" value="${r.start}" data-date="start"></label><label>Retour inclus<input type="date" min="${r.start}" value="${r.end}" data-date="end"></label><span class="rentDuration">Durée<output aria-live="polite">${rentDays(r.days)}</output></span></div>
+ <div class="rentLayout"><section class="panel" id="rentOffersPanel"><h2>Matériel</h2><p class="rent-subnote">Tarifs estimatifs pour la période choisie.</p><div id="rentOffersList"></div></section>
+ <section class="panel" id="rentBasket"><h2>Votre location</h2><div id="rentBasketLines"></div>
+ <div id="rentBasketFooter" hidden>
+ <details id="rentTransport"><summary class="control">Retrait, retour et installation</summary><p>Par défaut, retrait et retour chez RecyTech.</p>${Object.entries(
+   rentServices,
+ )
+   .map(
+     ([k, l]) =>
+       `<label><input type="checkbox" data-service="${k}"> <span>${l}</span><span data-fee="${k}"></span></label>`,
+   )
+   .join('')}</details>
+ <div class="line" id="rentSummaryBox"><div class="row between basket-total"><b>Estimation</b><strong id="rentEstTotal"></strong></div><p class="rent-estimate-note">Prix indicatif : le tarif final sera confirmé sur devis par RecyTech.</p><p data-review hidden>Hors logiciels à chiffrer sur devis.</p><p id="rentEstDeposit"></p></div>
+ <button class="primary basket-next" id="rentNextBtn" data-next>Continuer vers le devis ${svg('arrow')}</button>
+ </div></section></div>`
+    const list = $('rentOffersList')
+    if (!r.offers.length) {
+      list.innerHTML = '<p>Aucun matériel proposé en ce moment.</p>'
+    } else {
+      list.innerHTML = r.offers
         .map((o) => {
-          const p = products.find((p) => p[6] === o.slug),
-            left = o.count - used(o.slug)
-          return `<article class="line row"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small>${o.count ? o.count + ' disponible' + (o.count > 1 ? 's' : '') : 'Indisponible sur ces dates'}</small><br><strong>${rentMoney(o.price)}</strong> <small>/ ${rentDays(r.days)}</small></div><button data-add="${e(o.slug)}" ${left <= 0 ? 'disabled' : ''}>${left <= 0 ? (o.count ? 'Ajouté' : 'Indisponible') : used(o.slug) ? (o.pc ? '+ Groupe' : '+ 1') : '+ Ajouter'}</button></article>`
+          const p = products.find((p) => p[6] === o.slug)
+          return `<article class="line row" data-offer="${e(o.slug)}"><div class="photo">${p ? photo(p) : ''}</div><div class="fill"><b>${e(o.name)}</b><br><small data-avail></small><br><strong data-offer-price></strong> <small data-offer-days></small></div><button data-add="${e(o.slug)}"></button></article>`
         })
         .join('')
-      function details(g, i) {
+      refreshPhotos(list)
+    }
+    mounted = true
+  }
+
+  function updateOffers(r) {
+    const used = (slug) => cart.lines.reduce((a, g) => a + (g.slug === slug ? g.qty : 0), 0)
+    const startInput = box.querySelector('[data-date=start]')
+    const endInput = box.querySelector('[data-date=end]')
+    if (startInput) {
+      startInput.min = r.now
+      if (startInput.value !== r.start) startInput.value = r.start
+    }
+    if (endInput) {
+      endInput.min = r.start
+      if (endInput.value !== r.end) endInput.value = r.end
+    }
+    const dur = box.querySelector('.rentDuration output')
+    if (dur) dur.textContent = rentDays(r.days)
+    for (const o of r.offers) {
+      const card = box.querySelector(`[data-offer="${CSS.escape(o.slug)}"]`)
+      if (!card) continue
+      const left = o.count - used(o.slug)
+      card.querySelector('[data-avail]').textContent = o.count
+        ? o.count + ' disponible' + (o.count > 1 ? 's' : '')
+        : 'Indisponible sur ces dates'
+      card.querySelector('[data-offer-price]').textContent = rentMoney(o.price)
+      card.querySelector('[data-offer-days]').textContent = '/ ' + rentDays(r.days)
+      const btn = card.querySelector('[data-add]')
+      btn.disabled = left <= 0
+      btn.textContent =
+        left <= 0
+          ? o.count
+            ? 'Ajouté'
+            : 'Indisponible'
+          : used(o.slug)
+            ? o.pc
+              ? '+ Groupe'
+              : '+ 1'
+            : '+ Ajouter'
+    }
+  }
+
+  function updateSummary(r) {
+    const footer = $('rentBasketFooter')
+    footer.hidden = !cart.lines.length
+    if (!cart.lines.length) return
+    for (const k of Object.keys(rentServices)) {
+      const cb = box.querySelector(`[data-service="${k}"]`)
+      if (cb) cb.checked = !!cart[k]
+      const fee = box.querySelector(`[data-fee="${k}"]`)
+      if (fee) fee.textContent = r.fees[k] ? rentMoney(r.fees[k]) : 'Inclus'
+    }
+    $('rentEstTotal').textContent = rentMoney(r.total)
+    $('rentEstDeposit').textContent = 'Caution remboursable · ' + rentMoney(r.deposit)
+    box.querySelector('[data-review]').hidden =
+      !cart.lines.some((g) => g.extra?.trim()) && !r.groups.some((g) => g.review?.length)
+    $('rentNextBtn').disabled = !r.valid
+    r.groups.forEach((line, i) => {
+      const row = box.querySelector(`[data-index="${i}"]`)
+      if (!row) return
+      const lp = row.querySelector('[data-line-price]')
+      const ld = row.querySelector('[data-line-deposit]')
+      if (lp) lp.textContent = rentMoney(line.price)
+      if (ld) ld.textContent = 'Caution · ' + rentMoney(line.deposit)
+    })
+  }
+
+  function renderLines(r) {
+    const container = $('rentBasketLines')
+    const opened = [...container.querySelectorAll('details[open]')].map((d) => d.id)
+    const used = (slug) => cart.lines.reduce((a, g) => a + (g.slug === slug ? g.qty : 0), 0)
+    if (!cart.lines.length) {
+      container.innerHTML = '<p>Ajoutez un article pour obtenir une estimation.</p>'
+      return
+    }
+    container.innerHTML = cart.lines
+      .map((g, i) => {
         const o = r.offers.find((p) => p.slug === g.slug),
           line = r.groups[i]
         return `<div class="line" data-index="${i}"><div class="row between"><b>${e(o.name)}${cart.lines.filter((x) => x.slug === g.slug).length > 1 ? ' · Groupe ' + (i + 1) : ''}</b><button data-del="${i}" aria-label="Retirer ${e(o.name)}">Retirer</button></div>
- <div class="row between rentAmounts"><div class="quantity"><button type="button" aria-label="Réduire la quantité" data-step="-1" ${g.qty === 1 ? 'disabled' : ''}>−</button><input aria-label="Quantité de ${e(o.name)}" class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"><button type="button" aria-label="Augmenter la quantité" data-step="1" ${used(g.slug) >= o.count ? 'disabled' : ''}>+</button></div><div><strong>${rentMoney(line.price)}</strong><br><small>Caution · ${rentMoney(line.deposit)}</small></div></div>
+ <div class="row between rentAmounts"><div class="quantity"><button type="button" aria-label="Réduire la quantité" data-step="-1" ${g.qty === 1 ? 'disabled' : ''}>−</button><input aria-label="Quantité de ${e(o.name)}" class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"><button type="button" aria-label="Augmenter la quantité" data-step="1" ${used(g.slug) >= o.count ? 'disabled' : ''}>+</button></div><div><strong data-line-price>${rentMoney(line.price)}</strong><br><small data-line-deposit>Caution · ${rentMoney(line.deposit)}</small></div></div>
  ${used(g.slug) > o.count ? `<p class="warning">Seulement ${o.count} disponible(s) à ces dates.</p>` : ''}
  ${
    o.pc
@@ -111,102 +179,146 @@ async function openRental(focus) {
  </details>`
      : ''
  }</div>`
-      }
-      box.innerHTML = `<div class="panel rentDates"><label>Début<input type="date" min="${r.now}" value="${r.start}" data-date="start"></label><label>Retour inclus<input type="date" min="${r.start}" value="${r.end}" data-date="end"></label><span class="rentDuration">Durée<output aria-live="polite">${rentDays(r.days)}</output></span></div>
- <div class="rentLayout"><section class="panel"><h2>Matériel</h2>${cards || '<p>Aucun matériel proposé en ce moment.</p>'}</section>
- <section class="panel" id="rentBasket"><h2>Votre location</h2>${cart.lines.map(details).join('') || '<p>Ajoutez un article pour obtenir une estimation.</p>'}
- ${
-   cart.lines.length
-     ? `<details id="rentTransport" ${opened.includes('rentTransport') ? 'open' : ''}><summary class="control">Retrait, retour et installation</summary><p>Par défaut, retrait et retour chez RecyTech.</p>${Object.entries(
-         rentServices,
-       )
-         .map(
-           ([k, l]) =>
-             `<label><input type="checkbox" data-service="${k}" ${cart[k] ? 'checked' : ''}> <span>${l}</span><span>${r.fees[k] ? rentMoney(r.fees[k]) : "Inclus"}</span></label>`,
-         )
-         .join('')}</details>
- <div class="line"><div class="row between basket-total"><b>Estimation</b><strong>${rentMoney(r.total)}</strong></div><p data-review ${r.groups.some((g) => g.extra || g.review?.length) ? '' : 'hidden'}>Hors logiciels à chiffrer sur devis.</p><p>Caution remboursable · ${rentMoney(r.deposit)}</p></div>
- <button class="primary basket-next" data-next ${r.valid ? '' : 'disabled'}>Continuer vers le devis ${svg('arrow')}</button>`
-     : ''
- }</section></div>`
-      refreshPhotos(box)
+      })
+      .join('')
+  }
 
-      box.onclick = (ev) => {
-        const btn = ev.target.closest('button')
-        if (!btn) return
-        const d = btn.dataset
-        if (d.step) {
-          const line = cart.lines[btn.closest('[data-index]').dataset.index]
-          line.qty += Number(d.step)
-        } else if (d.add) {
-          const o = r.offers.find((o) => o.slug === d.add)
-          const line = cart.lines.find((g) => g.slug === d.add)
-          if (line && !o.pc) line.qty++
-          else if (line) cart.lines.push({ ...line, qty: 1, apps: [...line.apps] })
-          else add(o)
-        } else if (d.del !== undefined) cart.lines.splice(+d.del, 1)
-        else if ('next' in d) return rentRequest(root, r)
-        else return
-        draw().then(() => {
-          if (d.add && innerWidth < 760) $('rentBasket')?.scrollIntoView({ block: 'start' })
-        })
-      }
-      box.oninput = (ev) => {
-        const t = ev.target
-        if (['text', 'textarea'].includes(t.type) && t.dataset.key)
-          cart.lines[t.closest('[data-index]').dataset.index][t.dataset.key] = t.value
-      }
-      box.onchange = (ev) => {
-        const t = ev.target,
-          d = t.dataset
-        if (d.date) {
-          if (!t.value) {
-            t.value = cart[d.date]
-            return
-          }
-          cart[d.date] = t.value
-          if (cart.end < cart.start) cart.end = cart.start
-          const duration = 1 + (Date.parse(cart.end) - Date.parse(cart.start)) / 86400000
-          box.querySelector('.rentDuration output').textContent = rentDays(duration)
-        } else if (d.service) cart[d.service] = t.checked
-        else {
-          const g = cart.lines[t.closest('[data-index]').dataset.index]
-          if (d.app) g.apps = t.checked ? [...g.apps, d.app] : g.apps.filter((a) => a !== d.app)
-          if (d.key === 'qty') g.qty = Math.max(1, Math.min(500, Math.round(+t.value)))
-          if (d.key === 'os') {
-            g.os = t.value
-            const old = g.apps
-            g.apps = old.filter(
-              (name) => !r.apps.find((a) => a.name === name).rules.includes('-' + g.os),
-            )
-            if (old.length !== g.apps.length)
-              notifySaved('Logiciels incompatibles retirés du groupe.')
-          }
-          if (['keyboard', 'language', 'extra'].includes(d.key)) {
-            if (d.key === 'language')
-              t.closest('details').querySelector('[data-language]').textContent = g.language
-            if (d.key === 'extra')
-              box.querySelector('[data-review]').hidden =
-                !cart.lines.some((g) => g.extra.trim()) && !r.groups.some((g) => g.review?.length)
-            try {
-              sessionStorage.setItem('rental-basket', JSON.stringify(cart))
-            } catch {}
-            return
+  async function draw(mode = 'all') {
+    const seq = ++rentSeq
+    const run = (async () => {
+      try {
+        const r = await shopRequest('rentals', { ...cart, action: 'estimate' })
+        if (seq !== rentSeq || root.hidden || !box.isConnected) return
+        latest = r
+        $('rentError').textContent = ''
+        Object.assign(cart, { start: r.start, end: r.end })
+        try {
+          sessionStorage.setItem('rental-basket', JSON.stringify(cart))
+        } catch {}
+        const add = (o) =>
+          cart.lines.push({
+            slug: o.slug,
+            qty: 1,
+            language: 'Français',
+            keyboard: 'Français (Suisse)',
+            os: r.systems[0]?.name,
+            apps: [],
+            extra: '',
+          })
+        if (focus) {
+          const o = r.offers.find((p) => p.slug === focus)
+          focus = null
+          if (o && o.count && !cart.lines.some((g) => g.slug === o.slug)) {
+            add(o)
+            return draw('all')
           }
         }
-        draw()
+        if (!mounted) mountShell(r)
+        if (mode !== 'summary') {
+          updateOffers(r)
+          renderLines(r)
+        }
+        updateSummary(r)
+      } catch (err) {
+        if (seq !== rentSeq || !box.isConnected) return
+        $('rentError').innerHTML =
+          `<p class="warning">${e(err.message)}</p><button>Réinitialiser la sélection</button>`
+        $('rentError').querySelector('button').onclick = () => {
+          rentCart = { lines: [] }
+          openRental()
+        }
       }
-    } catch (err) {
-      if (seq !== rentSeq || !box.isConnected) return
-      $('rentError').innerHTML =
-        `<p class="warning">${e(err.message)}</p><button>Réinitialiser la sélection</button>`
-      $('rentError').querySelector('button').onclick = () => {
-        rentCart = { lines: [] }
-        openRental()
+    })()
+    inFlight = run
+    return run
+  }
+
+  box.onclick = async (ev) => {
+    const btn = ev.target.closest('button')
+    if (!btn || !latest) return
+    const d = btn.dataset
+    if (d.step) {
+      const line = cart.lines[btn.closest('[data-index]').dataset.index]
+      line.qty += Number(d.step)
+    } else if (d.add) {
+      const o = latest.offers.find((o) => o.slug === d.add)
+      const line = cart.lines.find((g) => g.slug === d.add)
+      if (line && !o.pc) line.qty++
+      else if (line) cart.lines.push({ ...line, qty: 1, apps: [...line.apps] })
+      else
+        cart.lines.push({
+          slug: o.slug,
+          qty: 1,
+          language: 'Français',
+          keyboard: 'Français (Suisse)',
+          os: latest.systems[0]?.name,
+          apps: [],
+          extra: '',
+        })
+    } else if (d.del !== undefined) cart.lines.splice(+d.del, 1)
+    else if ('next' in d) {
+      if (inFlight) await inFlight
+      if (latest?.valid) return rentRequest(root, latest)
+      return
+    } else return
+    draw('all').then(() => {
+      if (d.add && innerWidth < 760) $('rentBasket')?.scrollIntoView({ block: 'start' })
+    })
+  }
+  box.oninput = (ev) => {
+    const t = ev.target
+    if (['text', 'textarea'].includes(t.type) && t.dataset.key)
+      cart.lines[t.closest('[data-index]').dataset.index][t.dataset.key] = t.value
+  }
+  box.onchange = (ev) => {
+    if (!latest) return
+    const t = ev.target,
+      d = t.dataset
+    if (d.date) {
+      if (!t.value) {
+        t.value = cart[d.date]
+        return
       }
+      cart[d.date] = t.value
+      if (cart.end < cart.start) cart.end = cart.start
+      const duration = 1 + (Date.parse(cart.end) - Date.parse(cart.start)) / 86400000
+      box.querySelector('.rentDuration output').textContent = rentDays(duration)
+      return draw('all')
+    }
+    if (d.service) {
+      cart[d.service] = t.checked
+      return draw('summary')
+    }
+    const g = cart.lines[t.closest('[data-index]').dataset.index]
+    if (d.app) {
+      g.apps = t.checked ? [...g.apps, d.app] : g.apps.filter((a) => a !== d.app)
+      return draw('summary')
+    }
+    if (d.key === 'qty') {
+      g.qty = Math.max(1, Math.min(500, Math.round(+t.value)))
+      return draw('all')
+    }
+    if (d.key === 'os') {
+      g.os = t.value
+      const old = g.apps
+      g.apps = old.filter(
+        (name) => !latest.apps.find((a) => a.name === name).rules.includes('-' + g.os),
+      )
+      if (old.length !== g.apps.length) notifySaved('Logiciels incompatibles retirés du groupe.')
+      return draw('all')
+    }
+    if (['keyboard', 'language', 'extra'].includes(d.key)) {
+      if (d.key === 'language')
+        t.closest('details').querySelector('[data-language]').textContent = g.language
+      if (d.key === 'extra')
+        box.querySelector('[data-review]').hidden =
+          !cart.lines.some((g) => g.extra.trim()) && !latest.groups.some((g) => g.review?.length)
+      try {
+        sessionStorage.setItem('rental-basket', JSON.stringify(cart))
+      } catch {}
     }
   }
-  await draw()
+  await draw('all')
 }
 
 function rentRequest(root, r) {

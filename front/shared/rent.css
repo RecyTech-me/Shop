@@ -489,6 +489,19 @@
 .rent .rent-pair-actions button {
   min-height: 46px;
 }
+.rent .rent-subnote {
+  margin-top: -6px;
+  font-size: 13.5px;
+}
+.rent .rent-estimate-note {
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+}
 .rent .rent-danger {
   border-color: #e4c2be;
   color: #963d33;
