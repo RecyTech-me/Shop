@@ -35,6 +35,28 @@ async function rentalAdmin(input) {
         .map(([v, n]) => `<option value="${v}" ${mode === v ? 'selected' : ''}>${n}</option>`)
         .join('')
     const selected = products.find((p) => p.slug === slug)
+    function finance(r) {
+      const labels = {
+        payment: 'Paiement',
+        receive: 'Réception de la caution',
+        refund: 'Restitution',
+        retain: 'Retenue',
+      }
+      return `<section class="panel"><h2>Règlements</h2><p>Caution détenue · ${money(r.balance || 0)} / ${money(r.deposit)}</p>
+    ${['review', 'due'].includes(r.status) ? `<form class="row" data-kind="${r.status === 'due' ? 'extend' : 'retry'}">${num('hours', 'Heures supplémentaires', 24)}${submit(r.status === 'due' ? 'Prolonger' : 'Redemander le paiement')}</form>` : ''}
+    ${(r.ledger || []).map((l) => `<p>${new Date(l.at).toLocaleDateString('fr-CH')} · ${labels[l.kind]} · ${money(l.amount)} · ${rentMethods[l.method]} · ${e(l.note)}</p>`).join('')}
+    <details ${r.status === 'review' ? 'open' : ''}><summary>Enregistrer une opération</summary><form data-kind="finance"><label>Opération<select name="kind">${Object.entries(
+      labels,
+    )
+      .map(([k, l]) => `<option value="${k}">${l}</option>`)
+      .join('')}</select></label>
+    <div class="grid">${cash('amount', 'Montant (CHF)', Math.max(0, (r.upfront > r.paid ? r.upfront : r.total) - (r.paid || 0)))}<label>Moyen<select name="method">${Object.entries(
+      rentMethods,
+    )
+      .map(([k, l]) => `<option value="${k}" ${k === r.method ? 'selected' : ''}>${l}</option>`)
+      .join('')}</select></label></div>
+    <label>Motif ou référence du justificatif<input name="note" maxlength="300"></label><p>Enregistrement manuel sans mouvement bancaire.</p>${submit()}</form></details></section>`
+    }
     const current = result.records.find((r) => String(r.id) === slug)
     const link = (r) => ' /#devis/' + r.token
     if (tab === 'dossiers') {
@@ -47,10 +69,19 @@ async function rentalAdmin(input) {
        <div>${
          r.status === 'request'
            ? `<form class="panel" data-kind="quote"><h2>Préparer le devis</h2><div class="grid">${cash('total', 'Total (CHF)', r.total)}${cash('deposit', 'Caution (CHF)', r.deposit)}${num('hours', 'Validité (h)', s.quoteHours)}</div>
+       <label>Règlement<select name="terms"><option value="pickup">Au retrait</option><option value="advance">Intégral à l’avance</option><option value="part">Acompte</option><option value="invoice">Sur facture</option></select></label>
+       <div id="rentAdvance" hidden>${cash('advance', 'Acompte en CHF', 0)}</div>
+       <details><summary>Moyens de paiement</summary>${Object.entries(rentMethods)
+         .map(
+           ([k, l]) =>
+             `<label><input type="checkbox" name="methods" checked value="${k}"> ${l}</label>`,
+         )
+         .join('')}<small>Les espèces sont exclues des paiements anticipés.</small></details>
        <label>Précisions pour le client<textarea name="message" maxlength="1000"></textarea></label>
        <p>Les appareils seront bloqués ensemble à l’envoi.</p>${submit('Envoyer le devis')}</form>`
            : ''
        }
+       ${['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) ? finance(r) : ''}
        ${['request', 'quote', 'confirmed', 'due'].includes(r.status) ? '<form data-kind="cancel"><button>Annuler le dossier</button></form>' : ''}</div></div>`
       }
     } else if (tab === 'messages') {
@@ -74,7 +105,7 @@ async function rentalAdmin(input) {
    .join('')}
  <div class="row">${submit()}<a href="#locations/parc">Retour au parc</a></div></form>`
     } else if (tab === 'regles') {
-      view = `<form class="panel" data-kind="rules"><h2>Réservations</h2><div class="grid">${num('gap', 'Jours entre deux locations', s.gap)}${num('quoteHours', 'Validité du devis (heures)', s.quoteHours)}</div>${submit()}</form>`
+      view = `<form class="panel" data-kind="rules"><h2>Réservations</h2><div class="grid">${num('gap', 'Jours entre deux locations', s.gap)}${num('quoteHours', 'Validité du devis (heures)', s.quoteHours)}${num('onlineHours', 'Stripe et Bitcoin (heures)', s.onlineHours)}${num('transferDays', 'Virement (jours ouvrés)', s.transferDays)}</div>${submit()}</form>`
     } else {
       view = `<section class="panel"><div class="row between"><h2>Parc de matériel</h2><label> <input type="search" placeholder="Rechercher un modèle" aria-label="Rechercher un modèle" id="rentSearch"></label></div>
  ${products
@@ -106,6 +137,8 @@ async function rentalAdmin(input) {
         if (ev.target.value)
           root.querySelectorAll('[name^=mode]').forEach((x) => (x.value = ev.target.value))
       }
+    const terms = root.querySelector('[name=terms]')
+    if (terms) terms.onchange = () => ($('rentAdvance').hidden = terms.value !== 'part')
     root.onsubmit = async (ev) => {
       ev.preventDefault()
       const form = ev.target,
@@ -113,6 +146,14 @@ async function rentalAdmin(input) {
         action = form.dataset.kind
       const cents = (k) => Math.round(Number(f[k]) * 100)
       let payload = { action }
+      if (action === 'finance')
+        Object.assign(payload, {
+          action: f.kind,
+          amount: cents('amount'),
+          method: f.method,
+          note: f.note,
+        })
+      if (['extend', 'retry'].includes(action)) payload.hours = +f.hours
       if (current) Object.assign(payload, { id: current.id, version: current.version })
       if (action === 'cancel' && !confirm('Annuler cette location et libérer le matériel ?')) return
       if (action === 'quote')
@@ -121,6 +162,9 @@ async function rentalAdmin(input) {
           deposit: cents('deposit'),
           hours: +f.hours,
           message: f.message,
+          terms: f.terms,
+          methods: new FormData(form).getAll('methods'),
+          advance: cents('advance'),
         })
       if (action === 'product')
         Object.assign(payload, {
@@ -134,7 +178,13 @@ async function rentalAdmin(input) {
               .map(([k, v]) => [k.slice(4), v]),
           ),
         })
-      if (action === 'rules') Object.assign(payload, { gap: +f.gap, quoteHours: +f.quoteHours })
+      if (action === 'rules')
+        Object.assign(payload, {
+          gap: +f.gap,
+          onlineHours: +f.onlineHours,
+          transferDays: +f.transferDays,
+          quoteHours: +f.quoteHours,
+        })
       await rentalAdmin(payload)
     }
     if (input) showNotice('Enregistré')

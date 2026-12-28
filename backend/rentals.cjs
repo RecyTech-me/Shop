@@ -5,6 +5,8 @@ const today = (db) =>
 const plus = (date, n) => new Date(Date.parse(date) + n * day).toISOString().slice(0, 10)
 const defaults = {
   gap: 1,
+  onlineHours: 48,
+  transferDays: 5,
   quoteHours: 72,
   systems: ['Fedora|0'],
   apps: ['Firefox|0', 'LibreOffice|0'],
@@ -85,6 +87,8 @@ function staff(db, x, user) {
     })
     check(x.rates.length === 3)
   } else if (x.action === 'rules') {
+    save(db, 'onlineHours', number(x.onlineHours, 720, 1))
+    save(db, 'transferDays', number(x.transferDays, 90, 1))
     save(db, 'gap', number(x.gap, 60))
     save(db, 'quoteHours', number(x.quoteHours, 720, 1))
   } else if (x.action) change(db, x, user)
@@ -250,7 +254,7 @@ function estimate(db, x, allocate = false) {
   }
 }
 function publicApi(db, x) {
-  if (['view', 'accept', 'decline'].includes(x.action)) return customer(db, x)
+  if (['view', 'accept', 'decline', 'submitted'].includes(x.action)) return customer(db, x)
   if (x.action === 'request') return request(db, x)
   if (x.action === 'estimate') return estimate(db, x)
   if (x.action === 'alert') {
@@ -371,11 +375,56 @@ function change(db, x, user) {
     r.total = number(x.total)
     r.deposit = number(x.deposit)
     r.message = str(x.message, 1000, true)
-    r.terms = x.terms || 'pickup'
-    r.methods = x.methods || ['cash']
+    check(['advance', 'part', 'pickup', 'invoice'].includes(x.terms))
+    r.terms = x.terms
+    r.upfront =
+      x.terms === 'part' ? number(x.advance, r.total - 1, 1) : x.terms === 'advance' ? r.total : 0
+    check(
+      Array.isArray(x.methods) &&
+        x.methods.length &&
+        x.methods.every((m) => ['cash', 'card', 'bitcoin', 'transfer'].includes(m)),
+    )
+    r.methods = x.methods.filter((m) => !r.upfront || m !== 'cash')
+    check(r.methods.length, 'Activez un moyen de paiement à distance.')
+    r.paid = 0
+    r.balance = 0
+    r.ledger = []
+    r.onlineHours = s.onlineHours
+    r.transferDays = s.transferDays
     record(db, r, 'quote', user.name, 'quote', db.now() + number(x.hours, 720, 1) * 3600000)
+  } else if (['payment', 'receive', 'refund', 'retain', 'extend', 'retry'].includes(x.action)) {
+    check(['confirmed', 'out', 'done', 'due', 'review'].includes(r.status))
+    if (x.action === 'extend' || x.action === 'retry') {
+      check(r.status === (x.action === 'extend' ? 'due' : 'review'))
+      r.reminded = false
+      return record(
+        db,
+        r,
+        'due',
+        user.name,
+        x.action,
+        Math.max(db.now(), r.expires || 0) + number(x.hours, 720, 1) * 3600000,
+      )
+    }
+    const amount = number(x.amount, 100000000, 1)
+    const note = str(x.note, 300, !['retain', 'refund'].includes(x.action))
+    check(['cash', 'card', 'bitcoin', 'transfer'].includes(x.method))
+    if (x.action === 'payment') {
+      check(
+        r.methods.includes(x.method) && amount <= r.total - (r.paid || 0),
+        'Vérifiez le montant et le mode de paiement.',
+      )
+      r.paid = (r.paid || 0) + amount
+    } else {
+      r.balance = (r.balance || 0) + (x.action === 'receive' ? amount : -amount)
+      check(r.balance >= 0 && r.balance <= r.deposit, 'Montant supérieur au solde de caution.')
+    }
+    ;(r.ledger ??= []).push({ at: db.now(), amount, method: x.method, note, kind: x.action })
+    const clear = ['review', 'due'].includes(r.status) && r.paid >= r.upfront
+    record(db, r, clear ? 'confirmed' : r.status, user.name, x.action, clear ? null : r.expires)
   } else if (x.action === 'cancel') {
     check(['request', 'quote', 'confirmed', 'due'].includes(r.status))
+    check(!r.paid && !r.balance, 'Régularisez les montants encaissés avant annulation.')
     record(db, r, 'cancelled', user.name, 'cancel')
   } else check(false)
 }
@@ -386,7 +435,11 @@ function loadRequired(row) {
 function customer(db, x) {
   const get = () => loadRequired(db.one('select * from rentals where token=?', str(x.token, 64)))
   let r = get()
-  if (x.action !== 'view') {
+  if (x.action === 'submitted') {
+    check(r.status === 'due' && r.version === x.version && r.expires > db.now())
+    record(db, r, 'review', 'customer', 'submitted')
+    r = get()
+  } else if (x.action !== 'view') {
     check(
       r.version === x.version &&
         r.status === 'quote' &&
@@ -395,17 +448,57 @@ function customer(db, x) {
       'Devis expiré ou déjà traité.',
       409,
     )
-    record(db, r, x.action === 'accept' ? 'confirmed' : 'declined', 'customer', x.action)
+    if (x.action === 'accept') {
+      check(r.methods.includes(x.method))
+      r.method = x.method
+      let deadline = db.now() + (r.onlineHours || 48) * 3600000
+      if (x.method === 'transfer') {
+        deadline = db.now()
+        let left = r.transferDays || 5
+        while (left) {
+          deadline += day
+          if (![0, 6].includes(new Date(today({ now: () => deadline })).getUTCDay())) left--
+        }
+      }
+      record(
+        db,
+        r,
+        r.upfront ? 'due' : 'confirmed',
+        'customer',
+        'accept',
+        r.upfront ? deadline : null,
+      )
+    } else record(db, r, 'declined', 'customer', 'decline')
     r = get()
   }
-  const { contact, history, token, ...safe } = r
+  const { contact, history, token, ledger, ...safe } = r
   return { ...safe, label: labels[r.status] }
 }
 function tick(db) {
   for (const row of db.all(
+    "select * from rentals where status='due' and expires>? and expires<=?",
+    db.now(),
+    db.now() + day,
+  )) {
+    const r = load(row)
+    if (!r.reminded) {
+      mail(
+        db,
+        r.contact.email,
+        'Rappel de paiement L-' + r.id,
+        'Votre règlement est attendu. /#devis/' + r.token,
+      )
+      db.run("update rentals set body=json_set(body,'$.reminded',1) where id=?", r.id)
+    }
+  }
+  for (const row of db.all(
     "select * from rentals where status in ('quote','due') and expires<=?",
     db.now(),
   )) {
+    if (row.status === 'due' && load(row).paid) {
+      record(db, load(row), 'review', 'system', 'partial')
+      continue
+    }
     record(db, load(row), row.status === 'quote' ? 'expired' : 'cancelled', 'system', 'timeout')
   }
   for (const x of db.all(

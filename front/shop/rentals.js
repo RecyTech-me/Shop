@@ -225,11 +225,14 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
     const r = await shopRequest('rentals', { token, action, version, ...extra })
     if (location.hash !== '#devis/' + token) return
     root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
- ${r.status === 'quote' ? '<div class="row"><button class="primary" data-answer="accept">Accepter le devis</button><button data-answer="decline">Refuser</button></div>' : ''}</section>`
+ ${r.status === 'quote' ? `<label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p>Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p>` : ''}
+${r.status === 'due' ? '<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><button class="primary" data-answer="submitted">Simuler un paiement</button>' : ''}
+${r.status === 'quote' ? '<div class="row"><button class="primary" data-answer="accept">Accepter le devis</button><button data-answer="decline">Refuser</button></div>' : ''}</section>`
     root.onclick = (ev) => {
       const answer = ev.target.dataset.answer
+      if (answer === 'submitted') return rentalTracking(token, answer, r.version)
       if (answer && confirm(answer === 'accept' ? 'Confirmer la location ?' : 'Refuser ce devis ?'))
-        rentalTracking(token, answer, r.version)
+        rentalTracking(token, answer, r.version, { method: $('rentMethod').value })
     }
   } catch (err) {
     root.textContent = err.message
