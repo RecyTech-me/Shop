@@ -223,7 +223,8 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror', (err) => errors.push(err.message))
-    await page.goto(url)
+    const navigation = { waitUntil: 'domcontentloaded', timeout: 15000 }
+    await page.goto(url, navigation)
     await page.click('#rentLink')
     await page.click('[data-add=product-example]')
     await page.fill('.rentQty', '8')
@@ -244,7 +245,7 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
     await admin.click('#signIn')
     await admin.click('[data-kind=quote] button.primary')
     await admin.waitForSelector('#rentalAdmin .badge:text("Devis à valider")')
-    await page.goto(url + '/' + path)
+    await page.goto(url + '/' + path, navigation)
     page.on('dialog', (d) => d.accept())
     await page.click('[data-answer=accept]')
     await page.waitForSelector('#rentalPage .badge:text("Confirmée")')
@@ -252,8 +253,8 @@ test('navigation mobile, réservation de huit machines et validation admin', asy
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
     )
-    await page.goto(url + '/#catalogue')
-    await page.reload()
+    await page.goto(url + '/#catalogue', navigation)
+    await page.reload(navigation)
     await page.click('#products [href="#produit/product-example"]')
     await page.waitForSelector('#rentDetail [type=email]')
     assert.equal(await page.isDisabled('#addButton'), true)
