@@ -104,8 +104,46 @@ async function rentalAdmin(input) {
    )
    .join('')}
  <div class="row">${submit()}<a href="#locations/parc">Retour au parc</a></div></form>`
+    } else if (tab === 'catalogue') {
+      const systems = s.systems.map((o) => o.split('|'))
+      const row = (item, app) => {
+        const [name, price, ...rules] = item.split('|')
+        return `<div class="grid line" data-option="${app ? 'apps' : 'systems'}"><label>${app ? 'Logiciel' : 'Système'}<input name="name" maxlength="64" value="${e(name)}" placeholder="Ajouter…"></label>${cash('price', 'CHF par appareil', Number(price || 0))}${
+          app
+            ? systems
+                .map(
+                  ([os]) =>
+                    `<label>${e(os)}<select data-os="${e(os)}">${[
+                      ['', 'Compatible'],
+                      ['?', 'À vérifier'],
+                      ['-', 'Incompatible'],
+                    ]
+                      .map(
+                        ([key, l]) =>
+                          `<option value="${key}" ${rules.includes(key + os) ? 'selected' : ''}>${l}</option>`,
+                      )
+                      .join('')}</select></label>`,
+                )
+                .join('')
+            : ''
+        }</div>`
+      }
+      view = `<form class="panel" data-kind="catalog"><h2>Systèmes et logiciels</h2><p>Le premier système est présélectionné. Pour retirer une entrée, effacez son nom puis enregistrez.</p>${[...s.systems, ''].map((v) => row(v, false)).join('')}<h2>Logiciels</h2>${[...s.apps, ''].map((v) => row(v, true)).join('')}${submit()}</form>`
+    } else if (tab === 'controles') {
+      const category = Number(slug) || 1
+      const t = s.templates[category] || {
+        before: [{ name: 'Fonctionnement et accessoires', required: true }],
+        after: [
+          { name: 'État et accessoires', required: true },
+          ...([1, 2].includes(category)
+            ? [{ name: 'Effacement des données', required: true }]
+            : []),
+        ],
+      }
+      view = `<form class="panel" data-kind="template"><h2>Listes de contrôle</h2><div class="row">${result.categories.map((n, i) => (i && i < 6 ? `<a href="#locations/controles/${i}" class="pill ${category === i ? 'active' : ''}">${e(n)}</a>` : '')).join('')}</div><p>Les réglages du groupe sont ajoutés automatiquement. Effacez un libellé pour supprimer une étape.</p>
+      <div class="grid">${['before', 'after'].map((key) => `<div><h3>${key === 'before' ? 'Avant la remise' : 'Au retour'}</h3>${[...t[key], { name: '' }].map((task) => `<div class="line" data-task="${key}"><input aria-label="Étape" name="task" maxlength="120" placeholder="Ajouter une étape" value="${e(task.name)}"><label><input type="checkbox" ${task.required ? 'checked' : ''}> Obligatoire</label></div>`).join('')}</div>`).join('')}</div>${submit()}</form>`
     } else if (tab === 'regles') {
-      view = `<form class="panel" data-kind="rules"><h2>Réservations</h2><div class="grid">${num('gap', 'Jours entre deux locations', s.gap)}${num('quoteHours', 'Validité du devis (heures)', s.quoteHours)}${num('onlineHours', 'Stripe et Bitcoin (heures)', s.onlineHours)}${num('transferDays', 'Virement (jours ouvrés)', s.transferDays)}</div>${submit()}</form>`
+      view = `<form class="panel" data-kind="rules"><h2>Réservations</h2><div class="grid">${num('gap', 'Jours entre deux locations', s.gap)}${num('quoteHours', 'Validité du devis (heures)', s.quoteHours)}${num('onlineHours', 'Stripe et Bitcoin (heures)', s.onlineHours)}${num('transferDays', 'Virement (jours ouvrés)', s.transferDays)}</div><h2>Services en CHF</h2><div class="grid">${cash('delivery', 'Livraison', s.delivery)}${cash('collection', 'Récupération', s.collection)}${cash('setup', 'Installation', s.setup)}</div><h2>Retours</h2><p>Rappel le jour du retour et délais supplémentaires en jours. Toute pénalité nécessite une validation.</p><div class="grid">${num('pre', 'Avant le retour', s.reminders[0])}${num('first', 'Première relance', s.reminders[1])}${num('last', 'Relance prioritaire', s.reminders[2])}${cash('lateFee', 'CHF / appareil / jour', s.lateFee)}</div>${submit()}</form>`
     } else {
       view = `<section class="panel"><div class="row between"><h2>Parc de matériel</h2><label> <input type="search" placeholder="Rechercher un modèle" aria-label="Rechercher un modèle" id="rentSearch"></label></div>
  ${products
@@ -116,7 +154,14 @@ async function rentalAdmin(input) {
    })
    .join('')}</section>`
     }
-    const tabs = { dossiers: 'Dossiers', messages: 'Messages', parc: 'Parc', regles: 'Réglages' }
+    const tabs = {
+      dossiers: 'Dossiers',
+      parc: 'Parc',
+      catalogue: 'Logiciels',
+      controles: 'Contrôles',
+      messages: 'Messages',
+      regles: 'Réglages',
+    }
     root.innerHTML = `<div class="row between"><h1>Locations</h1><nav class="row">${Object.entries(
       tabs,
     )
@@ -178,9 +223,36 @@ async function rentalAdmin(input) {
               .map(([k, v]) => [k.slice(4), v]),
           ),
         })
+      if (action === 'catalog')
+        for (const key of ['systems', 'apps']) {
+          payload[key] = [...form.querySelectorAll('[data-option=' + key + ']')]
+            .map((row) => ({
+              name: row.querySelector('[name=name]').value.trim(),
+              price: Math.round(+row.querySelector('[name=price]').value * 100),
+              rules: [...row.querySelectorAll('[data-os]')]
+                .filter((o) => o.value)
+                .map((o) => o.value + o.dataset.os),
+            }))
+            .filter((o) => o.name)
+        }
+      if (action === 'template') {
+        payload.category = Number(slug) || 1
+        for (const k of ['before', 'after'])
+          payload[k] = [...form.querySelectorAll('[data-task=' + k + ']')]
+            .map((row) => ({
+              name: row.querySelector('input').value.trim(),
+              required: row.querySelector('[type=checkbox]').checked,
+            }))
+            .filter((t) => t.name)
+      }
       if (action === 'rules')
         Object.assign(payload, {
           gap: +f.gap,
+          delivery: cents('delivery'),
+          collection: cents('collection'),
+          setup: cents('setup'),
+          lateFee: cents('lateFee'),
+          reminders: [+f.pre, +f.first, +f.last],
           onlineHours: +f.onlineHours,
           transferDays: +f.transferDays,
           quoteHours: +f.quoteHours,

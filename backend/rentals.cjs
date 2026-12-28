@@ -13,6 +13,9 @@ const defaults = {
   delivery: 0,
   collection: 0,
   setup: 0,
+  lateFee: 0,
+  reminders: [2, 1, 3],
+  templates: {},
 }
 function prepare(db) {
   require('./after-sales.cjs').prepare(db)
@@ -86,9 +89,47 @@ function staff(db, x, user) {
       pc: !!x.pc,
     })
     check(x.rates.length === 3)
+  } else if (x.action === 'catalog') {
+    for (const key of ['systems', 'apps']) {
+      const list = x[key]
+      check(Array.isArray(list) && list.length <= 100 && (key === 'apps' || list.length))
+      const names = new Set()
+      save(
+        db,
+        key,
+        list.map((row) => {
+          const name = str(row.name, 64)
+          check(!name.includes('|') && !names.has(name), 'Nom vide, en double ou invalide.')
+          names.add(name)
+          const rules =
+            key === 'apps'
+              ? row.rules.filter(
+                  (rule) =>
+                    ['-', '?'].includes(rule[0]) && x.systems.some((o) => o.name === rule.slice(1)),
+                )
+              : []
+          return [name, number(row.price), ...rules].join('|')
+        }),
+      )
+    }
+  } else if (x.action === 'template') {
+    const templates = config(db).templates
+    const list = (k) => x[k].map((t) => ({ name: str(t.name, 120), required: !!t.required }))
+    const before = list('before'),
+      after = list('after')
+    check(before.length && after.length, 'Ajoutez un contrôle par étape.')
+    templates[number(x.category, 40, 1)] = { before, after }
+    save(db, 'templates', templates)
   } else if (x.action === 'rules') {
     save(db, 'onlineHours', number(x.onlineHours, 720, 1))
     save(db, 'transferDays', number(x.transferDays, 90, 1))
+    for (const k of ['delivery', 'collection', 'setup', 'lateFee']) save(db, k, number(x[k]))
+    check(x.reminders.length === 3)
+    save(
+      db,
+      'reminders',
+      x.reminders.map((n) => number(n, 60, 1)),
+    )
     save(db, 'gap', number(x.gap, 60))
     save(db, 'quoteHours', number(x.quoteHours, 720, 1))
   } else if (x.action) change(db, x, user)
@@ -97,6 +138,7 @@ function staff(db, x, user) {
     records: db.all('select * from rentals order by id desc').map(load),
     labels,
     messages: db.all('select * from rental_mail order by id desc limit 50'),
+    categories: require('../front/shared/fixtures.js').categories.map((c) => c[0]),
     settings: config(db),
     units: units(db),
     slots: db.all("select * from rental_slots where state!='done'"),
