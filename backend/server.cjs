@@ -20,13 +20,13 @@ function session(db, req, name, actor) {
     return hash
 }
 
-async function body(req, raw = false) {
+async function body(req, raw = false, max = 32768) {
   check(req.headers['content-type']?.split(';')[0] === 'application/json', 'JSON requis.', 415)
   const parts = []
   let bytes = 0
   for await (const part of req) {
     bytes += part.length
-    check(bytes <= (raw ? 262144 : 32768), 'Requête trop volumineuse.', 413)
+    check(bytes <= (raw ? 262144 : max), 'Requête trop volumineuse.', 413)
     parts.push(part)
   }
   if (raw) return Buffer.concat(parts)
@@ -235,7 +235,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
       post &&
       url === '/api/admin/product' &&
       req.headers['content-type']?.startsWith('multipart/form-data;')
-    let input = post && !uploading ? await body(req) : {}
+    let input = post && !uploading && url !== '/api/admin/rental-photo' ? await body(req) : {}
     if (url === '/api/rentals' && post) {
       limit('rental:' + (require('./traffic.cjs').clientIp(req) || 'local'), 180)
       return json(db.transaction(() => rentals.publicApi(db, input)))
@@ -296,6 +296,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
       check(user, 'Session invalide.', 401)
       user = permissions.access(db, user)
       permissions.checkRoute(user, url)
+      if (url === '/api/admin/rental-photo' && post) {
+        check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
+        return json(await rentals.photo(db,await body(req,false,230000),user))
+      }
       if (url === '/api/admin/rentals') {
         check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
         return json(db.transaction(() => rentals.staff(db, input, user)))

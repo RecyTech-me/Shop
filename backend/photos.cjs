@@ -109,4 +109,4 @@ function append(db, product, photos) {
       db.run('INSERT INTO product_photos VALUES(?,?,?)', product, position++, url)
   }
 }
-module.exports = { prepare, migrate, upload, append }
+module.exports = { prepare, migrate, upload, append, encode }

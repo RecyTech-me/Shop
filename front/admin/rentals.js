@@ -84,6 +84,17 @@ async function rentalAdmin(input) {
        ${['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) ? finance(r) : ''}
        ${['request', 'quote', 'confirmed', 'due'].includes(r.status) ? '<form data-kind="cancel"><button>Annuler le dossier</button></form>' : ''}</div></div>`
       }
+      if (current) view += rentalOperations(result, current, e, money, submit)
+    } else if (tab === 'calendrier') {
+      view = `<section class="panel"><h2>Calendrier du parc</h2>${
+        slots
+          .filter((a) => a.state !== 'done')
+          .map(
+            (a) =>
+              `<div class="row line"><div class="fill"><b>${e(a.identifier)} · ${e(a.name)}</b><br>${a.start} → ${a.end}</div><span class="badge">${e(a.label)}</span><a class="pill" href="#locations/dossiers/${a.rental}">L-${a.rental}</a></div>`,
+          )
+          .join('') || '<p>Aucun appareil réservé.</p>'
+      }</section>`
     } else if (tab === 'messages') {
       view = `<section class="panel"><h2>Messages locaux</h2><p>Aucun e-mail externe en mode local.</p>${result.messages.map((m) => `<details><summary>${e(m.subject)} · ${e(m.recipient)}</summary>${e(m.body)}</details>`).join('')}</section>`
     } else if (tab === 'parc' && selected) {
@@ -156,6 +167,7 @@ async function rentalAdmin(input) {
     }
     const tabs = {
       dossiers: 'Dossiers',
+      calendrier: 'Calendrier',
       parc: 'Parc',
       catalogue: 'Logiciels',
       controles: 'Contrôles',
@@ -168,7 +180,10 @@ async function rentalAdmin(input) {
       .map(
         ([k, n]) => `<a class="pill ${k === tab ? 'active' : ''}" href="#locations/${k}">${n}</a>`,
       )
-      .join('')}</nav></div>${view}`
+      .join(
+        '',
+      )}</nav></div>${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">L-${w.id} · ${e(w.text)}</a></p>`).join('')}${view}`
+    bindRentalOperations(root, current)
     if ($('rentSearch'))
       $('rentSearch').oninput = (ev) =>
         root
@@ -191,6 +206,17 @@ async function rentalAdmin(input) {
         action = form.dataset.kind
       const cents = (k) => Math.round(Number(f[k]) * 100)
       let payload = { action }
+      if (action === 'operate') {
+        const fd = new FormData(form)
+        payload.units = fd.getAll('unit').map(Number)
+        payload.checked = Object.fromEntries(
+          payload.units.map((id) => [id, fd.getAll('check' + id)]),
+        )
+        payload.note = f.note
+        payload.damage = !!f.damage
+      }
+      if (action === 'swap') Object.assign(payload, { unit: +f.unit, target: +f.target })
+      if (action === 'penalty') payload.amount = cents('amount')
       if (action === 'finance')
         Object.assign(payload, {
           action: f.kind,
@@ -259,8 +285,123 @@ async function rentalAdmin(input) {
         })
       await rentalAdmin(payload)
     }
-    if (input) showNotice('Enregistré')
+    if (input)
+      showNotice(
+        result.skipped.length ? 'Contrôles manquants · ' + result.skipped.join(', ') : 'Enregistré',
+      )
   } catch (err) {
     showNotice(err.message)
   }
+}
+
+function rentalOperations(result, r, e, money, submit) {
+  const items = result.slots.filter((a) => a.rental === r.id)
+  if (!items.length) return ''
+  const fee = result.fees[r.id]
+  const moves = {
+    reserved: 'Valider la préparation',
+    ready: 'Remettre au client',
+    out: 'Enregistrer le retour',
+    returned: 'Remettre en stock',
+    repair: 'Repasser au contrôle',
+  }
+  const editable = ['confirmed', 'out'].includes(r.status)
+  let html = ''
+  if (fee && r.penalty == null)
+    html += `<form class="panel" data-kind="penalty"><h2>Retard · ${money(fee)} proposés</h2><p>Modifiez le montant ou indiquez zéro pour renoncer aux frais. Aucun prélèvement automatique.</p><div class="row"><input aria-label="Pénalité CHF" type="number" step=".01" min="0" max="${fee / 100}" name="amount" value="${fee / 100}" required>${submit('Valider la décision')}</div></form>`
+  for (const state of new Set(items.map((a) => a.state))) {
+    const group = items.filter((a) => a.state === state)
+    const stage = state === 'reserved' ? 'before' : state === 'returned' ? 'after' : null
+    const can = editable && moves[state]
+    html += `<form class="panel" data-kind="operate"><div class="row between"><h2>${group[0].label} · ${group.length}</h2>${can ? '<label><input type="checkbox" data-all> Tout sélectionner</label>' : ''}</div>
+ ${group
+   .map(
+     (
+       a,
+     ) => `<div class="line"><label><input type="checkbox" name="unit" value="${a.unit}" ${can ? '' : 'disabled'}> ${e(a.identifier)} · ${e(a.name)} · Groupe ${a.group + 1}</label>
+ ${stage && can ? `<div class="grid">${a.tasks[stage].map((t, i) => `<label><input type="checkbox" name="check${a.unit}" value="${i}" ${a[stage]?.includes(String(i)) ? 'checked' : ''}> ${e(t.name)} ${t.required ? '*' : ''}</label>`).join('')}</div>` : ''}
+ <details><summary>Historique et photos</summary>
+ ${(a.log || []).map((l) => `<p>${e(l.state)} · ${new Date(l.at).toLocaleString('fr-CH')} · ${e(l.by)} · ${e(l.note)}</p>`).join('')}
+ ${result.photos
+   .filter((p) => p.rental === r.id && p.unit === a.unit)
+   .map((p) => `<button type="button" data-photo="${p.id}">Photo #${p.id}</button>`)
+   .join('')}
+ <label>Ajouter une photo<input type="file" accept="image/*" data-upload="${a.unit}"></label></details></div>`,
+   )
+   .join('')}
+ ${
+   can
+     ? `<label>Note pour la sélection<input name="note" maxlength="500"></label>
+ ${['returned', 'out'].includes(state) ? '<label><input type="checkbox" name="damage"> Dommage constaté · envoyer en maintenance</label>' : ''}
+ <p>${stage ? '* Contrôles obligatoires. Les appareils incomplets restent à cette étape.' : ''}</p>${submit(can)}`
+     : ''
+ }</form>`
+  }
+  const available = items.filter((a) => ['reserved', 'ready'].includes(a.state))
+  if (available.length)
+    html += `<details class="panel"><summary>Remplacer un appareil</summary>${available
+      .map(
+        (a) =>
+          `<form data-kind="swap" class="row line"><input type="hidden" name="unit" value="${a.unit}"><label class="fill">${e(a.identifier)} → <select name="target" required><option value="">Choisir un exemplaire</option>${result.units
+            .filter(
+              (u) =>
+                u.mode !== 'sale' &&
+                u.slug === r.groups[a.group].slug &&
+                !items.some((it) => it.unit === u.id),
+            )
+            .map((u) => `<option value="${u.id}">${e(u.identifier)}</option>`)
+            .join('')}</select></label>${submit('Remplacer')}</form>`,
+      )
+      .join('')}</details>`
+  return html
+}
+function bindRentalOperations(root, current) {
+  for (const all of root.querySelectorAll('[data-all]'))
+    all.onchange = () =>
+      all.form.querySelectorAll('[name=unit]').forEach((x) => (x.checked = all.checked))
+  for (const box of root.querySelectorAll('[name^=check]'))
+    box.onchange = () => {
+      box.closest('.line').querySelector('[name=unit]').checked = true
+    }
+  async function send(input) {
+    const res = await fetch('/api/admin/rental-photo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    const v = await res.json()
+    if (!res.ok) throw Error(v.error)
+    return v
+  }
+  for (const button of root.querySelectorAll('[data-photo]'))
+    button.onclick = async () => {
+      try {
+        const img = document.createElement('img')
+        img.alt = 'État du matériel'
+        img.src = (await send({ action: 'get', id: +button.dataset.photo })).image
+        img.style.maxWidth = '100%'
+        button.replaceWith(img)
+      } catch (err) {
+        showNotice(err.message)
+      }
+    }
+  for (const input of root.querySelectorAll('[data-upload]'))
+    input.onchange = async () => {
+      if (!input.files.length) return
+      try {
+        const bitmap = await createImageBitmap(input.files[0]),
+          canvas = document.createElement('canvas'),
+          scale = Math.min(1, 720 / Math.max(bitmap.width, bitmap.height))
+        canvas.width = bitmap.width * scale
+        canvas.height = bitmap.height * scale
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+        bitmap.close()
+        const image = canvas.toDataURL('image/jpeg', 0.65).split(',')[1]
+        await send({ id: current.id, unit: +input.dataset.upload, image })
+        showNotice('Photo enregistrée')
+        input.value = ''
+      } catch (err) {
+        showNotice(err.message)
+      }
+    }
 }

@@ -1,4 +1,5 @@
 const { check } = require('./db.cjs')
+const ops = require('./rental-operations.cjs')
 const day = 86400000
 const today = (db) =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(db.now())
@@ -18,6 +19,9 @@ const defaults = {
   templates: {},
 }
 function prepare(db) {
+  db.run(
+    'CREATE TABLE IF NOT EXISTS rental_photos(id INTEGER PRIMARY KEY,rental INTEGER REFERENCES rentals,unit INTEGER REFERENCES units,content BLOB,created INTEGER) STRICT',
+  )
   require('./after-sales.cjs').prepare(db)
   db.run(
     'CREATE TABLE IF NOT EXISTS rental_config(key TEXT PRIMARY KEY,value TEXT NOT NULL) STRICT',
@@ -65,6 +69,7 @@ function number(n, max = 100000000, min = 0) {
   return n
 }
 function staff(db, x, user) {
+  let skipped = []
   if (x.action === 'product') {
     const rows = units(db).filter((u) => u.slug === x.slug)
     check(
@@ -132,16 +137,20 @@ function staff(db, x, user) {
     )
     save(db, 'gap', number(x.gap, 60))
     save(db, 'quoteHours', number(x.quoteHours, 720, 1))
-  } else if (x.action) change(db, x, user)
+  } else if (x.action) skipped = change(db, x, user) || []
   if (x.action) db.event(user.name, 'rental-' + x.action, x.slug || 'rules')
   return {
+    skipped,
+    ...ops.delays(db, config(db), today(db)),
+    today: today(db),
+    photos: db.all('select id,rental,unit from rental_photos'),
     records: db.all('select * from rentals order by id desc').map(load),
     labels,
     messages: db.all('select * from rental_mail order by id desc limit 50'),
     categories: require('../front/shared/fixtures.js').categories.map((c) => c[0]),
     settings: config(db),
     units: units(db),
-    slots: db.all("select * from rental_slots where state!='done'"),
+    slots: ops.list(db, config(db)),
   }
 }
 
@@ -164,7 +173,10 @@ function email(v) {
 }
 function schedule(db, s, start, end) {
   const items = new Map(),
-    slots = db.all("SELECT unit,start,end,state FROM rental_slots WHERE state!='done'")
+    slots = db.all(
+      "SELECT unit,start,end,state FROM rental_slots WHERE state!='done' OR end>=?",
+      plus(start, -s.gap),
+    )
   const archived = new Set(
     db.one("select 1 from sqlite_master where name='archived_options'")
       ? db.all('select variant from archived_options').map((x) => x.variant)
@@ -186,11 +198,12 @@ function schedule(db, s, start, end) {
       )
     )
       item.ids.push(u.id)
-    if (u.mode === 'both' && busy.length)
+    const held = busy.filter((a) => a.state !== 'done')
+    if (u.mode === 'both' && held.length)
       item.returns.push(
-        busy.some((v) => v.state === 'repair')
+        held.some((v) => v.state === 'repair' || v.end < today(db))
           ? ''
-          : busy
+          : held
               .map((v) => plus(v.end, s.gap + 1))
               .sort()
               .at(-1),
@@ -392,6 +405,24 @@ const labels = {
 function change(db, x, user) {
   const r = loadRequired(db.one('select * from rentals where id=?', number(x.id)))
   check(r.version === x.version, 'Dossier modifié, actualisez la page.', 409)
+  if (x.action === 'operate') {
+    const out = ops.operate(db, config(db), r, x, user, today(db))
+    record(db, r, out.status, user.name, 'operate')
+    return out.skipped
+  }
+  if (x.action === 'swap') {
+    check(['confirmed', 'quote', 'due', 'review', 'out'].includes(r.status))
+    ops.reassign(db, r, x, user, schedule(db, config(db), r.start, r.end))
+    return record(db, r, r.status, user.name, 'swap', r.expires)
+  }
+  if (x.action === 'penalty') {
+    const max = ops.delays(db, config(db), today(db)).fees[r.id]
+    check(max > 0 && r.penalty == null)
+    r.penalty = number(x.amount, max)
+    r.total += r.penalty
+    record(db, r, r.status, user.name, 'penalty', r.expires)
+    return
+  }
   if (x.action === 'quote') {
     check(r.status === 'request' && r.start >= today(db), 'Demande expirée ou déjà traitée.')
     const s = config(db),
@@ -410,7 +441,14 @@ function change(db, x, user) {
           r.id,
           r.start,
           r.end,
-          JSON.stringify({ group: i }),
+          JSON.stringify({
+            group: i,
+            tasks: ops.tasks(
+              s,
+              db.one('select p.category from products p where slug=?', g.slug).category,
+              g,
+            ),
+          }),
         )
     })
     r.estimate = r.total
@@ -517,6 +555,7 @@ function customer(db, x) {
   return { ...safe, label: labels[r.status] }
 }
 function tick(db) {
+  ops.delays(db, config(db), today(db), mail)
   for (const row of db.all(
     "select * from rentals where status='due' and expires>? and expires<=?",
     db.now(),
@@ -551,3 +590,30 @@ function tick(db) {
   }
 }
 module.exports.tick = tick
+module.exports.photo = async (db, input, user) => {
+  const { id, unit } = input
+  if (input.action === 'get') {
+    const file = db.one('select content from rental_photos where id=?', number(id))
+    check(file, 'Photo inconnue.', 404)
+    return { image: 'data:image/webp;base64,' + Buffer.from(file.content).toString('base64') }
+  }
+  check(db.one('select 1 from rental_slots where rental=? and unit=?', number(id), number(unit)))
+  const image = await require('./photos.cjs').encode(
+    Buffer.from(str(input.image, 225000), 'base64'),
+  )
+  return db.transaction(() => {
+    check(
+      db.one('select count(*) n from rental_photos where rental=? and unit=?', id, unit).n < 8,
+      'Limite de huit photos par appareil.',
+    )
+    db.run(
+      'insert into rental_photos(rental,unit,content,created) values(?,?,?,?)',
+      id,
+      unit,
+      image,
+      db.now(),
+    )
+    db.event(user.name, 'rental-photo', id)
+    return { ok: true }
+  })
+}
