@@ -87,9 +87,12 @@ function staff(db, x, user) {
   } else if (x.action === 'rules') {
     save(db, 'gap', number(x.gap, 60))
     save(db, 'quoteHours', number(x.quoteHours, 720, 1))
-  } else check(!x.action)
+  } else if (x.action) change(db, x, user)
   if (x.action) db.event(user.name, 'rental-' + x.action, x.slug || 'rules')
   return {
+    records: db.all('select * from rentals order by id desc').map(load),
+    labels,
+    messages: db.all('select * from rental_mail order by id desc limit 50'),
     settings: config(db),
     units: units(db),
     slots: db.all("select * from rental_slots where state!='done'"),
@@ -247,6 +250,7 @@ function estimate(db, x, allocate = false) {
   }
 }
 function publicApi(db, x) {
+  if (['view', 'accept', 'decline'].includes(x.action)) return customer(db, x)
   if (x.action === 'request') return request(db, x)
   if (x.action === 'estimate') return estimate(db, x)
   if (x.action === 'alert') {
@@ -293,3 +297,122 @@ function request(db, x) {
   )
   return { id, token }
 }
+
+function mail(db, to, subject, body) {
+  db.run(
+    'insert into rental_mail(recipient,subject,body,created) values(?,?,?,?)',
+    to,
+    subject,
+    body,
+    db.now(),
+  )
+}
+function load(row) {
+  return { ...row, ...JSON.parse(row.body), body: undefined }
+}
+function record(db, r, status, actor, action, expires = null) {
+  const { id, created, token, version, status: old, expires: prev, ...body } = r
+  body.history.push({ at: db.now(), actor, action })
+  db.run(
+    'update rentals set body=?,version=version+1,status=?,expires=? where id=?',
+    JSON.stringify(body),
+    status,
+    expires,
+    id,
+  )
+  db.event(actor, 'rental-' + action, id)
+  if (['cancelled', 'expired', 'declined'].includes(status))
+    db.run('delete from rental_slots where rental=?', id)
+  if (status !== old)
+    mail(
+      db,
+      r.contact.email,
+      'Location L-' + id + ' · ' + labels[status],
+      'Consulter votre dossier : /#devis/' + token,
+    )
+}
+const labels = {
+  request: 'Demande reçue',
+  quote: 'Devis à valider',
+  expired: 'Devis expiré',
+  declined: 'Devis refusé',
+  cancelled: 'Annulée',
+  confirmed: 'Confirmée',
+  due: 'Paiement attendu',
+  review: 'Paiement à vérifier',
+  out: 'En location',
+  done: 'Terminée',
+}
+function change(db, x, user) {
+  const r = loadRequired(db.one('select * from rentals where id=?', number(x.id)))
+  check(r.version === x.version, 'Dossier modifié, actualisez la page.', 409)
+  if (x.action === 'quote') {
+    check(r.status === 'request' && r.start >= today(db), 'Demande expirée ou déjà traitée.')
+    const s = config(db),
+      items = schedule(db, s, r.start, r.end)
+    r.groups.forEach((g, i) => {
+      const ids = items.get(g.slug)?.ids.splice(0, g.qty)
+      check(
+        ids?.length === g.qty,
+        'Quantité insuffisante pour ' + g.name + '. Aucun appareil bloqué.',
+        409,
+      )
+      for (const id of ids)
+        db.run(
+          'insert into rental_slots(unit,rental,start,end,body) values(?,?,?,?,?)',
+          id,
+          r.id,
+          r.start,
+          r.end,
+          JSON.stringify({ group: i }),
+        )
+    })
+    r.estimate = r.total
+    r.total = number(x.total)
+    r.deposit = number(x.deposit)
+    r.message = str(x.message, 1000, true)
+    r.terms = x.terms || 'pickup'
+    r.methods = x.methods || ['cash']
+    record(db, r, 'quote', user.name, 'quote', db.now() + number(x.hours, 720, 1) * 3600000)
+  } else if (x.action === 'cancel') {
+    check(['request', 'quote', 'confirmed', 'due'].includes(r.status))
+    record(db, r, 'cancelled', user.name, 'cancel')
+  } else check(false)
+}
+function loadRequired(row) {
+  check(row, 'Dossier introuvable.', 404)
+  return load(row)
+}
+function customer(db, x) {
+  const get = () => loadRequired(db.one('select * from rentals where token=?', str(x.token, 64)))
+  let r = get()
+  if (x.action !== 'view') {
+    check(
+      r.version === x.version &&
+        r.status === 'quote' &&
+        r.expires > db.now() &&
+        r.start >= today(db),
+      'Devis expiré ou déjà traité.',
+      409,
+    )
+    record(db, r, x.action === 'accept' ? 'confirmed' : 'declined', 'customer', x.action)
+    r = get()
+  }
+  const { contact, history, token, ...safe } = r
+  return { ...safe, label: labels[r.status] }
+}
+function tick(db) {
+  for (const row of db.all(
+    "select * from rentals where status in ('quote','due') and expires<=?",
+    db.now(),
+  )) {
+    record(db, load(row), row.status === 'quote' ? 'expired' : 'cancelled', 'system', 'timeout')
+  }
+  for (const x of db.all(
+    `select a.*,p.name from rental_alerts a join products p on p.slug=a.slug where p.published and exists(select 1 from variants v join available f on f.variant=v.id where v.product=p.id)`,
+  )) {
+    mail(db, x.email, x.name + ' est de retour', 'Disponible en boutique : /#produit/' + x.slug)
+    db.run('delete from rental_alerts where slug=? and email=?', x.slug, x.email)
+  }
+}
+module.exports.tick = tick

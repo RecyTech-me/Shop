@@ -216,3 +216,22 @@ function rentRequest(root, r) {
   }
   window.scrollTo(0, 0)
 }
+
+async function rentalTracking(token, action = 'view', version, extra = {}) {
+  const root = $('rentalPage')
+  root.hidden = false
+  root.textContent = 'Chargement…'
+  try {
+    const r = await shopRequest('rentals', { token, action, version, ...extra })
+    if (location.hash !== '#devis/' + token) return
+    root.innerHTML = `<a href="#catalogue">← Boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, escapeHTML, rentMoney)}
+ ${r.status === 'quote' ? '<div class="row"><button class="primary" data-answer="accept">Accepter le devis</button><button data-answer="decline">Refuser</button></div>' : ''}</section>`
+    root.onclick = (ev) => {
+      const answer = ev.target.dataset.answer
+      if (answer && confirm(answer === 'accept' ? 'Confirmer la location ?' : 'Refuser ce devis ?'))
+        rentalTracking(token, answer, r.version)
+    }
+  } catch (err) {
+    root.textContent = err.message
+  }
+}

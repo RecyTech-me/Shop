@@ -715,7 +715,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
   })
   const timer = setInterval(() => {
     try {
-      db.transaction(() => expire(db))
+      db.transaction(() => {expire(db);rentals.tick(db)})
     } catch {
       console.error('Expiration différée.')
     }

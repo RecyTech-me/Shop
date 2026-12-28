@@ -26,7 +26,7 @@ async function rentalAdmin(input) {
     if (!data || location.hash !== hash) return
     if (!response.ok) throw Error(result.error)
     const { settings: s, units, slots } = result
-    const [, tab = 'parc', slug] = hash.split('/')
+    const [, tab = 'dossiers', slug] = hash.split('/')
     const products = [...new Map(units.map((u) => [u.slug, u])).values()]
     let view = ''
     const modes = { sale: 'Vente seule', both: 'Vente et location', rent: 'Location seule' }
@@ -35,7 +35,27 @@ async function rentalAdmin(input) {
         .map(([v, n]) => `<option value="${v}" ${mode === v ? 'selected' : ''}>${n}</option>`)
         .join('')
     const selected = products.find((p) => p.slug === slug)
-    if (tab === 'parc' && selected) {
+    const current = result.records.find((r) => String(r.id) === slug)
+    const link = (r) => ' /#devis/' + r.token
+    if (tab === 'dossiers') {
+      if (!current)
+        view = `<section class="panel"><h2>Demandes et locations</h2>${result.records.map((r) => `<div class="row line"><div class="fill"><b>L-${r.id} · ${e(r.contact.name)}</b><br><small>${r.start} → ${r.end} · ${r.groups.reduce((n, g) => n + g.qty, 0)} appareil(s)</small></div><span class="badge">${result.labels[r.status]}</span><b>${money(r.total)}</b><a class="pill" href="#locations/dossiers/${r.id}">Ouvrir</a></div>`).join('') || '<p>Aucune demande pour le moment. Activez les produits dans le parc.</p>'}</section>`
+      else {
+        const r = current
+        view = `<a href="#locations/dossiers">← Dossiers</a><div class="rentLayout"><section class="panel"><h2>L-${r.id} · ${e(r.contact.name)}</h2><p>${e(r.contact.email)} · ${e(r.contact.address)}</p><p>${e(r.contact.note)}</p>${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
+       <a target="_blank" rel="noopener" href="${link(r).trim()}">Ouvrir le suivi client ↗</a></section>
+       <div>${
+         r.status === 'request'
+           ? `<form class="panel" data-kind="quote"><h2>Préparer le devis</h2><div class="grid">${cash('total', 'Total (CHF)', r.total)}${cash('deposit', 'Caution (CHF)', r.deposit)}${num('hours', 'Validité (h)', s.quoteHours)}</div>
+       <label>Précisions pour le client<textarea name="message" maxlength="1000"></textarea></label>
+       <p>Les appareils seront bloqués ensemble à l’envoi.</p>${submit('Envoyer le devis')}</form>`
+           : ''
+       }
+       ${['request', 'quote', 'confirmed', 'due'].includes(r.status) ? '<form data-kind="cancel"><button>Annuler le dossier</button></form>' : ''}</div></div>`
+      }
+    } else if (tab === 'messages') {
+      view = `<section class="panel"><h2>Messages locaux</h2><p>Aucun e-mail externe en mode local.</p>${result.messages.map((m) => `<details><summary>${e(m.subject)} · ${e(m.recipient)}</summary>${e(m.body)}</details>`).join('')}</section>`
+    } else if (tab === 'parc' && selected) {
       const conf = s['p:' + slug] || {
         rates: [0, 0, 0],
         deposit: 0,
@@ -65,7 +85,7 @@ async function rentalAdmin(input) {
    })
    .join('')}</section>`
     }
-    const tabs = { parc: 'Parc', regles: 'Réglages' }
+    const tabs = { dossiers: 'Dossiers', messages: 'Messages', parc: 'Parc', regles: 'Réglages' }
     root.innerHTML = `<div class="row between"><h1>Locations</h1><nav class="row">${Object.entries(
       tabs,
     )
@@ -93,6 +113,15 @@ async function rentalAdmin(input) {
         action = form.dataset.kind
       const cents = (k) => Math.round(Number(f[k]) * 100)
       let payload = { action }
+      if (current) Object.assign(payload, { id: current.id, version: current.version })
+      if (action === 'cancel' && !confirm('Annuler cette location et libérer le matériel ?')) return
+      if (action === 'quote')
+        Object.assign(payload, {
+          total: cents('total'),
+          deposit: cents('deposit'),
+          hours: +f.hours,
+          message: f.message,
+        })
       if (action === 'product')
         Object.assign(payload, {
           slug,

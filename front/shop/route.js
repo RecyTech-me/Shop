@@ -7,6 +7,7 @@ function route(initial = false) {
   for (const page of document.querySelectorAll('main')) page.hidden = true
   currentProduct = null
   editing = -1
+  if (connected && slug.startsWith('devis/')) return rentalTracking(slug.slice(6))
   if (connected && (slug === 'location' || slug.startsWith('location/'))) {
     openRental(slug.split('/')[1])
     return

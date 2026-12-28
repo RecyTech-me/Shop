@@ -40,6 +40,7 @@ function pages() {
     shared('shipping.js'),
     admin('sections.js'),
     admin('connected.js'),
+    shared('rental-summary.js'),
     admin('rentals.js'),
     admin('tag-editor.js'),
     ...[

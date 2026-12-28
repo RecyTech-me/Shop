@@ -127,6 +127,8 @@ function reconcile(db, user, input) {
 }
 
 function stock(db, actor, input) {
+  if (Number.isInteger(input.unit) && db.one("select 1 from sqlite_master where name='rental_slots'"))
+    check(!db.one("select 1 from rental_slots where unit=? and state!='done'", input.unit), 'Matériel en location.',409)
   if (input.action === 'move') return require('./movements.cjs').move(db, actor, input)
   if (
     input.action === 'unblock' &&
