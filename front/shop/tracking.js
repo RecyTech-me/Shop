@@ -129,6 +129,12 @@ function renderOrder(message = '') {
   $('askReturn').hidden = $('askWarranty').hidden = stage !== 3 || !!cancelled
   $('emailReview').hidden = !order.emailVerificationPending
   $('emailReview').textContent = order.emailVerificationPending ? 'Votre nouvelle adresse doit être vérifiée par RecyTech avant la reprise des envois. Contactez-nous si nécessaire.' : ''
+  const mailNotice = $('orderEmailNotice')
+  if (mailNotice) {
+    const showMailNotice = !cancelled && !order.expired && !order.emailVerificationPending && !!order.contactEmail
+    mailNotice.hidden = !showMailNotice
+    if (showMailNotice) $('orderEmailAddress').textContent = order.contactEmail
+  }
   $('orderContact').textContent =
     order.firstName +
     ' ' +

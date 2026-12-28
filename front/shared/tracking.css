@@ -454,6 +454,49 @@
   background: var(--tint);
 }
 
+.track-mail-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.track-mail-notice[hidden] {
+  display: none;
+}
+
+.track-mail-notice svg {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.track-mail-notice > div {
+  min-width: 0;
+}
+
+.track-mail-notice strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.track-mail-notice p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
 #stripeWidget {
   margin-top: 16px;
   border: 1px solid var(--line);
