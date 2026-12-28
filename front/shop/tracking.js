@@ -29,7 +29,7 @@ function captureOrder() {
   $('followOrder').href = '#suivi/' + key
 }
 
-let copyRefTimer
+let copyRefTimer, copyIbanTimer
 $('copyRef')?.addEventListener('click', async () => {
   if (!order?.ref || !navigator.clipboard?.writeText) return
   try {
@@ -38,6 +38,17 @@ $('copyRef')?.addEventListener('click', async () => {
     clearTimeout(copyRefTimer)
     copyRefTimer = setTimeout(() => {
       if ($('copyRef')) $('copyRef').textContent = 'Copier la référence'
+    }, 2000)
+  } catch {}
+})
+$('copyIban')?.addEventListener('click', async () => {
+  if (!shopBank?.iban || !navigator.clipboard?.writeText) return
+  try {
+    await navigator.clipboard.writeText(shopBank.iban)
+    $('copyIban').textContent = 'IBAN copié'
+    clearTimeout(copyIbanTimer)
+    copyIbanTimer = setTimeout(() => {
+      if ($('copyIban')) $('copyIban').textContent = 'Copier l’IBAN'
     }, 2000)
   } catch {}
 })
@@ -194,21 +205,39 @@ function renderOrder(message = '') {
   $('orderMethod').textContent = checkoutMethods[method]
   $('transferInfo').hidden = !waiting || !!cancelled
   if (!$('transferInfo').hidden) {
-    const bankParts = [
-      shopBank?.holder ? 'Bénéficiaire : ' + shopBank.holder : '',
-      shopBank?.iban ? 'IBAN : ' + shopBank.iban : '',
-      shopBank?.bic ? 'BIC : ' + shopBank.bic : '',
-    ].filter(Boolean)
-    $('transferAmount').textContent =
-      'À verser à RecyTech · ' +
-      format(orderAmounts(method).total) +
-      (bankParts.length ? '\n' + bankParts.join(' · ') : '')
+    $('transferAmount').textContent = 'À verser à RecyTech · ' + format(orderAmounts(method).total)
+    const bankList = $('transferBank')
+    const bankRows = [
+      ['Bénéficiaire', shopBank?.holder],
+      ['IBAN', shopBank?.iban],
+      ['BIC', shopBank?.bic],
+      ['Banque', shopBank?.bank],
+    ].filter(([, v]) => v)
+    if (bankList) {
+      bankList.replaceChildren()
+      bankList.hidden = !bankRows.length
+      for (const [label, value] of bankRows) {
+        const row = document.createElement('div')
+        const dt = document.createElement('dt')
+        dt.textContent = label
+        const dd = document.createElement('dd')
+        dd.textContent = value
+        row.append(dt, dd)
+        bankList.append(row)
+      }
+    }
     $('transferRef').textContent = 'Indiquez ' + order.ref + ' comme référence du virement.'
+    const copyIban = $('copyIban')
+    if (copyIban) {
+      copyIban.hidden = !shopBank?.iban || !navigator.clipboard?.writeText
+      copyIban.textContent = 'Copier l’IBAN'
+    }
     const copy = $('copyRef')
     if (copy) {
       copy.hidden = !navigator.clipboard?.writeText
       copy.textContent = 'Copier la référence'
     }
+    $('bankRequest').hidden = !!shopBank?.iban
     $('bankRequest').href =
       'mailto:contact@recytech.me?subject=' +
       encodeURIComponent('Coordonnées bancaires pour la commande ' + order.ref)

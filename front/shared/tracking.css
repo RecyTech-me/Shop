@@ -414,6 +414,44 @@
   margin: 6px 0;
 }
 
+.transfer-bank {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 14px;
+}
+
+.transfer-bank[hidden] {
+  display: none;
+}
+
+.transfer-bank > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.transfer-bank dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.transfer-bank dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#bankRequest[hidden] {
+  display: none;
+}
+
 .transfer-actions {
   display: flex;
   align-items: center;

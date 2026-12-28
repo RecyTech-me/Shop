@@ -27,9 +27,12 @@
         <div class="payment-summary"><span id="orderMethod"></span><span id="paymentBadge"></span></div>
         <div id="transferInfo" hidden>
           <strong id="transferAmount"></strong>
+          <dl id="transferBank" class="transfer-bank" hidden></dl>
           <p id="transferRef"></p>
           <div class="transfer-actions">
-            <button type="button" id="copyRef" class="transfer-copy" hidden>Copier la référence</button
+            <button type="button" id="copyIban" class="transfer-copy" hidden>Copier l’IBAN</button
+            ><button type="button" id="copyRef" class="transfer-copy" hidden>
+              Copier la référence</button
             ><a id="bankRequest">Demander l’IBAN par e-mail</a>
           </div>
         </div>
