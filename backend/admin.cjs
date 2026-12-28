@@ -100,6 +100,7 @@ function dashboard(db) {
       : [],
     shareLinks: require('./share-links.cjs').view(db),
     traffic: require('./traffic.cjs').view(db),
+    rentalStats: require('./rentals.cjs').stats(db),
     categories: categories.map(([name]) => name),
     stock,
   }

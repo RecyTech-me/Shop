@@ -236,9 +236,42 @@ function start(db, port = 4174, provider = null, gateway = null) {
       post &&
       url === '/api/admin/product' &&
       req.headers['content-type']?.startsWith('multipart/form-data;')
-    if (!rentalsEnabled && ['/api/rentals', '/api/admin/rentals', '/api/admin/rental-photo'].includes(url))
+    if (
+      !rentalsEnabled &&
+      (['/api/rentals', '/api/rental-pay', '/api/admin/rentals', '/api/admin/rental-photo'].includes(url) ||
+        url.startsWith('/api/rental-document/') ||
+        url.startsWith('/api/admin/rental-document/'))
+    )
       check(false, 'Module de location désactivé.', 404)
     let input = post && !uploading && url !== '/api/admin/rental-photo' ? await body(req) : {}
+    const publicRentalDoc = /^\/api\/rental-document\/([A-Za-z0-9_-]{16,64})$/.exec(url)
+    if (publicRentalDoc && !post) {
+      const ip = require('./traffic.cjs').clientIp(req) || 'local'
+      limit('rental-read:' + ip, 120)
+      const pdf = await rentals.document(db, { token: publicRentalDoc[1] })
+      res.writeHead(200, {
+        ...headers,
+        'Content-Type': 'application/pdf',
+        'Cache-Control': 'private, no-store',
+        'Content-Disposition': 'inline; filename="recytech-location.pdf"',
+      })
+      return res.end(pdf)
+    }
+    if (url === '/api/rental-pay' && post) {
+      const ip = require('./traffic.cjs').clientIp(req) || 'local'
+      limit('rental-pay:' + ip, 10)
+      check(provider, 'Paiement en ligne indisponible.', 409)
+      const tok = text(input.token, 64)
+      const row = db.one('SELECT body FROM rentals WHERE token=?', tok)
+      check(row, 'Dossier introuvable.', 404)
+      const method = JSON.parse(row.body).method
+      if (method === 'bitcoin') {
+        check(provider.bitcoin, 'Paiement Bitcoin indisponible.', 409)
+        return json(await bitcoin.rentalCheckout(db, provider.bitcoin, tok))
+      }
+      check(method === 'card' && provider.stripe, 'Paiement par carte indisponible.', 409)
+      return json(await providers.rentalCheckout(db, provider, tok))
+    }
     if (url === '/api/rentals' && post) {
       const ip = require('./traffic.cjs').clientIp(req) || 'local'
       const isRead = ['estimate', 'view'].includes(input.action)
@@ -303,6 +336,23 @@ function start(db, port = 4174, provider = null, gateway = null) {
       check(user, 'Session invalide.', 401)
       user = permissions.access(db, user)
       permissions.checkRoute(user, url)
+      const adminRentalDoc = /^\/api\/admin\/rental-document\/(\d+)$/.exec(url)
+      if (adminRentalDoc && !post) {
+        check(
+          (user.rights.includes('orders') && user.rights.includes('catalog')) ||
+            user.rights.includes('stats'),
+          'Accès refusé.',
+          403,
+        )
+        const pdf = await rentals.document(db, { id: Number(adminRentalDoc[1]) })
+        res.writeHead(200, {
+          ...headers,
+          'Content-Type': 'application/pdf',
+          'Cache-Control': 'private, no-store',
+          'Content-Disposition': 'inline; filename="location-L-' + adminRentalDoc[1] + '.pdf"',
+        })
+        return res.end(pdf)
+      }
       if (url === '/api/admin/rental-photo' && post) {
         check(user.rights.includes('orders') && user.rights.includes('catalog'), 'Accès refusé.', 403)
         return json(await rentals.photo(db, await body(req, false, 230000), user))
@@ -317,7 +367,14 @@ function start(db, port = 4174, provider = null, gateway = null) {
           403,
         )
         return json(
-          db.transaction(() => rentals.staff(db, input, user, { origin, external: !!provider })),
+          db.transaction(() =>
+            rentals.staff(db, input, user, {
+              origin,
+              external: !!provider,
+              card: !!provider?.stripe,
+              bitcoin: !!provider?.bitcoin,
+            }),
+          ),
         )
       }
       if (post && url === '/api/admin/smtp') {

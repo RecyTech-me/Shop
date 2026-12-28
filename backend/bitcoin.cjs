@@ -106,15 +106,105 @@ async function checkout(db, service, owner, ref) {
   return { url: checkoutUrl }
 }
 
+async function rentalCheckout(db, service, tok) {
+  check(typeof tok === 'string' && tok.length >= 16 && tok.length <= 64, 'Lien invalide.', 400)
+  const info = db.transaction(() => {
+    const row = db.one('SELECT * FROM rentals WHERE token=?', tok)
+    check(row, 'Dossier introuvable.', 404)
+    const r = JSON.parse(row.body)
+    check(
+      row.status === 'due' && r.method === 'bitcoin' && row.expires > db.now(),
+      'Paiement Bitcoin indisponible pour ce dossier.',
+      409,
+    )
+    const dueAmount = (r.upfront || r.total) - (r.paid || 0)
+    check(dueAmount > 0, 'Aucun montant à régler.', 409)
+    const existing = db.one(
+      "SELECT url FROM rental_sattleme WHERE rental=? AND version=? AND amount=? AND state='open' ORDER BY id DESC LIMIT 1",
+      row.id,
+      row.version,
+      dueAmount,
+    )
+    if (existing?.url) return { url: existing.url }
+    check(row.expires - db.now() > 65000, 'Délai de paiement trop court.', 409)
+    return { id: row.id, version: row.version, expires: row.expires, dueAmount }
+  })
+  if (info.url) return { url: info.url }
+  const client = await sattleClient(service)
+  const mod = service.mod || {}
+  const ref = 'L-' + info.id + '-v' + info.version
+  const redirectUrl = service.origin + '/#devis/' + encodeURIComponent(tok)
+  const durationSeconds = Math.min(3600, Math.max(60, Math.floor((info.expires - db.now()) / 1000)))
+  let invoice, checkoutUrl
+  try {
+    invoice = await client.createInvoice({
+      ref,
+      fiat: { amount: (info.dueAmount / 100).toFixed(2), currency: 'CHF' },
+      durationSeconds,
+      note: 'Location L-' + info.id,
+      checkout: true,
+      redirectUrl,
+    })
+    checkoutUrl = invoice.checkoutUrl
+  } catch (error) {
+    if (mod.InvoicePendingError && error instanceof mod.InvoicePendingError && error.checkoutUrl) {
+      invoice = error.invoice
+      checkoutUrl = error.checkoutUrl
+    } else if (mod.OrderPaidError && error instanceof mod.OrderPaidError) {
+      db.transaction(() => {
+        const decision = require('./rentals.cjs').settleOnline(
+          db,
+          info.id,
+          'bitcoin',
+          info.dueAmount,
+          ref,
+          { origin: service.origin, external: true },
+        )
+        db.event('bitcoin', 'rental-' + decision, info.id)
+      })
+      return { url: redirectUrl }
+    } else {
+      check(false, 'Création de facture Bitcoin interrompue. Réessayez.', 502)
+    }
+  }
+  check(
+    typeof checkoutUrl === 'string' && checkoutUrl.startsWith('https://'),
+    'Paiement Bitcoin indisponible.',
+    502,
+  )
+  db.transaction(() => {
+    check(
+      db.one("SELECT 1 FROM rentals WHERE id=? AND status='due' AND expires>?", info.id, db.now()),
+      'Réservation indisponible.',
+      409,
+    )
+    db.run(
+      "INSERT INTO rental_sattleme(rental,ref,invoice,url,amount,version,state,created) VALUES(?,?,?,?,?,?,'open',?)",
+      info.id,
+      ref,
+      JSON.stringify(invoice),
+      checkoutUrl,
+      info.dueAmount,
+      info.version,
+      db.now(),
+    )
+  })
+  return { url: checkoutUrl }
+}
+
 async function pollPending(db, service) {
   if (!service) return
-  if (!db.one("SELECT 1 FROM sqlite_master WHERE name='sattleme_invoices'")) return
-  const rows = db.all(
-    `SELECT s.attempt,s.ref,s.invoice,o.id sale FROM sattleme_invoices s
-     JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale
-     WHERE s.state='open'`,
-  )
-  if (!rows.length) return
+  const rows = db.one("SELECT 1 FROM sqlite_master WHERE name='sattleme_invoices'")
+    ? db.all(
+        `SELECT s.attempt,s.ref,s.invoice,o.id sale FROM sattleme_invoices s
+         JOIN attempts a ON a.id=s.attempt JOIN orders o ON o.id=a.sale
+         WHERE s.state='open'`,
+      )
+    : []
+  const rentalRows = db.one("SELECT 1 FROM sqlite_master WHERE name='rental_sattleme'")
+    ? db.all("SELECT id,rental,ref,invoice,amount FROM rental_sattleme WHERE state='open'")
+    : []
+  if (!rows.length && !rentalRows.length) return
   const client = await sattleClient(service)
   for (const row of rows) {
     let status
@@ -166,5 +256,33 @@ async function pollPending(db, service) {
       db.event('bitcoin', decision, current.id)
     })
   }
+  for (const row of rentalRows) {
+    let status
+    try {
+      status = await client.getStatus(JSON.parse(row.invoice))
+    } catch {
+      continue
+    }
+    if (status.state !== 'paid' && status.state !== 'expired') continue
+    db.transaction(() => {
+      const current = db.one('SELECT state FROM rental_sattleme WHERE id=?', row.id)
+      if (!current || current.state !== 'open') return
+      let decision = 'expired'
+      if (status.state === 'paid') {
+        decision = require('./rentals.cjs').settleOnline(
+          db,
+          row.rental,
+          'bitcoin',
+          row.amount,
+          row.ref,
+          { origin: service.origin, external: true },
+        )
+      } else if (status.received && status.received !== '0') {
+        decision = 'review'
+      }
+      db.run('UPDATE rental_sattleme SET state=? WHERE id=?', decision, row.id)
+      db.event('bitcoin', 'rental-' + decision, row.rental)
+    })
+  }
 }
-module.exports = { configure, prepare, checkout, pollPending }
+module.exports = { configure, prepare, checkout, rentalCheckout, pollPending }

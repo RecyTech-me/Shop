@@ -1,3 +1,6 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const { randomUUID } = require('node:crypto')
 const { check } = require('./db.cjs')
 const ops = require('./rental-operations.cjs')
 const day = 86400000
@@ -21,6 +24,15 @@ const defaults = {
 function prepare(db) {
   db.run(
     'CREATE TABLE IF NOT EXISTS rental_photos(id INTEGER PRIMARY KEY,rental INTEGER REFERENCES rentals,unit INTEGER REFERENCES units,content BLOB,created INTEGER) STRICT',
+  )
+  db.run(
+    'CREATE TABLE IF NOT EXISTS rental_photo_files(id INTEGER PRIMARY KEY REFERENCES rental_photos ON DELETE CASCADE,filename TEXT NOT NULL) STRICT',
+  )
+  db.run(
+    'CREATE TABLE IF NOT EXISTS rental_checkout(session TEXT PRIMARY KEY,rental INTEGER NOT NULL REFERENCES rentals,url TEXT NOT NULL,amount INTEGER NOT NULL,version INTEGER NOT NULL,expires INTEGER NOT NULL,created INTEGER NOT NULL) STRICT',
+  )
+  db.run(
+    "CREATE TABLE IF NOT EXISTS rental_sattleme(id INTEGER PRIMARY KEY,rental INTEGER NOT NULL REFERENCES rentals,ref TEXT NOT NULL,invoice TEXT NOT NULL CHECK(json_valid(invoice)),url TEXT NOT NULL,amount INTEGER NOT NULL,version INTEGER NOT NULL,state TEXT NOT NULL DEFAULT 'open',created INTEGER NOT NULL) STRICT",
   )
   require('./after-sales.cjs').prepare(db)
   db.run(
@@ -72,8 +84,36 @@ function number(n, max = 100000000, min = 0) {
   return n
 }
 function staff(db, x, user, ctx = {}) {
-  let skipped = []
-  if (x.action === 'product') {
+  let skipped = [],
+    createdId = null
+  if (x.action === 'create') {
+    const { groups, start, end, services, total, deposit, valid } = estimate(db, x)
+    check(valid, 'Vérifiez les quantités disponibles pour cette période.', 409)
+    const contact = {
+      name: str(x.name, 100),
+      email: email(x.email),
+      phone: str(x.phone || '', 40, true),
+      address: str(x.address || '', 400, true),
+      note: str(x.note || '', 600, true),
+    }
+    const body = {
+      groups,
+      start,
+      end,
+      services,
+      total,
+      deposit,
+      contact,
+      history: [{ at: db.now(), actor: user.name, action: 'create' }],
+    }
+    const token = require('./account.cjs').token()
+    createdId = db.run(
+      "insert into rentals(token,status,created,body) values(?,'request',?,?)",
+      token,
+      db.now(),
+      JSON.stringify(body),
+    ).lastInsertRowid
+  } else if (x.action === 'product') {
     const rows = units(db).filter((u) => u.slug === x.slug)
     check(
       rows.length && rows.length === Object.keys(x.modes).length,
@@ -141,11 +181,14 @@ function staff(db, x, user, ctx = {}) {
     save(db, 'gap', number(x.gap, 60))
     save(db, 'quoteHours', number(x.quoteHours, 720, 1))
   } else if (x.action) skipped = change(db, x, user, ctx) || []
-  if (x.action) db.event(user.name, 'rental-' + x.action, x.slug || 'rules')
+  if (x.action) db.event(user.name, 'rental-' + x.action, createdId ?? (x.slug || 'rules'))
   const hasDelivery = !!db.one("select 1 from sqlite_master where name='rental_mail_delivery'")
   return {
     skipped,
+    ...(createdId != null ? { createdId } : {}),
     external: !!ctx.external,
+    card: !!ctx.card,
+    bitcoin: !!ctx.bitcoin,
     ...ops.delays(db, config(db), today(db)),
     today: today(db),
     photos: db.all('select id,rental,unit from rental_photos'),
@@ -178,6 +221,20 @@ function email(v) {
   check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str(v, 240)), 'Adresse e-mail invalide.')
   return v.trim().toLowerCase()
 }
+function takeUnits(item, qty, variantId = null) {
+  if (!item) return []
+  const picked = []
+  for (let i = 0; i < item.unitList.length && picked.length < qty; ) {
+    if (!variantId || item.unitList[i].variant === variantId) {
+      picked.push(item.unitList.splice(i, 1)[0].id)
+    } else i++
+  }
+  if (picked.length) {
+    const taken = new Set(picked)
+    item.ids = item.ids.filter((id) => !taken.has(id))
+  }
+  return picked
+}
 function schedule(db, s, start, end) {
   const items = new Map(),
     slots = db.all(
@@ -195,9 +252,19 @@ function schedule(db, s, start, end) {
     const p = s['p:' + u.slug]
     if (!u.published || !p || u.mode === 'sale' || archived.has(u.variant)) continue
     if (!items.has(u.slug))
-      items.set(u.slug, { ...p, slug: u.slug, name: u.name, ids: [], returns: [] })
+      items.set(u.slug, {
+        ...p,
+        slug: u.slug,
+        name: u.name,
+        ids: [],
+        unitList: [],
+        variants: new Map(),
+        returns: [],
+      })
     const item = items.get(u.slug),
       busy = slots.filter((v) => v.unit === u.id)
+    if (!item.variants.has(u.variant))
+      item.variants.set(u.variant, { id: u.variant, label: u.label, count: 0 })
     if (
       !busy.some(
         (v) =>
@@ -205,8 +272,11 @@ function schedule(db, s, start, end) {
           (v.end < current && v.state !== 'done') ||
           (v.start <= until && plus(v.end, s.gap) >= start),
       )
-    )
+    ) {
       item.ids.push(u.id)
+      item.unitList.push({ id: u.id, variant: u.variant, label: u.label })
+      item.variants.get(u.variant).count++
+    }
     const held = busy.filter((a) => a.state !== 'done')
     if (u.mode === 'both' && held.length)
       item.returns.push(
@@ -250,9 +320,10 @@ function estimate(db, x) {
   const items = schedule(db, s, start, end),
     systems = s.systems.map(option),
     apps = s.apps.map(option)
-  const offers = [...items.values()].map(({ ids, returns, ...p }) => ({
+  const offers = [...items.values()].map(({ ids, unitList, variants, returns, ...p }) => ({
     ...p,
     count: ids.length,
+    variants: [...variants.values()],
     price: cheapest(days, p.rates),
   }))
   const lines = x.lines ?? []
@@ -260,15 +331,32 @@ function estimate(db, x) {
   let total = 0,
     deposit = 0,
     valid = true
-  const groups = lines.map((g) => {
+  const groups = new Array(lines.length)
+  const allocOrder = lines
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => (b.g?.variant ? 1 : 0) - (a.g?.variant ? 1 : 0))
+  for (const { g, i } of allocOrder) {
     check(g && typeof g === 'object')
     const p = offers.find((p) => p.slug === g?.slug)
     check(p, 'Ce modèle ne fait plus partie du parc. Retirez-le du panier.')
-    const qty = number(g.qty, 500, 1),
-      pool = items.get(g.slug).ids
-    const assigned = pool.splice(0, qty)
+    const qty = number(g.qty, 500, 1)
+    let vid = null,
+      vlabel = null
+    if (g.variant != null && g.variant !== '') {
+      vid = number(Number(g.variant), 100000000, 1)
+      const vinfo = p.variants.find((v) => v.id === vid)
+      check(vinfo, 'Configuration indisponible pour ce modèle.')
+      vlabel = vinfo.label
+    }
+    const assigned = takeUnits(items.get(g.slug), qty, vid)
     if (assigned.length !== qty) valid = false
-    const line = { slug: p.slug, name: p.name, qty, deposit: p.deposit * qty }
+    const line = {
+      slug: p.slug,
+      name: p.name,
+      qty,
+      deposit: p.deposit * qty,
+      ...(vid ? { variant: vid, variantLabel: vlabel } : {}),
+    }
     let unit = p.price
     if (p.pc) {
       const os = systems.find((o) => o.name === g.os)
@@ -294,9 +382,8 @@ function estimate(db, x) {
     line.price = unit * qty
     total += line.price
     deposit += line.deposit
-
-    return line
-  })
+    groups[i] = line
+  }
   const services = {}
   for (const k of ['delivery', 'collection', 'setup'])
     if (x[k] === true) {
@@ -337,7 +424,126 @@ function publicApi(db, x, ctx = {}) {
   }
   check(false)
 }
-module.exports = { staff, prepare, publicApi, availability, estimate, cheapest }
+function stats(db) {
+  if (!db.one("select 1 from sqlite_master where name='rentals'")) return { dossiers: [] }
+  const dossiers = db.all('select * from rentals order by id desc').map((row) => {
+    const r = load(row)
+    const retained = (r.ledger || [])
+      .filter((l) => l.kind === 'retain')
+      .reduce((n, l) => n + (l.amount || 0), 0)
+    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(r.created)
+    return {
+      id: r.id,
+      created: r.created,
+      day,
+      start: r.start,
+      end: r.end,
+      status: r.status,
+      label: labels[r.status] || r.status,
+      client: r.contact?.name || '',
+      total: r.total || 0,
+      paid: r.paid || 0,
+      deposit: r.deposit || 0,
+      balance: r.balance || 0,
+      penalty: r.penalty || 0,
+      retained,
+      units: (r.groups || []).reduce((n, g) => n + (g.qty || 0), 0),
+    }
+  })
+  return { dossiers }
+}
+
+async function document(db, { id, token }) {
+  const row =
+    token != null
+      ? db.one('select * from rentals where token=?', str(token, 64))
+      : db.one('select * from rentals where id=?', number(id))
+  const r = loadRequired(row)
+  const slots = db
+    .all(
+      'select a.body,u.identifier,v.label variantLabel from rental_slots a join units u on u.id=a.unit join variants v on v.id=u.variant where a.rental=? order by a.unit',
+      r.id,
+    )
+    .map((s) => ({ ...JSON.parse(s.body), identifier: s.identifier, variantLabel: s.variantLabel }))
+  const issuer = require('./admin-settings.cjs').issuer(db)
+  return require('./paper.cjs').rentalPdf({
+    rental: r,
+    issuer,
+    slots,
+    label: labels[r.status] || r.status,
+  })
+}
+
+function settleOnline(db, rentalId, method, amount, providerRef, ctx = {}) {
+  const row = db.one('select * from rentals where id=?', rentalId)
+  if (!row) return 'missing'
+  const r = load(row)
+  if ((r.ledger || []).some((l) => l.ref && l.ref === providerRef)) return 'duplicate'
+  const actor = method === 'card' ? 'stripe' : 'bitcoin'
+  r.paid = (r.paid || 0) + amount
+  ;(r.ledger ??= []).push({
+    at: db.now(),
+    amount,
+    method,
+    note: 'Paiement en ligne · ' + providerRef,
+    kind: 'payment',
+    ref: providerRef,
+  })
+  const onTime =
+    ['due', 'review'].includes(r.status) &&
+    r.method === method &&
+    (!r.expires || r.expires > db.now())
+  if (onTime) {
+    const clear = r.paid >= (r.upfront || r.total)
+    record(
+      db,
+      r,
+      clear ? 'confirmed' : r.status,
+      actor,
+      clear ? 'online-paid' : 'online-partial',
+      clear ? null : r.expires,
+      ctx,
+    )
+    return clear ? 'paid' : 'partial'
+  }
+  const nextStatus = r.status === 'due' ? 'review' : r.status
+  record(db, r, nextStatus, actor, 'online-late', null, ctx)
+  const teamEmail = require('./notifications.cjs').options(db).notifyEmail
+  if (teamEmail) {
+    mail(
+      db,
+      teamEmail,
+      'Paiement en ligne tardif · Location L-' + r.id,
+      'Un règlement en ligne (' +
+        (amount / 100).toFixed(2) +
+        ' CHF via ' +
+        actor +
+        ', réf. ' +
+        providerRef +
+        ') a été reçu sur le dossier L-' +
+        r.id +
+        ' (statut : ' +
+        (labels[nextStatus] || nextStatus) +
+        '). Vérifiez le dossier dans l’administration : ' +
+        originOf(ctx) +
+        '/admin#locations/dossiers/' +
+        r.id,
+    )
+  }
+  return 'review'
+}
+
+module.exports = {
+  staff,
+  prepare,
+  publicApi,
+  availability,
+  estimate,
+  cheapest,
+  stats,
+  document,
+  settleOnline,
+}
 
 function request(db, x, ctx = {}) {
   const { groups, start, end, services, total, deposit, valid } = estimate(db, x)
@@ -530,10 +736,13 @@ function change(db, x, user, ctx = {}) {
           r.groups.reduce((n, g) => n + g.price, 0) +
           Object.values(r.services).reduce((a, b) => a + b, 0)
       }
-      r.groups.forEach((g, i) => {
-        const ids = items.get(g.slug)?.ids.splice(0, g.qty)
+      const allocOrder = r.groups
+        .map((g, i) => ({ g, i }))
+        .sort((a, b) => (b.g.variant ? 1 : 0) - (a.g.variant ? 1 : 0))
+      for (const { g, i } of allocOrder) {
+        const ids = takeUnits(items.get(g.slug), g.qty, g.variant)
         check(
-          ids?.length === g.qty,
+          ids.length === g.qty,
           'Quantité insuffisante pour ' + g.name + '. Aucun appareil bloqué.',
           409,
         )
@@ -553,7 +762,7 @@ function change(db, x, user, ctx = {}) {
               ),
             }),
           )
-      })
+      }
       r.estimate = r.total
       r.paid = 0
       r.balance = 0
@@ -575,13 +784,14 @@ function change(db, x, user, ctx = {}) {
     )
     r.methods = x.methods.filter((m) => {
       if (r.upfront && m === 'cash') return false
-      if (ctx.external && r.upfront && ['card', 'bitcoin'].includes(m)) return false
+      if (ctx.external && r.upfront && m === 'card' && !ctx.card) return false
+      if (ctx.external && r.upfront && m === 'bitcoin' && !ctx.bitcoin) return false
       return true
     })
     check(
       r.methods.length,
       ctx.external && r.upfront
-        ? 'Activez le virement pour un paiement anticipé en ligne.'
+        ? 'Activez un moyen de paiement en ligne disponible (virement, Stripe ou Bitcoin).'
         : 'Activez un moyen de paiement à distance.',
     )
     r.onlineHours = s.onlineHours
@@ -758,37 +968,83 @@ function tick(db, ctx = {}) {
   }
 }
 module.exports.tick = tick
+function photoDir(db) {
+  if (!db.file || db.file === ':memory:') return null
+  const dir = path.join(path.dirname(db.file), 'rental-photos')
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  return dir
+}
 module.exports.photo = async (db, input, user) => {
   const { id, unit } = input
+  const hasFiles = !!db.one("select 1 from sqlite_master where name='rental_photo_files'")
   if (input.action === 'get') {
-    const file = db.one('select content from rental_photos where id=?', number(id))
+    const pid = number(id)
+    const file = db.one('select content from rental_photos where id=?', pid)
     check(file, 'Photo inconnue.', 404)
-    return { image: 'data:image/webp;base64,' + Buffer.from(file.content).toString('base64') }
+    let buf = file.content ? Buffer.from(file.content) : null
+    if ((!buf || !buf.length) && hasFiles) {
+      const rec = db.one('select filename from rental_photo_files where id=?', pid)
+      const dir = photoDir(db)
+      if (rec && dir) {
+        const target = path.join(dir, path.basename(rec.filename))
+        check(fs.existsSync(target), 'Photo introuvable sur le disque.', 404)
+        buf = fs.readFileSync(target)
+      }
+    }
+    check(buf && buf.length, 'Photo inconnue.', 404)
+    return { image: 'data:image/webp;base64,' + buf.toString('base64') }
   }
   if (input.action === 'delete') {
-    return db.transaction(() => {
-      check(db.run('delete from rental_photos where id=?', number(id)).changes, 'Photo inconnue.', 404)
-      db.event(user.name, 'rental-photo-delete', id)
+    const pid = number(id)
+    const rec = hasFiles ? db.one('select filename from rental_photo_files where id=?', pid) : null
+    const out = db.transaction(() => {
+      if (hasFiles) db.run('delete from rental_photo_files where id=?', pid)
+      check(db.run('delete from rental_photos where id=?', pid).changes, 'Photo inconnue.', 404)
+      db.event(user.name, 'rental-photo-delete', pid)
       return { ok: true }
     })
+    const dir = photoDir(db)
+    if (rec && dir) {
+      const target = path.join(dir, path.basename(rec.filename))
+      try {
+        if (fs.existsSync(target)) fs.unlinkSync(target)
+      } catch {}
+    }
+    return out
   }
   check(db.one('select 1 from rental_slots where rental=? and unit=?', number(id), number(unit)))
   const image = await require('./photos.cjs').encode(
     Buffer.from(str(input.image, 225000), 'base64'),
   )
-  return db.transaction(() => {
-    check(
-      db.one('select count(*) n from rental_photos where rental=? and unit=?', id, unit).n < 8,
-      'Limite de huit photos par appareil.',
-    )
-    db.run(
-      'insert into rental_photos(rental,unit,content,created) values(?,?,?,?)',
-      id,
-      unit,
-      image,
-      db.now(),
-    )
-    db.event(user.name, 'rental-photo', id)
-    return { ok: true }
-  })
+  const dir = photoDir(db)
+  let filename = null
+  if (dir) {
+    filename = `r${id}-u${unit}-${randomUUID().slice(0, 12)}.webp`
+    fs.writeFileSync(path.join(dir, filename), image, { mode: 0o600 })
+  }
+  try {
+    return db.transaction(() => {
+      check(
+        db.one('select count(*) n from rental_photos where rental=? and unit=?', id, unit).n < 8,
+        'Limite de huit photos par appareil.',
+      )
+      const pid = db.run(
+        'insert into rental_photos(rental,unit,content,created) values(?,?,?,?)',
+        id,
+        unit,
+        filename ? null : image,
+        db.now(),
+      ).lastInsertRowid
+      if (filename && hasFiles) db.run('insert into rental_photo_files values(?,?)', pid, filename)
+      db.event(user.name, 'rental-photo', id)
+      return { ok: true, id: pid }
+    })
+  } catch (err) {
+    if (filename && dir) {
+      try {
+        fs.unlinkSync(path.join(dir, filename))
+      } catch {}
+    }
+    throw err
+  }
 }

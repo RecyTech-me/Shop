@@ -24,7 +24,7 @@ ${r.groups
   .map(
     (
       g,
-    ) => `<div class="line"><div class="row between"><strong>${g.qty} × ${e(g.name)}</strong><strong class="rent-price">${price(g.price)}</strong></div>
+    ) => `<div class="line"><div class="row between"><strong>${g.qty} × ${e(g.name)}${g.variantLabel && g.variantLabel !== 'Configuration standard' ? ` <small class="rent-variant-tag">(${e(g.variantLabel)})</small>` : ''}</strong><strong class="rent-price">${price(g.price)}</strong></div>
 ${g.os ? `<small>${[g.os, g.language, 'Clavier logiciel ' + g.keyboard, ...g.apps].map(e).join(' · ')}</small>` : ''}
 ${g.extra || g.review?.length ? `<p>Sur demande · ${e([...g.review, g.extra].filter(Boolean).join(', '))}</p>` : ''}</div>`,
   )

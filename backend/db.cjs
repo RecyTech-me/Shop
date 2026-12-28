@@ -20,6 +20,7 @@ function database(file = location, clock = Date.now) {
   const db = new DatabaseSync(file, { allowExtension: false })
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;')
   const sql = {
+    file,
     now: clock,
     one: (q, ...args) => db.prepare(q).get(...args),
     all: (q, ...args) => db.prepare(q).all(...args),

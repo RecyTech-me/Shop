@@ -126,6 +126,91 @@ async function checkout(db, provider, owner, ref) {
   return embedded ? { clientSecret: session.client_secret } : { url: session.url }
 }
 
+async function rentalCheckout(db, provider, tok) {
+  check(typeof tok === 'string' && tok.length >= 16 && tok.length <= 64, 'Lien invalide.', 400)
+  const info = db.transaction(() => {
+    const row = db.one('SELECT * FROM rentals WHERE token=?', tok)
+    check(row, 'Dossier introuvable.', 404)
+    const r = JSON.parse(row.body)
+    check(
+      row.status === 'due' && r.method === 'card' && row.expires > db.now(),
+      'Paiement par carte indisponible pour ce dossier.',
+      409,
+    )
+    const dueAmount = (r.upfront || r.total) - (r.paid || 0)
+    check(dueAmount >= 50, 'Montant inférieur au minimum accepté par carte (0.50 CHF).', 409)
+    const existing = db.one(
+      'SELECT url FROM rental_checkout WHERE rental=? AND version=? AND amount=? AND expires>? ORDER BY created DESC LIMIT 1',
+      row.id,
+      row.version,
+      dueAmount,
+      db.now() + 60000,
+    )
+    if (existing?.url) return { url: existing.url }
+    check(
+      row.expires - db.now() > 1810000,
+      'Délai de paiement trop court. Contactez RecyTech pour prolonger l’échéance.',
+      409,
+    )
+    return {
+      id: row.id,
+      version: row.version,
+      expires: row.expires,
+      dueAmount,
+      email: r.contact?.email || undefined,
+    }
+  })
+  if (info.url) return { url: info.url }
+  const ref = 'L-' + info.id
+  const back = provider.origin + '/#devis/' + encodeURIComponent(tok)
+  const expiresAt = Math.min(Math.floor(info.expires / 1000), Math.floor(db.now() / 1000) + 86000)
+  const session = await provider.stripe.checkout.sessions.create(
+    {
+      mode: 'payment',
+      allowed_payment_method_types: ['card'],
+      client_reference_id: ref,
+      expires_at: expiresAt,
+      locale: 'fr',
+      ...(info.email ? { customer_email: info.email } : {}),
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: 'chf',
+            unit_amount: info.dueAmount,
+            product_data: { name: 'RecyTech · Location ' + ref },
+          },
+        },
+      ],
+      success_url: back,
+      cancel_url: back,
+    },
+    {
+      idempotencyKey:
+        'recytech-rental-' + ref + '-v' + info.version + '-' + info.dueAmount + '-' + Math.floor(expiresAt / 3600),
+    },
+  )
+  check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
+  db.transaction(() => {
+    check(
+      db.one("SELECT 1 FROM rentals WHERE id=? AND status='due' AND expires>?", info.id, db.now()),
+      'Réservation indisponible.',
+      409,
+    )
+    db.run(
+      'INSERT OR REPLACE INTO rental_checkout(session,rental,url,amount,version,expires,created) VALUES(?,?,?,?,?,?,?)',
+      session.id,
+      info.id,
+      session.url,
+      info.dueAmount,
+      info.version,
+      expiresAt * 1000,
+      db.now(),
+    )
+  })
+  return { url: session.url }
+}
+
 function webhook(db, provider, raw, signature) {
   let event
   try {
@@ -141,6 +226,32 @@ function webhook(db, provider, raw, signature) {
       `SELECT o.*,a.state,a.id attempt,a.amount attemptAmount,a.method attemptMethod FROM checkout c JOIN attempts a ON a.id=c.attempt JOIN orders o ON o.id=a.sale WHERE c.session=?`,
       s.id,
     )
+    if (!row && db.one("SELECT 1 FROM sqlite_master WHERE name='rental_checkout'")) {
+      const rrow = db.one('SELECT * FROM rental_checkout WHERE session=?', s.id)
+      if (rrow) {
+        let decision = 'review'
+        if (
+          s.payment_status === 'paid' &&
+          s.mode === 'payment' &&
+          s.currency === 'chf' &&
+          s.amount_total === rrow.amount &&
+          s.client_reference_id === 'L-' + rrow.rental &&
+          event.livemode === provider.live
+        ) {
+          decision = require('./rentals.cjs').settleOnline(
+            db,
+            rrow.rental,
+            'card',
+            rrow.amount,
+            s.id,
+            { origin: provider.origin, external: true },
+          )
+        }
+        db.run('INSERT INTO stripe_events VALUES(?,?,?,?)', event.id, s.id, decision, db.now())
+        db.event('stripe', 'rental-' + decision, rrow.rental)
+        return
+      }
+    }
     check(row, 'Session non rapprochée.', 409)
     let decision = 'review'
     if (
@@ -277,4 +388,4 @@ async function sendNext(db, provider) {
     })
   }
 }
-module.exports = { prepareNotices, prepare, checkout, webhook, sendNext }
+module.exports = { prepareNotices, prepare, checkout, rentalCheckout, webhook, sendNext }

@@ -15,6 +15,7 @@ function setupLinksUI() {
   tabs.setAttribute('role', 'tablist')
   for (const [id, label, panelId] of [
     ['sales', 'Ventes', 'statsPanels'],
+    ['rentals', 'Locations', 'rentalStatsView'],
     ['traffic', 'Trafic', 'trafficView'],
     ['links', 'Liens de partage', 'linksView'],
   ]) {
@@ -29,6 +30,10 @@ function setupLinksUI() {
   }
   top.after(tabs)
 
+  const rentalStatsView = el('div', '', 'links-view')
+  rentalStatsView.id = 'rentalStatsView'
+  rentalStatsView.hidden = true
+
   const trafficView = el('div', '', 'traffic-view')
   trafficView.id = 'trafficView'
   trafficView.hidden = true
@@ -36,7 +41,7 @@ function setupLinksUI() {
   const view = el('div', '', 'links-view')
   view.id = 'linksView'
   view.hidden = true
-  $('statsPanels').after(trafficView, view)
+  $('statsPanels').after(rentalStatsView, trafficView, view)
 
   const dialog = el('dialog')
   dialog.id = 'linkDialog'
@@ -446,12 +451,110 @@ function drawTrafficView() {
   )
 }
 
+function drawRentalStatsView() {
+  const view = $('rentalStatsView')
+  if (!view || !data) return
+  view.replaceChildren()
+  const all = data?.rentalStats?.dossiers || []
+  const { from, to } = statsDateRange()
+  const rows = all.filter((d) => (!from || d.day >= from) && (!to || d.day <= to))
+  const paid = rows.reduce((n, d) => n + d.paid, 0)
+  const retained = rows.reduce((n, d) => n + d.retained, 0)
+  const held = rows.reduce((n, d) => n + d.balance, 0)
+  const active = rows.filter((d) => ['confirmed', 'out'].includes(d.status)).length
+  const done = rows.filter((d) => d.status === 'done').length
+  const figures = el('div', '', 'links-figures')
+  for (const [label, value, hint] of [
+    ['Encaissé locations', money(paid), 'Paiements enregistrés sur la période'],
+    ['Retenues caution', money(retained), 'Dommages ou frais retenus'],
+    ['Cautions détenues', money(held), 'À restituer après retour'],
+    ['Actives / terminées', active + ' / ' + done, rows.length + ' dossier(s) au total'],
+  ]) {
+    const card = el('div')
+    card.append(el('span', label), el('strong', value), el('small', hint))
+    figures.append(card)
+  }
+  view.append(figures)
+  if (!rows.length) {
+    const empty = el('div', '', 'co-panel links-empty')
+    empty.append(
+      el('h2', 'Aucun dossier de location sur cette période'),
+      el('p', 'Les locations créées ou demandées sur la période sélectionnée apparaîtront ici avec leur détail comptable.'),
+    )
+    view.append(empty)
+  } else {
+    const wrap = el('div', '', 'orders-table rental-stats-table')
+    const head = el('div', '', 'rental-stats-row rental-stats-head')
+    for (const h of ['Dossier', 'Période', 'Statut', 'Total', 'Encaissé', 'Caution détenue', 'Retenue'])
+      head.append(el('span', h))
+    wrap.append(head)
+    const fmtD = (d) => (d ? d.split('-').reverse().join('.') : '')
+    const numCell = (val, label) => {
+      const c = el('span', '', 'link-num')
+      c.append(el('b', val), el('small', label))
+      return c
+    }
+    for (const d of rows) {
+      const r = el('div', '', 'rental-stats-row')
+      const main = el('span', '', 'link-main')
+      const link = el('a', 'L-' + d.id + ' · ' + d.client)
+      link.href = '#locations/dossiers/' + d.id
+      main.append(link, el('small', d.units + ' appareil(s) · créé le ' + fmtD(d.day)))
+      const period = el('span', fmtD(d.start) + ' → ' + fmtD(d.end), 'link-dest')
+      const status = el('span', '', 'rental-stats-status')
+      const badge = el('span', d.label, 'badge')
+      badge.dataset.tone =
+        typeof rentBadgeTone === 'function' ? rentBadgeTone(d.status) : 'muted'
+      status.append(badge)
+      r.append(
+        main,
+        period,
+        status,
+        numCell(money(d.total), 'Total'),
+        numCell(money(d.paid), 'Encaissé'),
+        numCell(money(d.balance), 'Caution'),
+        numCell(money(d.retained), 'Retenue'),
+      )
+      wrap.append(r)
+    }
+    view.append(wrap)
+  }
+  $('statsExport').onclick = () => {
+    const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"'
+    const lines = [
+      ['Dossier', 'Client', 'Création', 'Début', 'Fin', 'Statut', 'Appareils', 'Total CHF', 'Encaissé CHF', 'Caution détenue CHF', 'Retenue CHF', 'Pénalité CHF'],
+      ...rows.map((d) => [
+        'L-' + d.id,
+        d.client,
+        d.day,
+        d.start,
+        d.end,
+        d.label,
+        d.units,
+        (d.total / 100).toFixed(2),
+        (d.paid / 100).toFixed(2),
+        (d.balance / 100).toFixed(2),
+        (d.retained / 100).toFixed(2),
+        (d.penalty / 100).toFixed(2),
+      ]),
+    ]
+    const blob = new Blob(['\ufeff' + lines.map((l) => l.map(esc).join(';')).join('\n')], {
+      type: 'text/csv;charset=utf-8',
+    })
+    const a = Object.assign(el('a'), { href: URL.createObjectURL(blob), download: 'recytech-locations.csv' })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+}
+
 const baseDrawStats = drawStats
+const baseExportClick = $('statsExport').onclick
 drawStats = function () {
   setupLinksUI()
   const custom = $('statsPeriod').value === 'custom'
   for (const id of ['statsFrom', 'statsTo']) $(id).parentElement.hidden = !custom
   const isSales = analyticsTab === 'sales'
+  const isRentals = analyticsTab === 'rentals'
   const isTraffic = analyticsTab === 'traffic'
   const isLinks = analyticsTab === 'links'
   for (const b of $('statsTabs').children) {
@@ -463,15 +566,20 @@ drawStats = function () {
     ? 'Liens de partage'
     : isTraffic
       ? 'Trafic de la boutique'
-      : 'Statistiques des ventes'
+      : isRentals
+        ? 'Statistiques des locations'
+        : 'Statistiques des ventes'
   $('statsMethod').closest('label').hidden = !isSales
-  $('statsExport').hidden = !isSales
+  $('statsExport').hidden = !(isSales || isRentals)
   $('newShareLink').hidden = !isLinks
   $('statsCount').hidden = !isSales
   $('statsPanels').hidden = !isSales
+  $('rentalStatsView').hidden = !isRentals
   $('trafficView').hidden = !isTraffic
   $('linksView').hidden = !isLinks
+  if (isSales) $('statsExport').onclick = baseExportClick
   if (isLinks) drawLinksView()
   else if (isTraffic) drawTrafficView()
+  else if (isRentals) drawRentalStatsView()
   else baseDrawStats()
 }

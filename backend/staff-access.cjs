@@ -95,6 +95,7 @@ function restrict(view, user) {
   if (!allowed('stats')) {
     view.shareLinks = { links: [], clicks: [], sources: {} }
     view.traffic = { daily: [], referrers: [], products: [] }
+    view.rentalStats = { dossiers: [] }
   }
   if (!allowed('templates') && !allowed('orders')) view.templates = []
   if (!allowed('promotions') && !allowed('orders') && !allowed('stats')) view.campaigns = []

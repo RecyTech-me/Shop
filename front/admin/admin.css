@@ -1964,6 +1964,69 @@
   white-space: nowrap;
 }
 
+.connected-admin .rental-stats-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.15fr) 136px 96px 96px 96px 90px;
+  gap: 12px;
+  padding: 15px 22px;
+  align-items: center;
+  font-size: 14.5px;
+}
+
+.connected-admin .rental-stats-head {
+  background: #f2f6ef;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding-block: 13px;
+}
+
+.connected-admin .rental-stats-head > span:nth-child(n + 4) {
+  text-align: right;
+}
+
+.connected-admin .rental-stats-row + .rental-stats-row {
+  border-top: 1px solid var(--line);
+}
+
+.connected-admin .rental-stats-row .link-main a {
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.connected-admin .rental-stats-row .link-main a:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+
+.connected-admin .rental-stats-status .badge {
+  color: var(--green);
+  background: var(--tint);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.connected-admin .rental-stats-status .badge[data-tone='warn'] {
+  background: #fef3c7;
+  color: #854d0e;
+}
+
+.connected-admin .rental-stats-status .badge[data-tone='danger'] {
+  background: #fce8e6;
+  color: #963d33;
+}
+
+.connected-admin .rental-stats-status .badge[data-tone='muted'] {
+  background: #eef2ec;
+  color: var(--muted);
+}
+
 .connected-admin .link-head > span:nth-child(3),
 .connected-admin .link-head > span:nth-child(4),
 .connected-admin .link-head > span:nth-child(5) {
@@ -2242,13 +2305,24 @@
     gap: 2px;
     height: 136px;
   }
-  .connected-admin .link-head {
+  .connected-admin .link-head,
+  .connected-admin .rental-stats-head {
     display: none;
   }
   .connected-admin .link-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 8px;
     padding: 16px;
+  }
+  .connected-admin .rental-stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 16px;
+  }
+  .connected-admin .rental-stats-row .link-main,
+  .connected-admin .rental-stats-row .link-dest,
+  .connected-admin .rental-stats-status {
+    grid-column: 1 / -1;
   }
   .connected-admin .link-main,
   .connected-admin .link-dest,
@@ -2824,9 +2898,14 @@
   min-height: 44px;
   background: transparent;
 }
-.connected-admin #rentalAdmin .stock-menu {
+.connected-admin #rentalAdmin .rent-top-actions {
   grid-area: actions;
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.connected-admin #rentalAdmin .stock-menu {
   margin: 0;
   padding: 0;
 }
@@ -3325,15 +3404,39 @@
 .connected-admin #rentalAdmin .rent-swap-field span {
   white-space: nowrap;
 }
+.connected-admin #rentalAdmin .rent-new-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 18px;
+}
+.connected-admin #rentalAdmin .rent-create-head {
+  margin-top: 20px;
+}
+.connected-admin #rentalAdmin .rent-create-head h3 {
+  margin: 0;
+}
+.connected-admin #rentalAdmin .rent-create-line {
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.connected-admin #rentalAdmin .rent-create-row-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
 @media (max-width: 720px) {
   .connected-admin #rentalAdmin .rent-two-col {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 640px) {
-  .connected-admin #rentalAdmin {
-    padding-top: 20px;
-  }
+@media (max-width: 820px) {
   .connected-admin #rentalAdmin .orders-top {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'title actions' 'search search';
@@ -3342,6 +3445,23 @@
   .connected-admin #rentalAdmin .find-order {
     width: 100%;
     min-width: 0;
+  }
+}
+@media (max-width: 640px) {
+  .connected-admin #rentalAdmin {
+    padding-top: 20px;
+  }
+  .connected-admin #rentalAdmin .orders-top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'title' 'actions' 'search';
+    gap: 10px;
+  }
+  .connected-admin #rentalAdmin .rent-top-actions {
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+  .connected-admin #rentalAdmin .rent-new-btn {
+    flex: 1 1 auto;
   }
   .connected-admin #rentalAdmin .rent-table-head {
     display: none;

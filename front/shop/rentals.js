@@ -167,8 +167,18 @@ async function openRental(focus) {
         const o = r.offers.find((p) => p.slug === g.slug),
           line = r.groups[i]
         return `<div class="line" data-index="${i}"><div class="row between"><b>${e(o.name)}${cart.lines.filter((x) => x.slug === g.slug).length > 1 ? ' · Groupe ' + (i + 1) : ''}</b><button data-del="${i}" aria-label="Retirer ${e(o.name)}">Retirer</button></div>
+ ${
+   o.variants?.length > 1
+     ? `<label class="rent-variant-pick">Configuration<select data-key="variant"><option value="">Indifférente (auto)</option>${o.variants
+         .map(
+           (v) =>
+             `<option value="${v.id}" ${Number(g.variant) === v.id ? 'selected' : ''}>${e(v.label)} (${v.count} dispo)</option>`,
+         )
+         .join('')}</select></label>`
+     : ''
+ }
  <div class="row between rentAmounts"><div class="quantity"><button type="button" aria-label="Réduire la quantité" data-step="-1" ${g.qty === 1 ? 'disabled' : ''}>−</button><input aria-label="Quantité de ${e(o.name)}" class="rentQty" type="number" min="1" max="500" value="${g.qty}" data-key="qty"><button type="button" aria-label="Augmenter la quantité" data-step="1" ${used(g.slug) >= o.count ? 'disabled' : ''}>+</button></div><div><strong data-line-price>${rentMoney(line.price)}</strong><br><small data-line-deposit>Caution · ${rentMoney(line.deposit)}</small></div></div>
- ${used(g.slug) > o.count ? `<p class="warning">Seulement ${o.count} disponible(s) à ces dates.</p>` : ''}
+ ${used(g.slug) > o.count || (g.variant && g.qty > (o.variants?.find((v) => v.id === Number(g.variant))?.count ?? 0)) ? `<p class="warning">Quantité indisponible pour cette configuration à ces dates.</p>` : ''}
  ${
    o.pc
      ? `<details id="config${i}" ${opened.includes('config' + i) ? 'open' : ''}><summary class="control"><span>${e(g.os)} · <span data-language>${e(g.language)}</span> · Personnaliser</span></summary>
@@ -298,6 +308,10 @@ async function openRental(focus) {
       g.qty = Math.max(1, Math.min(500, Math.round(+t.value)))
       return draw('all')
     }
+    if (d.key === 'variant') {
+      g.variant = t.value ? Number(t.value) : null
+      return draw('all')
+    }
     if (d.key === 'os') {
       g.os = t.value
       const old = g.apps
@@ -389,6 +403,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
     const e = escapeHTML
     const dueAmount = Math.max(0, (r.upfront || r.total) - (r.paid || 0))
     const refCode = 'L-' + r.id
+    const isQuoteDoc = ['request', 'quote', 'expired', 'declined'].includes(r.status)
     let dueBlock = ''
     if (r.status === 'due') {
       if (r.method === 'transfer' && shopBank?.iban) {
@@ -404,17 +419,43 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
         dueBlock = `<div class="rent-bank-box"><strong>À verser à RecyTech · ${rentMoney(dueAmount)}</strong><dl class="transfer-bank">${rows}</dl><p>Indiquez <strong>${refCode}</strong> comme référence du virement.</p><div class="row"><button type="button" data-copy-iban>Copier l’IBAN</button><button type="button" data-copy-ref="${refCode}">Copier la référence</button></div></div><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">J’ai effectué le virement</button></div>`
       } else if (externalServices && r.method === 'transfer') {
         dueBlock = `<p>Indiquez <strong>${refCode}</strong> comme référence de votre virement (${rentMoney(dueAmount)}). <a href="mailto:contact@recytech.me?subject=${encodeURIComponent('IBAN location ' + refCode)}">Demander l’IBAN par e-mail</a></p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">J’ai effectué le virement</button></div>`
+      } else if (externalServices && ['card', 'bitcoin'].includes(r.method)) {
+        const payLabel =
+          r.method === 'bitcoin'
+            ? 'Payer en bitcoin · ' + rentMoney(dueAmount)
+            : 'Payer par carte · ' + rentMoney(dueAmount)
+        const payNote =
+          r.method === 'bitcoin'
+            ? 'Vous serez redirigé vers la facture Bitcoin sécurisée (sattle.me). Votre dossier passera automatiquement en Confirmée dès réception.'
+            : 'Vous serez redirigé vers le paiement sécurisé par carte (Stripe). Votre dossier passera automatiquement en Confirmée dès validation.'
+        dueBlock = `<div class="rent-bank-box rent-online-pay"><p>${payNote}</p><div class="row rent-pair-actions"><button class="primary" data-online-pay="${r.method}">${payLabel}</button><button type="button" data-refresh-rental>Actualiser le statut</button></div><p id="rentPayError" role="alert"></p></div>`
       } else if (!externalServices) {
         dueBlock = `<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">Simuler un paiement</button></div>`
       }
     }
+    const docLink = `<div class="rent-doc-bar"><a class="rent-link" target="_blank" rel="noopener" href="/api/rental-document/${encodeURIComponent(token)}">${isQuoteDoc ? 'Télécharger le devis (PDF) ↗' : 'Télécharger le contrat (PDF) ↗'}</a></div>`
     root.innerHTML = `<a class="back-link" href="#catalogue">${svg('arrow')}Retour à la boutique</a><h1>Location L-${r.id}</h1><section class="panel">${rentalSummary(r, e, rentMoney)}
  ${r.status === 'request' ? '<div class="row rent-pair-actions"><button class="rent-danger" data-answer="cancel">Annuler ma demande</button></div>' : ''}
  ${r.status === 'quote' ? `<div class="rent-form-fields"><label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p class="rent-form-note">Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p></div><div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>` : ''}
- ${dueBlock}</section>`
+ ${dueBlock}${docLink}</section>`
     root.onclick = async (ev) => {
       const btn = ev.target.closest('button')
       if (!btn) return
+      if ('refreshRental' in btn.dataset) return rentalTracking(token, 'view')
+      if (btn.dataset.onlinePay) {
+        btn.disabled = true
+        const errBox = $('rentPayError')
+        if (errBox) errBox.textContent = ''
+        try {
+          const out = await shopRequest('rental-pay', { token })
+          if (out?.url) location.href = out.url
+          else throw Error('Lien de paiement indisponible.')
+        } catch (err) {
+          if (errBox) errBox.textContent = err.message
+          btn.disabled = false
+        }
+        return
+      }
       if ('copyIban' in btn.dataset && shopBank?.iban && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shopBank.iban).catch(() => {})
         btn.textContent = 'IBAN copié'

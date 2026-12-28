@@ -26,7 +26,7 @@ function tasks(s, category, g) {
 function list(db, s) {
   return db
     .all(
-      `select a.*,u.identifier,u.variant,p.category,r.status,r.body as dossier from rental_slots a join units u on u.id=a.unit join variants v on v.id=u.variant join products p on p.id=v.product join rentals r on r.id=a.rental order by a.start,a.unit`,
+      `select a.*,u.identifier,u.variant,v.label variantLabel,p.category,r.status,r.body as dossier from rental_slots a join units u on u.id=a.unit join variants v on v.id=u.variant join products p on p.id=v.product join rentals r on r.id=a.rental order by a.start,a.unit`,
     )
     .map(({ body, dossier, ...a }) => {
       const d = JSON.parse(body),

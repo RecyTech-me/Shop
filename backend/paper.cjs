@@ -214,4 +214,205 @@ async function pdf({ order: o, issuer: i, subtotal, saving }, invoice, label = n
   doc.end()
   return finished
 }
-module.exports = { pdf }
+
+async function rentalPdf({ rental: r, issuer: i, slots = [], label = '' }) {
+  logo ??= await sharp(asset('logo-paper.svg')).resize(150).png().toBuffer()
+  const isQuote = ['request', 'quote', 'expired', 'declined'].includes(r.status)
+  const title = isQuote ? 'Devis de location' : 'Contrat de location'
+  const ref = 'L-' + r.id
+  const fmt = (d) => (d ? String(d).split('-').reverse().join('.') : '')
+  const doc = new PDF({
+    size: 'A4',
+    margin: 0,
+    info: { Title: title + ' · ' + ref, Author: i.name },
+  })
+  doc
+    .registerFont('body', path.join(__dirname, 'fonts/dm-sans.ttf'))
+    .registerFont('head', path.join(__dirname, 'fonts/bricolage-grotesque.ttf'))
+  const chunks = []
+  const finished = new Promise((resolve, reject) => {
+    doc.on('data', (c) => chunks.push(c))
+    doc.on('end', () => resolve(Buffer.concat(chunks)))
+    doc.on('error', reject)
+  })
+  const x = 45,
+    right = doc.page.width - x,
+    w = right - x,
+    bottom = doc.page.height - x
+  const font = (size, bold) => doc.font(bold ? 'head' : 'body').fontSize(size)
+  const height = (s, width, size, bold = false) => font(size, bold).heightOfString(s, { width })
+  function write(s, left, y, width, size = 11, bold = false, color = ink, align = 'left') {
+    if (!s) return y
+    font(size, bold).fillColor(color).text(s, left, y, { width, align })
+    return doc.y
+  }
+  const rule = (y, color = line, weight = 0.8, left = x) =>
+    doc.lineWidth(weight).moveTo(left, y).lineTo(right, y).stroke(color)
+  const half = w / 2 - 8
+  doc.image(logo, x, x, { width: 29 })
+  const brandEnd = write(i.name, x + 36, x + 1, half - 36, 22, true)
+  const leftEnd = write(
+    join(i.billing, i.support),
+    x,
+    Math.max(brandEnd, x + 30) + 5,
+    half,
+    10,
+    false,
+    muted,
+  )
+  write(title, right - half, x + 1, half, 22, true, ink, 'right')
+  const rightEnd = write(
+    'Dossier ' + ref + (label ? ' · ' + label : ''),
+    right - half,
+    x + 35,
+    half,
+    10,
+    false,
+    muted,
+    'right',
+  )
+  let y = Math.max(leftEnd, rightEnd) + 18
+  rule(y, green, 1.7)
+  y += 18
+  const c = r.contact || {}
+  const clientCol = write(
+    join(c.name, c.email, c.phone, c.address),
+    x,
+    write('Locataire', x, y, half, 11, true, muted) + 5,
+    half,
+    10,
+  )
+  const termsMap = {
+    advance: 'Paiement intégral à l’avance',
+    part: 'Acompte puis solde à la remise',
+    pickup: 'Paiement au retrait',
+    invoice: 'Sur facture',
+  }
+  const infoCol = write(
+    join(
+      'Du ' + fmt(r.start) + ' au ' + fmt(r.end),
+      r.terms ? termsMap[r.terms] : '',
+      r.method ? 'Moyen : ' + (methods[r.method] || r.method) : '',
+      r.expires
+        ? 'Échéance : ' + new Date(r.expires).toLocaleString('fr-CH', { timeZone: 'Europe/Zurich' })
+        : '',
+    ),
+    right - half,
+    write('Période et conditions', right - half, y, half, 11, true, muted, 'right') + 5,
+    half,
+    10,
+    false,
+    ink,
+    'right',
+  )
+  y = Math.max(clientCol, infoCol) + 22
+  const qtyX = right - 150
+  const page = () => {
+    doc.addPage()
+    y = x
+    doc.rect(x, y, w, 24).fill('#f4f9f0')
+    write('Matériel / Prestation', x + 8, y + 7, qtyX - x - 14, 10, true, muted)
+    write('Qté', qtyX, y + 7, 48, 10, true, muted, 'center')
+    write('Montant', right - 96, y + 7, 88, 10, true, muted, 'right')
+    y += 24
+    rule(y)
+  }
+  doc.rect(x, y, w, 24).fill('#f4f9f0')
+  write('Matériel / Prestation', x + 8, y + 7, qtyX - x - 14, 10, true, muted)
+  write('Qté', qtyX, y + 7, 48, 10, true, muted, 'center')
+  write('Montant', right - 96, y + 7, 88, 10, true, muted, 'right')
+  y += 24
+  rule(y)
+  const addRow = (name, sub, n, amount) => {
+    const h = Math.max(
+      30,
+      height(name, qtyX - x - 16, 11, true) + (sub ? height(sub, qtyX - x - 16, 9) + 4 : 0) + 16,
+    )
+    if (y + h > bottom - 40) page()
+    const end = write(name, x + 8, y + 8, qtyX - x - 16, 11, true)
+    if (sub) write(sub, x + 8, end + 3, qtyX - x - 16, 9, false, muted)
+    write(String(n), qtyX, y + 8, 48, 11, false, ink, 'center')
+    write(money(amount), right - 96, y + 8, 88, 11, false, ink, 'right')
+    y += h
+    rule(y)
+  }
+  const serviceNames = { delivery: 'Livraison', collection: 'Récupération', setup: 'Installation' }
+  ;(r.groups || []).forEach((g, idx) => {
+    const serials = slots
+      .filter((s) => s.group === idx)
+      .map((s) => s.identifier + (s.variantLabel && s.variantLabel !== 'Configuration standard' ? ' (' + s.variantLabel + ')' : ''))
+    const sub = [
+      g.variantLabel && g.variantLabel !== 'Configuration standard' ? g.variantLabel : '',
+      g.os ? [g.os, g.language, 'Clavier ' + g.keyboard, ...(g.apps || [])].filter(Boolean).join(' · ') : '',
+      g.extra ? 'Logiciels demandés : ' + g.extra : '',
+      serials.length ? 'Exemplaires : ' + serials.join(', ') : '',
+      'Caution unitaire : ' + money(g.qty ? Math.round(g.deposit / g.qty) : 0),
+    ]
+      .filter(Boolean)
+      .join('\n')
+    addRow(g.name, sub, g.qty, g.price)
+  })
+  for (const [k, v] of Object.entries(r.services || {}))
+    addRow(serviceNames[k] || k, 'Prestation RecyTech', 1, v)
+  if (r.estimate != null && r.estimate !== r.total - (r.penalty || 0))
+    addRow('Ajustement du devis', '', 1, r.total - (r.penalty || 0) - r.estimate)
+  if (r.penalty) addRow('Frais de retard validés', '', 1, r.penalty)
+
+  const sumX = right - 246
+  const sumRows = [
+    ['Total location', r.total],
+    ['Caution remboursable', r.deposit],
+  ]
+  if (r.paid) sumRows.push(['Déjà payé', r.paid])
+  if (r.paid && r.total > r.paid) sumRows.push(['Solde à régler', r.total - r.paid])
+  if (r.balance) sumRows.push(['Caution détenue', r.balance])
+  const bank =
+    i.iban && (!r.method || r.method === 'transfer')
+      ? join(
+          'Coordonnées de virement :',
+          i.holder,
+          i.bank,
+          'IBAN ' + i.iban,
+          i.bic && 'BIC ' + i.bic,
+          'Référence ' + ref,
+        )
+      : ''
+  const needed = sumRows.length * 22 + 120
+  if (y + needed > bottom) page()
+  y += 18
+  if (bank) write(bank, x, y, half, 9.5, false, muted)
+  let sy = y
+  for (const [k, v] of sumRows) {
+    const end = write(k, sumX, sy, 145, 10.5)
+    write(money(v), right - 100, sy, 100, 10.5, false, ink, 'right')
+    sy = Math.max(end + 5, sy + 20)
+  }
+  rule(sy, green, 1.5, sumX)
+  write(r.status === 'request' ? 'Total estimé' : 'Total', sumX, sy + 8, 100, 14, true, green)
+  write(money(r.total), right - 150, sy + 8, 150, 14, true, green, 'right')
+  y = Math.max(sy + 44, y + height(bank, half, 9.5) + 28)
+  if (r.message) {
+    y = write('Remarque : ' + r.message, x, y, w, 10, false, muted) + 16
+  }
+  if (!isQuote) {
+    if (y + 72 > bottom) page()
+    rule(y, line, 0.8)
+    y += 12
+    write(
+      'Le matériel est remis en bon état de fonctionnement et doit être restitué complet à la date convenue. La caution est restituée après contrôle au retour.',
+      x,
+      y,
+      w,
+      9,
+      false,
+      muted,
+    )
+    y += 32
+    write('Pour RecyTech (date et signature)', x, y, half, 9.5, true, muted)
+    write('Le locataire (date et signature)', right - half, y, half, 9.5, true, muted)
+    rule(y + 34, line, 0.8, x)
+  }
+  doc.end()
+  return finished
+}
+module.exports = { pdf, rentalPdf }

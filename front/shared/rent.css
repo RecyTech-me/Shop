@@ -588,6 +588,21 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
+.rent .rent-doc-bar {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rent .rent-variant-pick {
+  margin: 8px 0 4px;
+}
+.rent .rent-variant-tag {
+  font-weight: 500;
+  color: var(--muted);
+}
 .rent .rent-danger {
   border-color: #e4c2be;
   color: #963d33;

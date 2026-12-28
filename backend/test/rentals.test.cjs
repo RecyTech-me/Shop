@@ -343,3 +343,347 @@ test('audit fixes: refund-payment unlocks cancel, revise quote, customer cancel,
   assert.match(sent[0].html, /RecyTech/)
   assert.equal(db.one('select count(*) n from rental_mail_delivery where sent is not null').n, 1)
 })
+
+test('phase 2: photos sur disque, PDF devis/contrat et statistiques comptables', async (t) => {
+  const fs = require('node:fs')
+  const os = require('node:os')
+  const path = require('node:path')
+  const sharp = require('sharp')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-rent-p2-'))
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+  const dbPath = path.join(dir, 'test.sqlite')
+  let now = Date.parse('2027-02-01T10:00Z')
+  const db = database(dbPath, () => now)
+  t.after(() => db.close())
+  db.transaction(() => rent.prepare(db))
+  const staff = (x, ctx = {}) => db.transaction(() => rent.staff(db, x, { name: 'admin' }, ctx))
+  const client = (x, ctx = {}) => db.transaction(() => rent.publicApi(db, x, ctx))
+  const modes = Object.fromEntries(
+    staff({}).units.filter((u) => u.slug === 'product-example').map((u) => [u.id, 'both']),
+  )
+  staff({
+    action: 'product',
+    slug: 'product-example',
+    modes,
+    pc: true,
+    rates: [1000, 4000, 12000],
+    deposit: 10000,
+  })
+  const created = staff({
+    action: 'create',
+    start: '2027-02-10',
+    end: '2027-02-16',
+    lines: [
+      {
+        slug: 'product-example',
+        qty: 2,
+        os: 'Fedora',
+        language: 'Français',
+        keyboard: 'CH',
+        apps: ['Firefox'],
+      },
+    ],
+    name: 'École Pilote',
+    email: 'ecole@example.invalid',
+    phone: '+41 21 000 00 00',
+  })
+  assert.ok(created.createdId > 0)
+  const rid = created.createdId
+  staff({
+    action: 'quote',
+    id: rid,
+    version: 1,
+    total: 8000,
+    deposit: 20000,
+    hours: 72,
+    terms: 'pickup',
+    methods: ['transfer', 'cash'],
+    message: 'Devis manuel',
+  })
+  const tok = db.one('select token from rentals where id=?', rid).token
+  const quotePdf = await rent.document(db, { token: tok })
+  assert.ok(Buffer.isBuffer(quotePdf) && quotePdf.subarray(0, 5).toString() === '%PDF-')
+  assert.ok(quotePdf.length > 1000)
+
+  client({ action: 'accept', token: tok, version: 2, method: 'transfer' })
+  const contractPdf = await rent.document(db, { id: rid })
+  assert.ok(Buffer.isBuffer(contractPdf) && contractPdf.subarray(0, 5).toString() === '%PDF-')
+
+  // Disk-backed inspection photo upload, read, and unlink on delete
+  const slot = db.one('select unit from rental_slots where rental=? limit 1', rid)
+  const sample = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: { r: 20, g: 120, b: 60 } },
+  })
+    .png()
+    .toBuffer()
+  const up = await rent.photo(
+    db,
+    { id: rid, unit: slot.unit, image: sample.toString('base64') },
+    { name: 'admin' },
+  )
+  assert.ok(up.ok && up.id > 0)
+  assert.equal(db.one('select content from rental_photos where id=?', up.id).content, null)
+  const rec = db.one('select filename from rental_photo_files where id=?', up.id)
+  const diskFile = path.join(dir, 'rental-photos', rec.filename)
+  assert.equal(fs.existsSync(diskFile), true)
+  const fetched = await rent.photo(db, { action: 'get', id: up.id }, { name: 'admin' })
+  assert.match(fetched.image, /^data:image\/webp;base64,/)
+  await rent.photo(db, { action: 'delete', id: up.id }, { name: 'admin' })
+  assert.equal(fs.existsSync(diskFile), false)
+
+  // Accounting stats aggregation
+  staff({ action: 'payment', id: rid, version: 3, amount: 8000, method: 'transfer', note: 'Solde' })
+  staff({ action: 'receive', id: rid, version: 4, amount: 20000, method: 'cash', note: 'Caution' })
+  staff({ action: 'retain', id: rid, version: 5, amount: 3000, method: 'cash', note: 'Chargeur' })
+  const st = rent.stats(db)
+  assert.equal(st.dossiers.length, 1)
+  assert.equal(st.dossiers[0].paid, 8000)
+  assert.equal(st.dossiers[0].balance, 17000)
+  assert.equal(st.dossiers[0].retained, 3000)
+  assert.equal(st.dossiers[0].units, 2)
+})
+
+test('phase 2: attribution par variante matérielle et création manuelle', (t) => {
+  const { db, staff, client } = setup(t)
+  const prod = db.one("select id from products where slug='product-example'")
+  const vid = db.run(
+    'insert into variants(product,code,label,cents,grams) values(?,?,?,?,?)',
+    prod.id,
+    'ram16-ssd512',
+    '16 Go RAM · 512 Go SSD',
+    45000,
+    1800,
+  ).lastInsertRowid
+  const u1 = db.run("insert into units(variant,identifier,kind) values(?,'SPEC-1','internal')", vid)
+    .lastInsertRowid
+  const u2 = db.run("insert into units(variant,identifier,kind) values(?,'SPEC-2','internal')", vid)
+    .lastInsertRowid
+  const modes = Object.fromEntries(
+    staff({}).units.filter((u) => u.slug === 'product-example').map((u) => [u.id, 'both']),
+  )
+  staff({
+    action: 'product',
+    slug: 'product-example',
+    modes,
+    pc: true,
+    rates: [1000, 4000, 12000],
+    deposit: 10000,
+  })
+
+  const est = client({
+    action: 'estimate',
+    start: '2027-01-10',
+    end: '2027-01-16',
+    lines: [
+      { slug: 'product-example', qty: 1, os: 'Fedora', language: 'Français', keyboard: 'CH', apps: [] },
+      {
+        slug: 'product-example',
+        qty: 2,
+        variant: vid,
+        os: 'Fedora',
+        language: 'Français',
+        keyboard: 'CH',
+        apps: [],
+      },
+    ],
+  })
+  assert.equal(est.valid, true)
+  const offer = est.offers.find((o) => o.slug === 'product-example')
+  assert.equal(offer.variants.find((v) => v.id === vid).count, 2)
+
+  // Requesting more than available for that specific variant fails validity
+  const over = client({
+    action: 'estimate',
+    start: '2027-01-10',
+    end: '2027-01-16',
+    lines: [
+      {
+        slug: 'product-example',
+        qty: 3,
+        variant: vid,
+        os: 'Fedora',
+        language: 'Français',
+        keyboard: 'CH',
+        apps: [],
+      },
+    ],
+  })
+  assert.equal(over.valid, false)
+
+  // Manual admin create with both unconstrained and variant-constrained lines allocates exact variant units
+  const res = staff({
+    action: 'create',
+    start: '2027-01-10',
+    end: '2027-01-16',
+    lines: [
+      { slug: 'product-example', qty: 1, os: 'Fedora', language: 'Français', keyboard: 'CH', apps: [] },
+      {
+        slug: 'product-example',
+        qty: 2,
+        variant: vid,
+        os: 'Fedora',
+        language: 'Français',
+        keyboard: 'CH',
+        apps: [],
+      },
+    ],
+    name: 'Atelier Variante',
+    email: 'var@example.invalid',
+  })
+  staff({
+    action: 'quote',
+    id: res.createdId,
+    version: 1,
+    total: 12000,
+    deposit: 0,
+    hours: 72,
+    terms: 'invoice',
+    methods: ['transfer'],
+    message: '',
+  })
+  const slots = staff({}).slots.filter((s) => s.rental === res.createdId)
+  const specSlots = slots.filter((s) => s.group === 1)
+  assert.deepEqual(
+    specSlots.map((s) => s.unit).sort((a, b) => a - b),
+    [u1, u2],
+  )
+  assert.equal(specSlots[0].variantLabel, '16 Go RAM · 512 Go SSD')
+})
+
+test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling, idempotence)', async (t) => {
+  const { db, ask } = setup(t)
+  const providers = require('../providers.cjs')
+  const bitcoin = require('../bitcoin.cjs')
+  providers.prepare(db)
+  bitcoin.prepare(db)
+  const extCtx = { origin: 'https://shop.recytech.me', external: true, card: true, bitcoin: true }
+  const staffExt = (x) => db.transaction(() => rent.staff(db, x, { name: 'admin' }, extCtx))
+  const clientExt = (x) => db.transaction(() => rent.publicApi(db, x, extCtx))
+
+  // 1) Stripe Checkout + Webhook + Idempotency
+  const r1 = ask()
+  staffExt({
+    action: 'quote',
+    id: r1.id,
+    version: 1,
+    total: 32000,
+    deposit: 0,
+    hours: 72,
+    terms: 'advance',
+    methods: ['card', 'transfer'],
+    message: '',
+  })
+  const due1 = clientExt({ action: 'accept', token: r1.token, version: 2, method: 'card' })
+  assert.equal(due1.status, 'due')
+  // Customer cannot self-declare card payment in external mode
+  assert.throws(
+    () => clientExt({ action: 'submitted', token: r1.token, version: due1.version }),
+    /virements/,
+  )
+  let stripeCalls = 0
+  let lastParams = null
+  const mockProvider = {
+    origin: 'https://shop.recytech.me',
+    live: false,
+    secret: 'whsec_test',
+    stripe: {
+      checkout: {
+        sessions: {
+          create: async (params) => {
+            stripeCalls++
+            lastParams = params
+            return { id: 'cs_test_rental_1', url: 'https://checkout.stripe.com/c/pay/cs_test_rental_1' }
+          },
+        },
+      },
+      webhooks: {
+        constructEvent: (raw) => JSON.parse(raw.toString()),
+      },
+    },
+  }
+  const c1 = await providers.rentalCheckout(db, mockProvider, r1.token)
+  const c1Again = await providers.rentalCheckout(db, mockProvider, r1.token)
+  assert.equal(c1.url, 'https://checkout.stripe.com/c/pay/cs_test_rental_1')
+  assert.equal(c1Again.url, c1.url)
+  assert.equal(stripeCalls, 1)
+  // Stripe expires_at must be clamped <= 24h even though rental onlineHours is 48h
+  assert.ok(lastParams.expires_at - Math.floor(db.now() / 1000) <= 86400)
+
+  const evt = (id) =>
+    Buffer.from(
+      JSON.stringify({
+        id,
+        type: 'checkout.session.completed',
+        livemode: false,
+        data: {
+          object: {
+            id: 'cs_test_rental_1',
+            payment_status: 'paid',
+            mode: 'payment',
+            currency: 'chf',
+            amount_total: 32000,
+            client_reference_id: 'L-' + r1.id,
+          },
+        },
+      }),
+    )
+  providers.webhook(db, mockProvider, evt('evt_1'), 'sig')
+  providers.webhook(db, mockProvider, evt('evt_1'), 'sig')
+  providers.webhook(db, mockProvider, evt('evt_2'), 'sig')
+  const v1 = clientExt({ action: 'view', token: r1.token })
+  assert.equal(v1.status, 'confirmed')
+  assert.equal(v1.paid, 32000)
+
+  // 2) Sattle.me Bitcoin Checkout + Polling
+  const r2 = ask({
+    start: '2027-01-20',
+    end: '2027-01-26',
+    lines: [
+      { slug: 'p2417h', qty: 1 },
+    ],
+  })
+  staffExt({
+    action: 'quote',
+    id: r2.id,
+    version: 1,
+    total: 10000,
+    deposit: 0,
+    hours: 72,
+    terms: 'part',
+    advance: 4000,
+    methods: ['bitcoin', 'transfer'],
+    message: '',
+  })
+  const due2 = clientExt({ action: 'accept', token: r2.token, version: 2, method: 'bitcoin' })
+  assert.equal(due2.status, 'due')
+  let btcCalls = 0
+  let btcState = 'pending'
+  const mockBtc = {
+    kind: 'sattleme',
+    origin: 'https://shop.recytech.me',
+    client: {
+      createInvoice: async (opts) => {
+        btcCalls++
+        return {
+          id: 'inv_1',
+          ref: opts.ref,
+          checkoutUrl: 'https://pay.sattle.me/i/inv_1',
+        }
+      },
+      getStatus: async () => ({ state: btcState }),
+    },
+  }
+  const b1 = await bitcoin.rentalCheckout(db, mockBtc, r2.token)
+  const b1Again = await bitcoin.rentalCheckout(db, mockBtc, r2.token)
+  assert.equal(b1.url, 'https://pay.sattle.me/i/inv_1')
+  assert.equal(b1Again.url, b1.url)
+  assert.equal(btcCalls, 1)
+  await bitcoin.pollPending(db, mockBtc)
+  assert.equal(clientExt({ action: 'view', token: r2.token }).status, 'due')
+  btcState = 'paid'
+  await bitcoin.pollPending(db, mockBtc)
+  const v2 = clientExt({ action: 'view', token: r2.token })
+  assert.equal(v2.status, 'confirmed')
+  assert.equal(v2.paid, 4000)
+  assert.equal(db.one('select state from rental_sattleme where rental=?', r2.id).state, 'paid')
+})
