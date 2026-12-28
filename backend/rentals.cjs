@@ -426,13 +426,18 @@ function publicApi(db, x, ctx = {}) {
 }
 function stats(db) {
   if (!db.one("select 1 from sqlite_master where name='rentals'")) return { dossiers: [] }
+  const swissDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' })
   const dossiers = db.all('select * from rentals order by id desc').map((row) => {
     const r = load(row)
     const retained = (r.ledger || [])
       .filter((l) => l.kind === 'retain')
       .reduce((n, l) => n + (l.amount || 0), 0)
-    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(r.created)
+    const day = swissDay.format(r.created)
+    const movements = (r.ledger || []).map(({ at, kind, amount }) => ({
+      day: swissDay.format(at), kind, amount,
+    }))
     return {
+      movements,
       id: r.id,
       created: r.created,
       day,

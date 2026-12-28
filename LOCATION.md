@@ -13,11 +13,17 @@ Lancer le shop avec les instructions du README. Le serveur ouvre la boutique sur
 
 Le panier locatif utilise des dates communes, jour de retour compris. Le total affiché est une estimation recalculée côté serveur et confirmée sur devis. Les choix sont conservés dans l’onglet. Envoyer une demande (avec téléphone facultatif et acceptation des conditions) génère un e-mail de confirmation client, une alerte équipe (si configurée) et un lien privé de suivi (`/#devis/<token>`). Le client peut annuler sa demande tant qu’aucun devis n’a été émis.
 
-Dans **Locations → Dossiers**, filtrer par statut, créer un dossier manuellement (**+ Nouvelle location**), ajuster ou réviser le devis et ses conditions (avec attribution optionnelle par configuration matérielle). Le shop vérifie à nouveau toutes les lignes et bloque le lot à l’envoi. La validité est de 72 h par défaut, au plus tard jusqu’à la fin du premier jour réservé, en heure suisse. Un devis ou contrat PDF RecyTech est téléchargeable côté client comme côté administration, et l’onglet **Statistiques → Locations** récapitule les encaissements, cautions détenues et retenues avec export CSV.
+Dans **Locations → Dossiers**, filtrer par statut, créer un dossier manuellement (**+ Nouvelle location**), ajuster ou réviser le devis et ses conditions (avec attribution optionnelle par configuration matérielle). Le shop vérifie à nouveau toutes les lignes et bloque le lot à l’envoi. La validité est de 72 h par défaut, au plus tard jusqu’à la fin du premier jour réservé, en heure suisse. Le PDF disponible côté client et administration reprend la dernière étape atteinte (demande, devis ou contrat), même après annulation. Si le client a réservé une configuration matérielle précise, le remplacement doit respecter cette configuration.
+
+Dans **Statistiques → Locations**, les encaissements nets et les retenues suivent la date de chaque opération en heure suisse. Une restitution de paiement diminue les encaissements du jour du remboursement. Les cautions détenues correspondent au solde à la fin de la période. Le CSV reprend ces mêmes montants.
 
 En mode production, les paiements anticipés en ligne acceptent le virement bancaire (coordonnées IBAN affichées sur le suivi client), la carte via Stripe Checkout (webhook idempotent) et le Bitcoin via sattle.me (polling automatique) selon les prestataires configurés. Les e-mails de location passent par la file SMTP du shop (`rental_mail_delivery`) et restent consultables dans **Locations → Actions → Messages**.
 
 Chaque lot se traite par étape (la remise est possible dès la veille du début de location). Les appareils dont un contrôle obligatoire manque restent à cette étape. La réception du matériel et sa remise en stock sont distinctes, les photos d’état WebP sont stockées sur disque dans `rental-photos/` (avec suppression propre), et toute caution non restituée sur un dossier terminé remonte en alerte. Un paiement encaissé peut être remboursé (`Remboursement du paiement`) avant annulation.
+
+Si un paiement arrive après annulation, une alerte signale la somme à rembourser. Effectuer le remboursement chez le prestataire puis enregistrer le justificatif dans le dossier. Cette saisie ne déclenche aucun virement.
+
+Une facture Bitcoin encore en attente à l’échéance conserve la réservation jusqu’au résultat du prestataire. En cas de versement partiel à l’expiration de la facture, vérifier la référence dans Sattle.me et saisir manuellement la contre-valeur en CHF avant de demander le solde.
 
 ## Vérification
 

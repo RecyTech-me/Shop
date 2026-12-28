@@ -457,7 +457,24 @@ function drawRentalStatsView() {
   view.replaceChildren()
   const all = data?.rentalStats?.dossiers || []
   const { from, to } = statsDateRange()
-  const rows = all.filter((d) => (!from || d.day >= from) && (!to || d.day <= to))
+  const rows = []
+  for (const d of all) {
+    if (to && d.day > to) continue
+    let paid = 0, retained = 0, balance = 0
+    let included = !from || d.day >= from
+    for (const m of d.movements) {
+      if (to && m.day > to) continue
+      // The deposit is a closing balance, including funds held before the period.
+      if (m.kind === 'receive') balance += m.amount
+      if (m.kind === 'refund' || m.kind === 'retain') balance -= m.amount
+      if (from && m.day < from) continue
+      included = true
+      if (m.kind === 'payment') paid += m.amount
+      if (m.kind === 'refund-payment') paid -= m.amount
+      if (m.kind === 'retain') retained += m.amount
+    }
+    if (included || balance) rows.push({ ...d, paid, retained, balance })
+  }
   const paid = rows.reduce((n, d) => n + d.paid, 0)
   const retained = rows.reduce((n, d) => n + d.retained, 0)
   const held = rows.reduce((n, d) => n + d.balance, 0)
@@ -465,9 +482,9 @@ function drawRentalStatsView() {
   const done = rows.filter((d) => d.status === 'done').length
   const figures = el('div', '', 'links-figures')
   for (const [label, value, hint] of [
-    ['Encaissé locations', money(paid), 'Paiements enregistrés sur la période'],
+    ['Encaissé locations', money(paid), 'Paiements moins remboursements sur la période'],
     ['Retenues caution', money(retained), 'Dommages ou frais retenus'],
-    ['Cautions détenues', money(held), 'À restituer après retour'],
+    ['Cautions détenues', money(held), 'Solde en fin de période'],
     ['Actives / terminées', active + ' / ' + done, rows.length + ' dossier(s) au total'],
   ]) {
     const card = el('div')
@@ -479,7 +496,7 @@ function drawRentalStatsView() {
     const empty = el('div', '', 'co-panel links-empty')
     empty.append(
       el('h2', 'Aucun dossier de location sur cette période'),
-      el('p', 'Les locations créées ou demandées sur la période sélectionnée apparaîtront ici avec leur détail comptable.'),
+      el('p', 'Les dossiers créés, les opérations et les cautions encore détenues apparaîtront ici.'),
     )
     view.append(empty)
   } else {
@@ -519,10 +536,11 @@ function drawRentalStatsView() {
     }
     view.append(wrap)
   }
+  $('statsExport').disabled = !rows.length
   $('statsExport').onclick = () => {
     const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"'
     const lines = [
-      ['Dossier', 'Client', 'Création', 'Début', 'Fin', 'Statut', 'Appareils', 'Total CHF', 'Encaissé CHF', 'Caution détenue CHF', 'Retenue CHF', 'Pénalité CHF'],
+      ['Dossier', 'Client', 'Création', 'Début', 'Fin', 'Statut', 'Appareils', 'Total CHF', 'Encaissé net sur la période CHF', 'Caution en fin de période CHF', 'Retenue sur la période CHF', 'Pénalité CHF'],
       ...rows.map((d) => [
         'L-' + d.id,
         d.client,

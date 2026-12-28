@@ -754,3 +754,50 @@ test('le PDF conserve la nature du document après annulation', async (t) => {
     assert.ok(pdf.includes(Buffer.from(title + ' de location', 'utf16le').swap16()))
   }
 })
+
+test('statistiques et CSV par date suisse de règlement et solde de caution', async (t) => {
+  const { db, staff, ask, quote, accept, tick } = setup(t)
+  const { id, token } = ask()
+  quote(id, { deposit: 20000 })
+  accept(token)
+  const post = (action, amount, version) =>
+    staff({ id, action, version, method: 'transfer', amount, note: 'Vérifié' })
+  post('receive', 20000, 3)
+  tick(30 + 13.5 / 24) // January 31, 23:30 UTC is February 1 in Zurich.
+  post('payment', 32000, 4)
+  post('retain', 3000, 5)
+  tick(28)
+  post('refund-payment', 5000, 6)
+  post('refund', 17000, 7)
+  const password = crypto.randomUUID()
+  await require('../account.cjs').configure(db, password)
+  const server = require('../server.cjs').start(db, 0)
+  await require('node:events').once(server, 'listening')
+  const browser = await require('../../front/node_modules/playwright').chromium.launch()
+  try {
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5000)
+    await page.goto('http://127.0.0.1:' + server.address().port + '/admin#statistiques')
+    await page.fill('#password', password)
+    await page.click('#signIn')
+    await page.locator('#statsTabs').getByText('Locations').click()
+    await page.selectOption('#statsPeriod', 'custom')
+    const period = async (from, to, amounts) => {
+      await page.fill('#statsFrom', from)
+      await page.fill('#statsTo', to)
+      await page.dispatchEvent('#statsTo', 'change')
+      const figures = page.locator('#rentalStatsView .links-figures strong')
+      assert.deepEqual((await figures.allTextContents()).slice(0, 3), amounts)
+    }
+    await period('2027-01-01', '2027-01-31', ['0.00 CHF', '0.00 CHF', '200.00 CHF'])
+    await period('2027-02-01', '2027-02-28', ['320.00 CHF', '30.00 CHF', '170.00 CHF'])
+    const download = page.waitForEvent('download')
+    await page.click('#statsExport')
+    const csv = require('node:fs').readFileSync(await (await download).path(), 'utf8')
+    assert.match(csv, /"320.00";"170.00";"30.00"/)
+    await period('2027-03-01', '2027-03-31', ['-50.00 CHF', '0.00 CHF', '0.00 CHF'])
+  } finally {
+    await browser.close()
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
