@@ -505,6 +505,7 @@ function drawSettings(key, sub, extra) {
   const box = $('settingContent')
   box.classList.toggle('rent', id === 'locations')
   box.classList.toggle('rent-settings', id === 'locations')
+  if (id === 'locations') return rentalSettingsView(box, sub || 'regles', extra)
   const notes = {
     association: [],
     livraison: ['Les tarifs s’appliquent à chaque colis, emballage compris.'],
@@ -513,7 +514,6 @@ function drawSettings(key, sub, extra) {
     messagerie: data.notifications
       ? []
       : [data.external ? 'SMTP · file d’envoi activée' : 'Messages locaux'],
-    locations: [],
     equipe: (data.team.length ? data.team : [{ name: data.account, role: data.role }]).map(
       (u) => u.name + ' · ' + u.role,
     ),
@@ -563,7 +563,6 @@ function drawSettings(key, sub, extra) {
     }
   }
   ruleFields(id, box)
-  if (id === 'locations') return rentalSettingsView(box, sub || 'regles', extra)
   if (id === 'equipe') drawTeam(box)
   if (id === 'messagerie' && data.notifications) {
     const prefs = data.notifications

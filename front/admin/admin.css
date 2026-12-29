@@ -2962,6 +2962,94 @@
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
+.connected-admin .rent-settings .rent-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.connected-admin .rent-settings .rent-section-head h3 {
+  margin: 0;
+}
+.connected-admin .rent-settings .rent-section-split {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.connected-admin .rent-settings .rent-add-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--green);
+  border-color: var(--line);
+  background: white;
+}
+.connected-admin .rent-settings .rent-add-btn:hover {
+  border-color: var(--green);
+  background: var(--tint);
+}
+.connected-admin .rent-settings .rent-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.connected-admin .rent-settings .rent-option-row > label {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.connected-admin .rent-settings .rent-option-row > .rent-row-del {
+  flex: 0 0 auto;
+}
+.connected-admin .rent-settings .rent-option-list .line:last-child,
+.connected-admin .rent-settings .rent-task-list .line:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+.connected-admin .rent-settings .rent-row-del {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  justify-self: start;
+  color: #963d33;
+  border-color: #e4c2be;
+  background: white;
+}
+.connected-admin .rent-settings .rent-row-del:hover:not(:disabled) {
+  background: #fce8e6;
+  border-color: #963d33;
+  color: #963d33;
+}
+.connected-admin .rent-settings .rent-row-del:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.connected-admin .rent-settings .rent-task-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.connected-admin .rent-settings .rent-task-foot .rent-check-inline {
+  margin: 0;
+}
+.connected-admin .rent-settings .rent-task-foot .rent-row-del {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.connected-admin .rent-settings .rent-empty-hint {
+  margin: 8px 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
 .connected-admin .rent-settings .line:has(+ h3) {
   border-bottom: 0;
   padding-bottom: 4px;

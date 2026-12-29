@@ -1,6 +1,7 @@
 let rentalStockDirty = false
 let rentalMenuEvents
 let rentalStatusFilter = 'all'
+let rentalSettingsCache = null
 async function rentalAdmin(input) {
   const root = $('rentalAdmin'),
     hash = location.hash
@@ -39,6 +40,7 @@ async function rentalAdmin(input) {
       if (response.status === 401) return lock('Session expirée.')
       throw Error(result.error)
     }
+    rentalSettingsCache = result
     if (input && result.createdId) {
       rentalStockDirty = true
       formDirty = false
@@ -636,23 +638,28 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
   const cash = (k, l, v) => num(k, l, v / 100, 0.01)
   const form = $('settingForm')
   const actionsBar = form.querySelector('.setting-actions')
-  actionsBar.hidden = true
+  const canEdit = data.rights.includes('settings')
   try {
-    const response = await fetch(
-      '/api/admin/rentals',
-      input
-        ? {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(input),
-          }
-        : { cache: 'no-store' },
-    )
-    const result = await response.json()
-    if (!data || location.hash !== hash) return
-    if (!response.ok) {
-      if (response.status === 401) return lock('Session expirée.')
-      throw Error(result.error)
+    let result = rentalSettingsCache
+    if (input || !result) {
+      if (!result) actionsBar.hidden = true
+      const response = await fetch(
+        '/api/admin/rentals',
+        input
+          ? {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(input),
+            }
+          : { cache: 'no-store' },
+      )
+      result = await response.json()
+      if (!data || location.hash !== hash) return
+      if (!response.ok) {
+        if (response.status === 401) return lock('Session expirée.')
+        throw Error(result.error)
+      }
+      rentalSettingsCache = result
     }
     const s = result.settings
     const subTabs = [
@@ -660,38 +667,50 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
       ['catalogue', 'Logiciels'],
       ['controles', 'Contrôles'],
     ]
-    const nav = `<nav aria-label="Paramètres des locations" class="stats-tabs rent-subnav">${subTabs
-      .map(
-        ([k, label]) =>
-          `<a class="${k === tab ? 'active' : ''}" href="#parametres/locations/${k}${k === 'controles' ? '/1' : ''}">${label}</a>`,
-      )
-      .join('')}</nav>`
+    let navEl = box.querySelector(':scope > .rent-subnav')
+    let bodyEl = box.querySelector(':scope > .rent-settings-body')
+    if (!navEl || !bodyEl) {
+      box.innerHTML = `<nav aria-label="Paramètres des locations" class="stats-tabs rent-subnav">${subTabs
+        .map(
+          ([k, label]) =>
+            `<a data-subtab="${k}" href="#parametres/locations/${k}${k === 'controles' ? '/1' : ''}">${label}</a>`,
+        )
+        .join('')}</nav><div class="rent-settings-body"></div>`
+      navEl = box.querySelector(':scope > .rent-subnav')
+      bodyEl = box.querySelector(':scope > .rent-settings-body')
+    }
+    for (const a of navEl.querySelectorAll('a[data-subtab]'))
+      a.classList.toggle('active', a.dataset.subtab === tab)
+
+    const systems = s.systems.map((o) => o.split('|'))
+    const optionRow = (item, app) => {
+      const [name, price, ...rules] = item.split('|')
+      return `<div class="grid line rent-option-row" data-option="${app ? 'apps' : 'systems'}"><label>${app ? 'Logiciel' : 'Système'}<input name="name" maxlength="64" value="${e(name)}" placeholder="${app ? 'Ex. GIMP' : 'Ex. Ubuntu'}"></label>${cash('price', 'CHF par appareil', Number(price || 0))}${
+        app
+          ? systems
+              .map(
+                ([os]) =>
+                  `<label>${e(os)}<select data-os="${e(os)}">${[
+                    ['', 'Compatible'],
+                    ['?', 'À vérifier'],
+                    ['-', 'Incompatible'],
+                  ]
+                    .map(
+                      ([key, l]) =>
+                        `<option value="${key}" ${rules.includes(key + os) ? 'selected' : ''}>${l}</option>`,
+                    )
+                    .join('')}</select></label>`,
+              )
+              .join('')
+          : ''
+      }${canEdit ? `<button type="button" class="control rent-danger rent-row-del" data-del-row aria-label="Supprimer cette ligne">Supprimer</button>` : ''}</div>`
+    }
+    const taskRow = (key, task) =>
+      `<div class="line rent-task-row" data-task="${key}"><input aria-label="Étape" name="task" maxlength="120" placeholder="Libellé de l’étape" value="${e(task.name)}"><div class="rent-task-foot"><label class="rent-check-inline"><input type="checkbox" ${task.required ? 'checked' : ''}><span>Obligatoire</span></label>${canEdit ? `<button type="button" class="control rent-danger rent-row-del" data-del-row aria-label="Supprimer cette étape">Supprimer</button>` : ''}</div></div>`
+
     let body = ''
     if (tab === 'catalogue') {
-      const systems = s.systems.map((o) => o.split('|'))
-      const row = (item, app) => {
-        const [name, price, ...rules] = item.split('|')
-        return `<div class="grid line" data-option="${app ? 'apps' : 'systems'}"><label>${app ? 'Logiciel' : 'Système'}<input name="name" maxlength="64" value="${e(name)}" placeholder="Ajouter…"></label>${cash('price', 'CHF par appareil', Number(price || 0))}${
-          app
-            ? systems
-                .map(
-                  ([os]) =>
-                    `<label>${e(os)}<select data-os="${e(os)}">${[
-                      ['', 'Compatible'],
-                      ['?', 'À vérifier'],
-                      ['-', 'Incompatible'],
-                    ]
-                      .map(
-                        ([key, l]) =>
-                          `<option value="${key}" ${rules.includes(key + os) ? 'selected' : ''}>${l}</option>`,
-                      )
-                      .join('')}</select></label>`,
-                )
-                .join('')
-            : ''
-        }</div>`
-      }
-      body = `<div class="rent-sections"><h3>Systèmes</h3><p>Le premier système est présélectionné. Pour retirer une entrée, effacez son nom puis enregistrez.</p>${[...s.systems, ''].map((v) => row(v, false)).join('')}<h3>Logiciels</h3>${[...s.apps, ''].map((v) => row(v, true)).join('')}</div>`
+      body = `<div class="rent-sections"><div class="rent-section-head"><h3>Systèmes</h3>${canEdit ? `<button type="button" class="control rent-add-btn" data-add-option="systems">+ Ajouter un système</button>` : ''}</div><p>Le premier système est présélectionné.</p><div class="rent-option-list" data-list="systems">${s.systems.map((v) => optionRow(v, false)).join('')}</div><div class="rent-section-head rent-section-split"><h3>Logiciels</h3>${canEdit ? `<button type="button" class="control rent-add-btn" data-add-option="apps">+ Ajouter un logiciel</button>` : ''}</div><div class="rent-option-list" data-list="apps">${s.apps.length ? s.apps.map((v) => optionRow(v, true)).join('') : '<p class="rent-empty-hint">Aucun logiciel configuré.</p>'}</div></div>`
     } else if (tab === 'controles') {
       const category = Number(slug) || 1
       const t = s.templates[category] || {
@@ -703,14 +722,71 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
             : []),
         ],
       }
-      body = `<div class="rent-filter-pills">${result.categories.map((n, i) => (i && i < 6 ? `<a href="#parametres/locations/controles/${i}" class="rent-filter-pill ${category === i ? 'active' : ''}">${e(n)}</a>` : '')).join('')}</div><p>Les réglages du groupe sont ajoutés automatiquement. Effacez un libellé pour supprimer une étape.</p>
-      <div class="grid rent-two-col">${['before', 'after'].map((key) => `<div><h3>${key === 'before' ? 'Avant la remise' : 'Au retour'}</h3>${[...t[key], { name: '' }].map((task) => `<div class="line rent-task-row" data-task="${key}"><input aria-label="Étape" name="task" maxlength="120" placeholder="Ajouter une étape" value="${e(task.name)}"><label class="rent-check-inline"><input type="checkbox" ${task.required ? 'checked' : ''}><span>Obligatoire</span></label></div>`).join('')}</div>`).join('')}</div>`
+      body = `<div class="rent-filter-pills">${result.categories.map((n, i) => (i && i < 6 ? `<a href="#parametres/locations/controles/${i}" class="rent-filter-pill ${category === i ? 'active' : ''}">${e(n)}</a>` : '')).join('')}</div><p>Les réglages du groupe sont ajoutés automatiquement.</p>
+      <div class="grid rent-two-col">${['before', 'after']
+        .map(
+          (key) =>
+            `<div><div class="rent-section-head"><h3>${key === 'before' ? 'Avant la remise' : 'Au retour'}</h3>${canEdit ? `<button type="button" class="control rent-add-btn" data-add-task="${key}">+ Ajouter</button>` : ''}</div><div class="rent-task-list" data-task-list="${key}">${t[key].map((task) => taskRow(key, task)).join('')}</div></div>`,
+        )
+        .join('')}</div>`
     } else {
       body = `<div class="rent-sections"><h3>Réservations</h3><div class="grid">${num('gap', 'Jours entre deux locations', s.gap)}${num('quoteHours', 'Validité du devis (heures)', s.quoteHours)}${num('onlineHours', 'Stripe et Bitcoin (heures)', s.onlineHours)}${num('transferDays', 'Virement (jours ouvrés)', s.transferDays)}</div><h3>Services en CHF</h3><div class="grid">${cash('delivery', 'Livraison', s.delivery)}${cash('collection', 'Récupération', s.collection)}${cash('setup', 'Installation', s.setup)}</div><h3>Retours</h3><p>Rappel le jour du retour et délais supplémentaires en jours. Toute pénalité nécessite une validation.</p><div class="grid">${num('pre', 'Avant le retour', s.reminders[0])}${num('first', 'Première relance', s.reminders[1])}${num('last', 'Relance prioritaire', s.reminders[2])}${cash('lateFee', 'CHF / appareil / jour', s.lateFee)}</div></div>`
     }
-    box.innerHTML = nav + body
-    const canEdit = data.rights.includes('settings')
-    for (const field of box.querySelectorAll('input,select,textarea')) field.disabled = !canEdit
+    bodyEl.innerHTML = body
+    const syncDelButtons = () => {
+      if (tab === 'catalogue') {
+        const sysRows = [...bodyEl.querySelectorAll('[data-option="systems"]')]
+        for (const row of sysRows) {
+          const del = row.querySelector('[data-del-row]')
+          if (del) del.disabled = sysRows.length <= 1
+        }
+      } else if (tab === 'controles') {
+        for (const key of ['before', 'after']) {
+          const rows = [...bodyEl.querySelectorAll(`[data-task="${key}"]`)]
+          for (const row of rows) {
+            const del = row.querySelector('[data-del-row]')
+            if (del) del.disabled = rows.length <= 1
+          }
+        }
+      }
+    }
+    syncDelButtons()
+    if (canEdit) {
+      for (const btn of bodyEl.querySelectorAll('[data-add-option]')) {
+        btn.onclick = () => {
+          const key = btn.dataset.addOption
+          const list = bodyEl.querySelector(`[data-list="${key}"]`)
+          list.querySelector('.rent-empty-hint')?.remove()
+          list.insertAdjacentHTML('beforeend', optionRow('', key === 'apps'))
+          syncDelButtons()
+          formDirty = true
+          list.lastElementChild?.querySelector('input[name="name"]')?.focus()
+        }
+      }
+      for (const btn of bodyEl.querySelectorAll('[data-add-task]')) {
+        btn.onclick = () => {
+          const key = btn.dataset.addTask
+          const list = bodyEl.querySelector(`[data-task-list="${key}"]`)
+          list.insertAdjacentHTML('beforeend', taskRow(key, { name: '', required: false }))
+          syncDelButtons()
+          formDirty = true
+          list.lastElementChild?.querySelector('input[name="task"]')?.focus()
+        }
+      }
+      bodyEl.onclick = (ev) => {
+        const del = ev.target.closest('[data-del-row]')
+        if (!del || del.disabled) return
+        const row = del.closest('[data-option], [data-task]')
+        if (!row) return
+        const parent = row.parentElement
+        row.remove()
+        if (parent?.dataset.list === 'apps' && !parent.querySelector('[data-option="apps"]'))
+          parent.innerHTML = '<p class="rent-empty-hint">Aucun logiciel configuré.</p>'
+        syncDelButtons()
+        formDirty = true
+      }
+    }
+    for (const field of bodyEl.querySelectorAll('input,select,textarea')) field.disabled = !canEdit
     actionsBar.hidden = !canEdit
     $('settingCancel').onclick = () => {
       formDirty = false
@@ -725,7 +801,7 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
       if (tab === 'catalogue') {
         payload = { action: 'catalog' }
         for (const key of ['systems', 'apps']) {
-          payload[key] = [...box.querySelectorAll('[data-option=' + key + ']')]
+          payload[key] = [...bodyEl.querySelectorAll('[data-option=' + key + ']')]
             .map((row) => ({
               name: row.querySelector('[name=name]').value.trim(),
               price: Math.round(+row.querySelector('[name=price]').value * 100),
@@ -738,7 +814,7 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
       } else if (tab === 'controles') {
         payload = { action: 'template', category: Number(slug) || 1 }
         for (const k of ['before', 'after'])
-          payload[k] = [...box.querySelectorAll('[data-task=' + k + ']')]
+          payload[k] = [...bodyEl.querySelectorAll('[data-task=' + k + ']')]
             .map((row) => ({
               name: row.querySelector('input').value.trim(),
               required: row.querySelector('[type=checkbox]').checked,
