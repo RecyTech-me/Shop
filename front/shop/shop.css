@@ -504,18 +504,64 @@
     margin-bottom: 12px;
   }
 }
-@media(max-width:520px){
- .nav:has(#rentLink:not([hidden])) .cartlabel{display:none}
- .nav:has(#rentLink:not([hidden])) .cart{padding:0 12px;gap:6px}
- .nav:has(#rentLink:not([hidden])) .brand{font-size:21px;gap:5px}
- .nav:has(#rentLink:not([hidden])) .header-right{gap:5px}
- body.has-shop-admin .nav:has(#rentLink:not([hidden])) .brand{font-size:0}
+
+.rental-banner:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 21px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--ink);
+  font-weight: 700;
 }
-@media(max-width:359px){
- .nav:has(#rentLink:not([hidden])) .brand{font-size:0}
+
+.rental-banner > span,
+.rental-banner strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-@media(max-width:1450px){
-  .nav:has(#rentLink:not([hidden])) .shop-admin-nav{display:none}
-  .nav:has(#rentLink:not([hidden])) .shop-admin-menu-wrap:not([hidden]){display:block}
+
+.rental-banner strong {
+  color: var(--green);
+  gap: 6px;
+  white-space: nowrap;
 }
+
+.rental-banner svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.rental-banner:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rental-compact {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .rental-banner:not([hidden]) {
+    padding: 12px;
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  .rental-banner strong {
+    font-size: 13px;
+  }
+  .rental-wide,
+  .rental-banner > span svg {
+    display: none;
+  }
+  .rental-compact {
+    display: inline;
+  }
+}
+
 #rentalPage:has([data-answer]){max-width:780px}
