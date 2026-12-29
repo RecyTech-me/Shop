@@ -603,6 +603,48 @@
   font-weight: 500;
   color: var(--muted);
 }
+.product .stock.rented {
+  position: relative;
+  width: fit-content;
+  color: #855200;
+}
+.product .stock.rented .dot {
+  background: #d48914;
+}
+.product .rent-eta-tip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 9px);
+  z-index: 2;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(16, 47, 36, 0.22);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+.product .rent-eta-tip::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 100%;
+  border: 5px solid transparent;
+  border-top-color: var(--ink);
+}
+.product:hover .rent-eta-tip,
+.product:focus-visible .rent-eta-tip {
+  opacity: 1;
+  transform: translateY(0);
+}
 .rent .rent-danger {
   border-color: #e4c2be;
   color: #963d33;

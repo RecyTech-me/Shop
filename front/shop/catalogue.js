@@ -86,9 +86,15 @@ function render() {
           (p[5] ? '<span class="from">Dès</span>' : '') +
           '<span class="price">' +
           format(p[3]) +
-          '</span></div><div class="stock"><span class="dot"></span>' +
-          (p[4] ? escapeHTML(p[4]) + ' en stock' : rentETA(p[6])) +
-          '</div></div><span class="arrow" aria-hidden="true">' +
+          '</span></div>' +
+          (p[4]
+            ? '<div class="stock"><span class="dot"></span>' + escapeHTML(p[4]) + ' en stock</div>'
+            : '<div class="stock rented" title="' +
+              escapeHTML(rentETAShort(p[6])) +
+              '"><span class="dot"></span><span>En location</span><span class="rent-eta-tip" role="tooltip">' +
+              escapeHTML(rentETAShort(p[6])) +
+              '</span></div>') +
+          '</div><span class="arrow" aria-hidden="true">' +
           svg('arrow') +
           '</span></div></div></a>',
       )

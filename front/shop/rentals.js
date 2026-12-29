@@ -7,17 +7,20 @@ try {
 } catch {}
 const rentDays = (days) => days + (days === 1 ? ' jour' : ' jours')
 const rentMoney = (n) => format(n / 100)
-function rentETA(slug) {
+function rentETAShort(slug) {
   const d = rentalOffers.get(slug)?.eta
-  if (!d || d === 'pending') return 'En location · retour à confirmer'
+  if (!d || d === 'pending') return 'Retour à confirmer'
   const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(Date.now())
-  const n = (Date.parse(d) - Date.parse(now)) / 86400000
+  const n = Math.round((Date.parse(d) - Date.parse(now)) / 86400000)
   return (
-    'En location · retour estimé ' +
+    'Retour estimé ' +
     (n > 0 ? 'dans ' + n + ' j' : 'prochainement') +
     ' · ' +
     d.slice(5).split('-').reverse().join('.')
   )
+}
+function rentETA(slug) {
+  return 'En location · ' + rentETAShort(slug).replace(/^R/, 'r')
 }
 function rentalDetail(p) {
   const box = $('rentDetail'),
