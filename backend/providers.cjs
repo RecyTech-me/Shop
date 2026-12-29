@@ -35,6 +35,18 @@ function prepareNotices(db) {
   }
 }
 
+const stripeCheckoutBrand = {
+  adaptive_pricing: { enabled: false },
+  wallet_options: { link: { display: 'never' } },
+  branding_settings: {
+    display_name: 'RecyTech',
+    background_color: '#ffffff',
+    button_color: '#0c7548',
+    border_style: 'rounded',
+    font_family: 'inter',
+  },
+}
+
 async function checkout(db, provider, owner, ref) {
   const row = db.transaction(() => {
     const r = db.one(
@@ -79,6 +91,7 @@ async function checkout(db, provider, owner, ref) {
     client_reference_id: ref,
     expires_at: Math.floor(row.expires / 1000),
     locale: 'fr',
+    ...stripeCheckoutBrand,
     ...(email ? { customer_email: email } : {}),
     line_items: [
       {
@@ -96,7 +109,7 @@ async function checkout(db, provider, owner, ref) {
   }
   const session = await provider.stripe.checkout.sessions.create(params, {
     idempotencyKey:
-      'recytech-v2-' + (embedded ? 'embedded-' : 'session-') + ref + '-' + row.attempt,
+      'recytech-v3-' + (embedded ? 'embedded-' : 'session-') + ref + '-' + row.attempt,
   })
   if (embedded) {
     check(
@@ -188,6 +201,7 @@ async function rentalCheckout(db, provider, tok) {
       client_reference_id: ref,
       expires_at: expiresAt,
       locale: 'fr',
+      ...stripeCheckoutBrand,
       ...(info.email ? { customer_email: info.email } : {}),
       line_items: [
         {
@@ -205,7 +219,7 @@ async function rentalCheckout(db, provider, tok) {
     },
     {
       idempotencyKey:
-        'recytech-rental-' +
+        'recytech-rental-v3-' +
         (embedded ? 'embedded-' : '') +
         ref +
         '-v' +
