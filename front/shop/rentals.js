@@ -12,12 +12,7 @@ function rentETAShort(slug) {
   if (!d || d === 'pending') return 'Retour à confirmer'
   const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich' }).format(Date.now())
   const n = Math.round((Date.parse(d) - Date.parse(now)) / 86400000)
-  return (
-    'Retour estimé ' +
-    (n > 0 ? 'dans ' + n + ' j' : 'prochainement') +
-    ' · ' +
-    d.slice(5).split('-').reverse().join('.')
-  )
+  return 'Retour estimé ' + (n > 0 ? 'dans ' + rentDays(n) : 'prochainement')
 }
 function rentETA(slug) {
   return 'En location · ' + rentETAShort(slug).replace(/^R/, 'r')
