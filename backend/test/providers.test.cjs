@@ -96,8 +96,8 @@ test('Stripe embedded checkout creates, reuses and settles embedded_page session
         sessions: {
           create: async (params, options) => {
             created++
-            assert.equal(params.ui_mode, 'embedded_page')
-            assert.equal(params.redirect_on_completion, 'if_required')
+            assert.equal(params.ui_mode, 'elements')
+            assert.equal(params.redirect_on_completion, undefined)
             assert.equal(params.return_url, 'https://example.org/#suivi/' + ref)
             assert.equal(params.success_url, undefined)
             assert.equal(params.cancel_url, undefined)

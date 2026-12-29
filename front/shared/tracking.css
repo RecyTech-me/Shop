@@ -537,7 +537,7 @@
 
 #stripeWidget,
 #rentStripeWidget {
-  margin-top: 14px;
+  margin-top: 16px;
   border: 0;
   padding: 0;
   background: transparent;
@@ -550,6 +550,34 @@
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+}
+
+.stripe-pay-form {
+  display: grid;
+  gap: 14px;
+  max-width: 520px;
+}
+
+.stripe-pay-error {
+  margin: 0;
+  color: #963d33;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stripe-pay-error:empty {
+  display: none;
+}
+
+.stripe-pay-submit {
+  width: fit-content;
+  min-width: 200px;
+}
+
+@media (max-width: 560px) {
+  .stripe-pay-submit {
+    width: 100%;
+  }
 }
 
 #payCard,

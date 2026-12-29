@@ -513,6 +513,120 @@ function pollStripePaid(ref, attempt = 0) {
 }
 $('refreshPayment').onclick = () => pollStripePaid(order.ref)
 
+const stripeElementsAppearance = {
+  theme: 'stripe',
+  variables: {
+    colorPrimary: '#0c7548',
+    colorBackground: '#ffffff',
+    colorText: '#102f24',
+    colorTextSecondary: '#475c51',
+    colorDanger: '#963d33',
+    fontFamily: '"DM Sans", system-ui, -apple-system, sans-serif',
+    fontSizeBase: '15px',
+    spacingUnit: '4px',
+    borderRadius: '11px',
+  },
+  rules: {
+    '.Input': {
+      border: '1px solid #aebfb4',
+      boxShadow: 'none',
+      padding: '11px 12px',
+    },
+    '.Input:focus': {
+      border: '1px solid #0c7548',
+      boxShadow: '0 0 0 3px rgba(12, 117, 72, 0.14)',
+    },
+    '.Label': {
+      fontWeight: '650',
+      fontSize: '14px',
+      color: '#102f24',
+      marginBottom: '6px',
+    },
+    '.Tab': {
+      border: '1px solid #ced7c9',
+      boxShadow: 'none',
+    },
+    '.Tab--selected': {
+      border: '1px solid #0c7548',
+      color: '#0c7548',
+      boxShadow: 'none',
+    },
+  },
+}
+
+async function createStripeElementsForm({
+  container,
+  clientSecret,
+  amountText,
+  onComplete,
+  isStale,
+}) {
+  const stripe = await loadStripeClient(stripePublishableKey)
+  if (isStale()) return null
+  const opts = { elementsOptions: { appearance: stripeElementsAppearance } }
+  let checkout
+  if (typeof stripe.initCheckoutElementsSdk === 'function') {
+    checkout = stripe.initCheckoutElementsSdk({
+      clientSecret: Promise.resolve(clientSecret),
+      ...opts,
+    })
+  } else if (typeof stripe.initCheckout === 'function') {
+    checkout = await stripe.initCheckout({
+      fetchClientSecret: async () => clientSecret,
+      ...opts,
+    })
+  } else {
+    throw Error('Paiement intégré indisponible.')
+  }
+  if (isStale()) return null
+  const paymentElement = checkout.createPaymentElement({ layout: 'tabs' })
+  const form = document.createElement('form')
+  form.className = 'stripe-pay-form'
+  const slot = document.createElement('div')
+  slot.className = 'stripe-el-slot'
+  const errEl = document.createElement('p')
+  errEl.className = 'stripe-pay-error'
+  errEl.setAttribute('role', 'alert')
+  const submit = document.createElement('button')
+  submit.type = 'submit'
+  submit.className = 'primary basket-save stripe-pay-submit'
+  const payLabel = amountText ? 'Payer ' + amountText : 'Payer'
+  submit.textContent = payLabel
+  form.append(slot, errEl, submit)
+  container.replaceChildren(form)
+  paymentElement.mount(slot)
+  form.onsubmit = async (ev) => {
+    ev.preventDefault()
+    if (submit.disabled) return
+    submit.disabled = true
+    submit.textContent = 'Validation en cours…'
+    errEl.textContent = ''
+    try {
+      const loaded = await checkout.loadActions()
+      if (loaded?.type === 'error') throw Error(loaded.error?.message || 'Paiement indisponible.')
+      const actions = loaded?.actions || checkout
+      const res = await actions.confirm({ redirect: 'if_required' })
+      if (res?.type === 'error' || res?.error) {
+        throw Error(res.error?.message || 'Paiement refusé. Vérifiez vos informations.')
+      }
+      if (!isStale()) onComplete()
+    } catch (err) {
+      if (!isStale()) {
+        errEl.textContent = err.message
+        submit.disabled = false
+        submit.textContent = payLabel
+      }
+    }
+  }
+  return {
+    destroy() {
+      try {
+        paymentElement.destroy()
+      } catch {}
+    },
+  }
+}
+
 async function mountStripeWidget(current) {
   if (stripeEmbedded && stripeEmbeddedRef === current.ref) return
   clearStripeWidget()
@@ -537,26 +651,17 @@ async function mountStripeWidget(current) {
     }
     if (typeof data.clientSecret !== 'string' || !data.clientSecret.includes('_secret_'))
       throw Error('Lien de paiement invalide.')
-    const stripe = await loadStripeClient(stripePublishableKey)
-    if (seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref) return
-    const init = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout
-    if (typeof init !== 'function') throw Error('Paiement intégré indisponible.')
-    const instance = await init.call(stripe, {
-      fetchClientSecret: async () => data.clientSecret,
-      onComplete: () => {
-        if (seq === stripeMountSeq) pollStripePaid(current.ref)
-      },
+    const instance = await createStripeElementsForm({
+      container: box,
+      clientSecret: data.clientSecret,
+      amountText: format(orderAmounts(current.method).total),
+      onComplete: () => pollStripePaid(current.ref),
+      isStale: () =>
+        seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref,
     })
-    if (seq !== stripeMountSeq || order !== current || location.hash !== '#suivi/' + current.ref) {
-      try {
-        instance.destroy()
-      } catch {}
-      return
-    }
+    if (!instance) return
     stripeEmbedded = instance
     stripeEmbeddedRef = current.ref
-    box.replaceChildren()
-    instance.mount('#stripeWidget')
   } catch (error) {
     if (seq !== stripeMountSeq) return
     clearStripeWidget()

@@ -490,7 +490,7 @@ function pollRentalPaid(token, attempt = 0) {
   )
 }
 
-async function mountRentalStripe(token) {
+async function mountRentalStripe(token, amountText) {
   clearRentStripe()
   const seq = ++rentStripeSeq
   const box = $('rentStripeWidget')
@@ -516,25 +516,15 @@ async function mountRentalStripe(token) {
     }
     if (typeof out.clientSecret !== 'string' || !out.clientSecret.includes('_secret_'))
       throw Error('Lien de paiement invalide.')
-    const stripe = await loadStripeClient(stripePublishableKey)
-    if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) return
-    const init = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout
-    if (typeof init !== 'function') throw Error('Paiement intégré indisponible.')
-    const instance = await init.call(stripe, {
-      fetchClientSecret: async () => out.clientSecret,
-      onComplete: () => {
-        if (seq === rentStripeSeq) pollRentalPaid(token)
-      },
+    const instance = await createStripeElementsForm({
+      container: box,
+      clientSecret: out.clientSecret,
+      amountText,
+      onComplete: () => pollRentalPaid(token),
+      isStale: () => seq !== rentStripeSeq || location.hash !== '#devis/' + token,
     })
-    if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) {
-      try {
-        instance.destroy()
-      } catch {}
-      return
-    }
+    if (!instance) return
     rentStripeEmbedded = instance
-    box.replaceChildren()
-    instance.mount('#rentStripeWidget')
   } catch (err) {
     if (seq !== rentStripeSeq) return
     box.hidden = true
@@ -595,7 +585,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
  ${r.status === 'quote' ? `<div class="rent-form-fields"><label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p class="rent-form-note">Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p></div><div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>` : ''}
  ${dueBlock}${docLink}</section>`
     if (externalServices && stripePublishableKey && r.status === 'due' && r.method === 'card') {
-      mountRentalStripe(token)
+      mountRentalStripe(token, rentMoney(dueAmount))
     }
     root.onclick = async (ev) => {
       const btn = ev.target.closest('button')
@@ -604,7 +594,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
       if (btn.dataset.onlinePay) {
         if (btn.dataset.onlinePay === 'card' && stripePublishableKey) {
           btn.hidden = true
-          mountRentalStripe(token)
+          mountRentalStripe(token, rentMoney(dueAmount))
           return
         }
         btn.disabled = true

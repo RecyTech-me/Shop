@@ -753,8 +753,8 @@ test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling
         sessions: {
           create: async (params) => {
             embCreates++
-            assert.equal(params.ui_mode, 'embedded_page')
-            assert.equal(params.redirect_on_completion, 'if_required')
+            assert.equal(params.ui_mode, 'elements')
+            assert.equal(params.redirect_on_completion, undefined)
             return { id: 'cs_emb_rental_1', client_secret: 'cs_test_secret_123' }
           },
           retrieve: async (id) => ({

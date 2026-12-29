@@ -35,9 +35,11 @@ function prepareNotices(db) {
   }
 }
 
-const stripeCheckoutBrand = {
+const stripeCheckoutOpts = {
   adaptive_pricing: { enabled: false },
   wallet_options: { link: { display: 'never' } },
+}
+const stripeHostedBrand = {
   branding_settings: {
     display_name: 'RecyTech',
     background_color: '#ffffff',
@@ -71,7 +73,11 @@ async function checkout(db, provider, owner, ref) {
   if (row.session && embedded) {
     const existing = await provider.stripe.checkout.sessions.retrieve(row.session)
     if (existing.status === 'complete') return { complete: true }
-    if (existing.status === 'open' && existing.client_secret) {
+    if (
+      existing.status === 'open' &&
+      (!existing.ui_mode || existing.ui_mode === 'elements') &&
+      existing.client_secret
+    ) {
       return { clientSecret: existing.client_secret }
     }
   }
@@ -91,7 +97,7 @@ async function checkout(db, provider, owner, ref) {
     client_reference_id: ref,
     expires_at: Math.floor(row.expires / 1000),
     locale: 'fr',
-    ...stripeCheckoutBrand,
+    ...stripeCheckoutOpts,
     ...(email ? { customer_email: email } : {}),
     line_items: [
       {
@@ -104,12 +110,12 @@ async function checkout(db, provider, owner, ref) {
       },
     ],
     ...(embedded
-      ? { ui_mode: 'embedded_page', return_url: back, redirect_on_completion: 'if_required' }
-      : { success_url: back, cancel_url: back }),
+      ? { ui_mode: 'elements', return_url: back }
+      : { ...stripeHostedBrand, success_url: back, cancel_url: back }),
   }
   const session = await provider.stripe.checkout.sessions.create(params, {
     idempotencyKey:
-      'recytech-v3-' + (embedded ? 'embedded-' : 'session-') + ref + '-' + row.attempt,
+      'recytech-v4-' + (embedded ? 'elements-' : 'session-') + ref + '-' + row.attempt,
   })
   if (embedded) {
     check(
@@ -182,7 +188,11 @@ async function rentalCheckout(db, provider, tok) {
   if (info.session && embedded) {
     const existing = await provider.stripe.checkout.sessions.retrieve(info.session)
     if (existing.status === 'complete') return { complete: true }
-    if (existing.status === 'open' && existing.client_secret) {
+    if (
+      existing.status === 'open' &&
+      (!existing.ui_mode || existing.ui_mode === 'elements') &&
+      existing.client_secret
+    ) {
       return { clientSecret: existing.client_secret }
     }
   }
@@ -201,7 +211,7 @@ async function rentalCheckout(db, provider, tok) {
       client_reference_id: ref,
       expires_at: expiresAt,
       locale: 'fr',
-      ...stripeCheckoutBrand,
+      ...stripeCheckoutOpts,
       ...(info.email ? { customer_email: info.email } : {}),
       line_items: [
         {
@@ -214,13 +224,13 @@ async function rentalCheckout(db, provider, tok) {
         },
       ],
       ...(embedded
-        ? { ui_mode: 'embedded_page', return_url: back, redirect_on_completion: 'if_required' }
-        : { success_url: back, cancel_url: back }),
+        ? { ui_mode: 'elements', return_url: back }
+        : { ...stripeHostedBrand, success_url: back, cancel_url: back }),
     },
     {
       idempotencyKey:
-        'recytech-rental-v3-' +
-        (embedded ? 'embedded-' : '') +
+        'recytech-rental-v4-' +
+        (embedded ? 'elements-' : '') +
         ref +
         '-v' +
         info.version +
