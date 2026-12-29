@@ -716,6 +716,7 @@
 .rent-actions {
   display: grid;
   gap: 7px;
+  min-width: 124px;
 }
 .rent [data-rent-all]:not([hidden]) {
   color: var(--green);
@@ -766,6 +767,7 @@
 @media (max-width: 520px) {
   .rent-actions:has([data-rent-all]:not([hidden])) {
     width: 100%;
+    min-width: 0;
     grid-template-columns: 1fr 1fr;
   }
 }
