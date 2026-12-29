@@ -551,3 +551,13 @@
   font-size: 14px;
   font-weight: 600;
 }
+
+#payCard,
+#refreshPayment,
+#resolvePayment {
+  margin-top: 16px;
+}
+
+#paymentHelp {
+  margin: 12px 0 0;
+}
