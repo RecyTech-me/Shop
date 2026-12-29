@@ -463,7 +463,7 @@ function loadStripeClient(key) {
       ? Promise.resolve()
       : (stripeScriptPromise ||= new Promise((resolve, reject) => {
           const script = document.createElement('script')
-          script.src = 'https://js.stripe.com/v3/'
+          script.src = 'https://js.stripe.com/clover/stripe.js'
           script.onload = resolve
           script.onerror = () => {
             stripeScriptPromise = null
@@ -567,7 +567,7 @@ async function createStripeElementsForm({
   let checkout
   if (typeof stripe.initCheckoutElementsSdk === 'function') {
     checkout = stripe.initCheckoutElementsSdk({
-      clientSecret: Promise.resolve(clientSecret),
+      clientSecret,
       ...opts,
     })
   } else if (typeof stripe.initCheckout === 'function') {
