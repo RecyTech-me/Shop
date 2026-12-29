@@ -535,7 +535,8 @@
   color: var(--muted);
 }
 
-#stripeWidget {
+#stripeWidget,
+#rentStripeWidget {
   margin-top: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -544,7 +545,8 @@
   overflow: hidden;
 }
 
-#stripeWidget .stripe-loading {
+#stripeWidget .stripe-loading,
+#rentStripeWidget .stripe-loading {
   margin: 8px 0;
   color: var(--muted);
   font-size: 14px;
@@ -552,7 +554,8 @@
 }
 
 @media (max-width: 600px) {
-  #stripeWidget {
+  #stripeWidget,
+  #rentStripeWidget {
     padding: 8px;
   }
 }

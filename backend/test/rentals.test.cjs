@@ -722,6 +722,60 @@ test('phase 2: paiement en ligne Stripe et Sattle.me (checkout, webhook, polling
   assert.equal(v2.status, 'confirmed')
   assert.equal(v2.paid, 4000)
   assert.equal(db.one('select state from rental_sattleme where rental=?', r2.id).state, 'paid')
+
+  // 3) Embedded Stripe Checkout (ui_mode: embedded_page) creation, reuse, and completion
+  const r3 = ask({
+    start: '2027-02-01',
+    end: '2027-02-05',
+    lines: [{ slug: 'p2417h', qty: 1 }],
+  })
+  staffExt({
+    action: 'quote',
+    id: r3.id,
+    version: 1,
+    total: 5000,
+    deposit: 0,
+    hours: 72,
+    terms: 'advance',
+    methods: ['card'],
+    message: '',
+  })
+  clientExt({ action: 'accept', token: r3.token, version: 2, method: 'card' })
+  let embCreates = 0
+  let embStatus = 'open'
+  const embProvider = {
+    origin: 'https://shop.recytech.me',
+    live: false,
+    publishableKey: 'pk_test_123',
+    secret: 'whsec_test',
+    stripe: {
+      checkout: {
+        sessions: {
+          create: async (params) => {
+            embCreates++
+            assert.equal(params.ui_mode, 'embedded_page')
+            assert.equal(params.redirect_on_completion, 'if_required')
+            return { id: 'cs_emb_rental_1', client_secret: 'cs_test_secret_123' }
+          },
+          retrieve: async (id) => ({
+            id,
+            status: embStatus,
+            client_secret: 'cs_test_secret_123',
+          }),
+        },
+      },
+      webhooks: { constructEvent: (raw) => JSON.parse(raw.toString()) },
+    },
+  }
+  assert.deepEqual(await providers.rentalCheckout(db, embProvider, r3.token), {
+    clientSecret: 'cs_test_secret_123',
+  })
+  assert.deepEqual(await providers.rentalCheckout(db, embProvider, r3.token), {
+    clientSecret: 'cs_test_secret_123',
+  })
+  assert.equal(embCreates, 1)
+  embStatus = 'complete'
+  assert.deepEqual(await providers.rentalCheckout(db, embProvider, r3.token), { complete: true })
 })
 
 test('paiement tardif remboursable sans rouvrir la location annulée', (t) => {

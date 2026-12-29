@@ -442,7 +442,115 @@ function rentRequest(root, r) {
   window.scrollTo(0, 0)
 }
 
+let rentStripeEmbedded = null,
+  rentStripeSeq = 0,
+  rentStripePoll = null
+
+function clearRentStripe() {
+  rentStripeSeq++
+  clearTimeout(rentStripePoll)
+  rentStripePoll = null
+  if (rentStripeEmbedded) {
+    try {
+      rentStripeEmbedded.destroy()
+    } catch {}
+    rentStripeEmbedded = null
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  if (!location.hash.startsWith('#devis/')) clearRentStripe()
+})
+
+function pollRentalPaid(token, attempt = 0) {
+  if (location.hash !== '#devis/' + token) return
+  clearRentStripe()
+  const seq = rentStripeSeq
+  const note = $('rentPayNote')
+  const box = $('rentStripeWidget')
+  if (box) box.hidden = true
+  if (note) note.textContent = 'Vérification du paiement en cours…'
+  rentStripePoll = setTimeout(
+    async () => {
+      if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) return
+      try {
+        const updated = await shopRequest('rentals', { token, action: 'view' })
+        if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) return
+        if (updated.status !== 'due') {
+          rentalTracking(token, 'view')
+          return
+        }
+      } catch {}
+      if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) return
+      if (attempt < 8) pollRentalPaid(token, attempt + 1)
+      else {
+        if (note)
+          note.textContent =
+            'Le paiement n’est pas encore confirmé. Ne réglez pas une seconde fois. Actualisez le statut ou contactez RecyTech.'
+        const refresh = document.querySelector('[data-refresh-rental]')
+        if (refresh) refresh.hidden = false
+      }
+    },
+    attempt === 0 ? 600 : 1200,
+  )
+}
+
+async function mountRentalStripe(token) {
+  clearRentStripe()
+  const seq = ++rentStripeSeq
+  const box = $('rentStripeWidget')
+  const errBox = $('rentPayError')
+  if (!box) return
+  const loading = document.createElement('p')
+  loading.className = 'stripe-loading'
+  loading.textContent = 'Chargement du paiement sécurisé…'
+  box.replaceChildren(loading)
+  box.hidden = false
+  try {
+    const out = await shopRequest('rental-pay', { token })
+    if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) return
+    if (out.complete) {
+      pollRentalPaid(token)
+      return
+    }
+    if (out.url) {
+      box.hidden = true
+      const fallbackBtn = document.querySelector('[data-online-pay=card]')
+      if (fallbackBtn) fallbackBtn.hidden = false
+      return
+    }
+    if (typeof out.clientSecret !== 'string' || !out.clientSecret.includes('_secret_'))
+      throw Error('Lien de paiement invalide.')
+    const stripe = await loadStripeClient(stripePublishableKey)
+    if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) return
+    const init = stripe.createEmbeddedCheckoutPage || stripe.initEmbeddedCheckout
+    if (typeof init !== 'function') throw Error('Paiement intégré indisponible.')
+    const instance = await init.call(stripe, {
+      fetchClientSecret: async () => out.clientSecret,
+      onComplete: () => {
+        if (seq === rentStripeSeq) pollRentalPaid(token)
+      },
+    })
+    if (seq !== rentStripeSeq || location.hash !== '#devis/' + token) {
+      try {
+        instance.destroy()
+      } catch {}
+      return
+    }
+    rentStripeEmbedded = instance
+    box.replaceChildren()
+    instance.mount('#rentStripeWidget')
+  } catch (err) {
+    if (seq !== rentStripeSeq) return
+    box.hidden = true
+    if (errBox) errBox.textContent = err.message
+    const fallbackBtn = document.querySelector('[data-online-pay=card]')
+    if (fallbackBtn) fallbackBtn.hidden = false
+  }
+}
+
 async function rentalTracking(token, action = 'view', version, extra = {}) {
+  clearRentStripe()
   const root = $('rentalPage')
   root.hidden = false
   root.textContent = 'Chargement…'
@@ -470,6 +578,7 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
       } else if (externalServices && r.method === 'transfer') {
         dueBlock = `<p>Indiquez <strong>${refCode}</strong> comme référence de votre virement (${rentMoney(dueAmount)}). <a href="mailto:contact@recytech.me?subject=${encodeURIComponent('IBAN location ' + refCode)}">Demander l’IBAN par e-mail</a></p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">J’ai effectué le virement</button></div>`
       } else if (externalServices && ['card', 'bitcoin'].includes(r.method)) {
+        const canEmbed = r.method === 'card' && !!stripePublishableKey
         const payLabel =
           r.method === 'bitcoin'
             ? 'Payer en bitcoin · ' + rentMoney(dueAmount)
@@ -477,8 +586,10 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
         const payNote =
           r.method === 'bitcoin'
             ? 'Vous serez redirigé vers la facture Bitcoin sécurisée (sattle.me). Votre dossier passera automatiquement en Confirmée dès réception.'
-            : 'Vous serez redirigé vers le paiement sécurisé par carte (Stripe). Votre dossier passera automatiquement en Confirmée dès validation.'
-        dueBlock = `<div class="rent-bank-box rent-online-pay"><p>${payNote}</p><div class="row rent-pair-actions"><button class="primary" data-online-pay="${r.method}">${payLabel}</button><button type="button" data-refresh-rental>Actualiser le statut</button></div><p id="rentPayError" role="alert"></p></div>`
+            : canEmbed
+              ? 'Complétez le règlement par carte ci-dessous. Votre dossier passera automatiquement en Confirmée dès validation.'
+              : 'Vous serez redirigé vers le paiement sécurisé par carte (Stripe). Votre dossier passera automatiquement en Confirmée dès validation.'
+        dueBlock = `<div class="rent-bank-box rent-online-pay"><p id="rentPayNote">${payNote}</p>${canEmbed ? '<div id="rentStripeWidget" hidden></div>' : ''}<div class="row rent-pair-actions"><button class="primary" data-online-pay="${r.method}" ${canEmbed ? 'hidden' : ''}>${payLabel}</button><button type="button" data-refresh-rental ${canEmbed ? 'hidden' : ''}>Actualiser le statut</button></div><p id="rentPayError" role="alert"></p></div>`
       } else if (!externalServices) {
         dueBlock = `<p>Simulation locale, aucun débit réel. RecyTech vérifiera le règlement.</p><div class="row rent-pair-actions"><button class="primary" data-answer="submitted">Simuler un paiement</button></div>`
       }
@@ -488,16 +599,25 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
  ${r.status === 'request' ? '<div class="row rent-pair-actions"><button class="rent-danger" data-answer="cancel">Annuler ma demande</button></div>' : ''}
  ${r.status === 'quote' ? `<div class="rent-form-fields"><label>Mode de paiement<select id="rentMethod">${r.methods.map((k) => `<option value="${k}">${rentMethods[k]}</option>`).join('')}</select></label><p class="rent-form-note">Le délai de règlement commence à l’acceptation pour les paiements anticipés.</p></div><div class="row rent-pair-actions"><button class="primary" data-answer="accept">Accepter le devis</button><button class="rent-danger" data-answer="decline">Refuser</button></div>` : ''}
  ${dueBlock}${docLink}</section>`
+    if (externalServices && stripePublishableKey && r.status === 'due' && r.method === 'card') {
+      mountRentalStripe(token)
+    }
     root.onclick = async (ev) => {
       const btn = ev.target.closest('button')
       if (!btn) return
       if ('refreshRental' in btn.dataset) return rentalTracking(token, 'view')
       if (btn.dataset.onlinePay) {
+        if (btn.dataset.onlinePay === 'card' && stripePublishableKey) {
+          btn.hidden = true
+          mountRentalStripe(token)
+          return
+        }
         btn.disabled = true
         const errBox = $('rentPayError')
         if (errBox) errBox.textContent = ''
         try {
           const out = await shopRequest('rental-pay', { token })
+          if (out?.complete) return pollRentalPaid(token)
           if (out?.url) location.href = out.url
           else throw Error('Lien de paiement indisponible.')
         } catch (err) {

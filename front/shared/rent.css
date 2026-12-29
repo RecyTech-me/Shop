@@ -209,6 +209,16 @@
 #rentDetail {
   padding: 10px 0;
 }
+#rentDetail .row {
+  align-items: flex-end;
+}
+#rentDetail .row button {
+  min-height: 44px;
+  flex: none;
+}
+#rentDetail [role='status']:empty {
+  display: none;
+}
 #rentalPage h1 {
   margin-top: 0;
 }

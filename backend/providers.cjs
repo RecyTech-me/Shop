@@ -128,6 +128,7 @@ async function checkout(db, provider, owner, ref) {
 
 async function rentalCheckout(db, provider, tok) {
   check(typeof tok === 'string' && tok.length >= 16 && tok.length <= 64, 'Lien invalide.', 400)
+  const embedded = !!provider.publishableKey
   const info = db.transaction(() => {
     const row = db.one('SELECT * FROM rentals WHERE token=?', tok)
     check(row, 'Dossier introuvable.', 404)
@@ -140,21 +141,24 @@ async function rentalCheckout(db, provider, tok) {
     const dueAmount = (r.upfront || r.total) - (r.paid || 0)
     check(dueAmount >= 50, 'Montant inférieur au minimum accepté par carte (0.50 CHF).', 409)
     const existing = db.one(
-      'SELECT url FROM rental_checkout WHERE rental=? AND version=? AND amount=? AND expires>? ORDER BY created DESC LIMIT 1',
+      'SELECT session,url FROM rental_checkout WHERE rental=? AND version=? AND amount=? AND expires>? ORDER BY created DESC LIMIT 1',
       row.id,
       row.version,
       dueAmount,
       db.now() + 60000,
     )
     if (existing?.url) return { url: existing.url }
-    check(
-      row.expires - db.now() > 1810000,
-      'Délai de paiement trop court. Contactez RecyTech pour prolonger l’échéance.',
-      409,
-    )
+    if (!existing?.session) {
+      check(
+        row.expires - db.now() > 1810000,
+        'Délai de paiement trop court. Contactez RecyTech pour prolonger l’échéance.',
+        409,
+      )
+    }
     return {
       id: row.id,
       ref: r.ref || 'L-' + row.id,
+      session: existing?.session || null,
       version: row.version,
       expires: row.expires,
       dueAmount,
@@ -162,6 +166,18 @@ async function rentalCheckout(db, provider, tok) {
     }
   })
   if (info.url) return { url: info.url }
+  if (info.session && embedded) {
+    const existing = await provider.stripe.checkout.sessions.retrieve(info.session)
+    if (existing.status === 'complete') return { complete: true }
+    if (existing.status === 'open' && existing.client_secret) {
+      return { clientSecret: existing.client_secret }
+    }
+  }
+  check(
+    info.expires - db.now() > 1810000,
+    'Délai de paiement trop court. Contactez RecyTech pour prolonger l’échéance.',
+    409,
+  )
   const ref = info.ref
   const back = provider.origin + '/#devis/' + encodeURIComponent(tok)
   const expiresAt = Math.min(Math.floor(info.expires / 1000), Math.floor(db.now() / 1000) + 86000)
@@ -183,15 +199,32 @@ async function rentalCheckout(db, provider, tok) {
           },
         },
       ],
-      success_url: back,
-      cancel_url: back,
+      ...(embedded
+        ? { ui_mode: 'embedded_page', return_url: back, redirect_on_completion: 'if_required' }
+        : { success_url: back, cancel_url: back }),
     },
     {
       idempotencyKey:
-        'recytech-rental-' + ref + '-v' + info.version + '-' + info.dueAmount + '-' + Math.floor(expiresAt / 3600),
+        'recytech-rental-' +
+        (embedded ? 'embedded-' : '') +
+        ref +
+        '-v' +
+        info.version +
+        '-' +
+        info.dueAmount +
+        '-' +
+        Math.floor(expiresAt / 3600),
     },
   )
-  check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
+  if (embedded) {
+    check(
+      typeof session.client_secret === 'string' && session.client_secret.includes('_secret_'),
+      'Paiement indisponible.',
+      502,
+    )
+  } else {
+    check(session.url?.startsWith('https://checkout.stripe.com/'), 'Paiement indisponible.', 502)
+  }
   db.transaction(() => {
     check(
       db.one("SELECT 1 FROM rentals WHERE id=? AND status='due' AND expires>?", info.id, db.now()),
@@ -202,14 +235,14 @@ async function rentalCheckout(db, provider, tok) {
       'INSERT OR REPLACE INTO rental_checkout(session,rental,url,amount,version,expires,created) VALUES(?,?,?,?,?,?,?)',
       session.id,
       info.id,
-      session.url,
+      embedded ? '' : session.url,
       info.dueAmount,
       info.version,
       expiresAt * 1000,
       db.now(),
     )
   })
-  return { url: session.url }
+  return embedded ? { clientSecret: session.client_secret } : { url: session.url }
 }
 
 function webhook(db, provider, raw, signature) {
