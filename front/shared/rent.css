@@ -713,7 +713,7 @@
   }
 }
 
-.rent-actions {
+.rent .row > .rent-actions {
   display: grid;
   gap: 7px;
   min-width: 124px;
@@ -765,7 +765,7 @@
   margin-top: 20px;
 }
 @media (max-width: 520px) {
-  .rent-actions:has([data-rent-all]:not([hidden])) {
+  .rent .row > .rent-actions:has([data-rent-all]:not([hidden])) {
     width: 100%;
     min-width: 0;
     grid-template-columns: 1fr 1fr;
