@@ -1621,6 +1621,14 @@
   margin: 12px 0 10px;
 }
 
+.connected-admin #settingContent .team-user p {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .connected-admin #settingContent .team-user .co-check {
   margin-top: 0;
 }

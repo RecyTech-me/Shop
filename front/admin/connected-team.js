@@ -79,7 +79,7 @@ function drawTeam(box) {
     )
     box.append(panel)
     if (user?.role === 'superadmin') {
-      body.append(el('p', 'Administrateur principal · Tous les droits'))
+      body.append(el('p', 'Administrateur principal · Tous les droits', 'wide'))
       return
     }
     const name = accountFields(body, 'Identifiant', 'text', user?.name || '')
