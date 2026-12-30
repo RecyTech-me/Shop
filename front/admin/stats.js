@@ -20,10 +20,19 @@ function partnerCampaign(o) {
   return campaigns.find((c) => (c.code || '').trim().toUpperCase() === code) || null
 }
 
+function stripeFeeEstimated(o) {
+  return o.payment === 'paid' && o.method === 'card' && o.stripeFeeCents == null && netReceived(o) > 0
+}
+
 function stripeFeeCents(o) {
   if (o.payment !== 'paid' || o.method !== 'card') return 0
+  if (o.stripeFeeCents != null) return o.stripeFeeCents
   const gross = netReceived(o)
   return gross > 0 ? Math.round(gross * 0.029) + 30 : 0
+}
+
+function orderStatDate(o, mode) {
+  return mode === 'paid' ? o.paidDay || o.dates[0] : o.dates[0]
 }
 
 function partnerCommissionCents(o) {
@@ -64,7 +73,8 @@ function distribution(items, group, amount = false) {
 
 function drawStats() {
   const period = $('statsPeriod').value,
-    method = $('statsMethod').value
+    method = $('statsMethod').value,
+    dateMode = $('statsDateMode')?.value || 'order'
   const custom = period === 'custom',
     today = todayCH()
   for (const id of ['statsFrom', 'statsTo']) $(id).parentElement.hidden = !custom
@@ -76,26 +86,38 @@ function drawStats() {
     from = d.toISOString().slice(0, 10)
   }
   const invalid = !!(from && to && from > to)
-  filteredSales = records.filter(
-    (o) =>
-      (!method || o.method === method) && (!from || o.dates[0] >= from) && (!to || o.dates[0] <= to),
-  )
+  filteredSales = records.filter((o) => {
+    if (method && o.method !== method) return false
+    if (dateMode === 'paid' && o.payment !== 'paid') return false
+    const d = orderStatDate(o, dateMode)
+    return (!from || d >= from) && (!to || d <= to)
+  })
   $('statsExport').disabled = !filteredSales.length
   $('statsPanels').replaceChildren()
   $('statsCount').textContent = invalid
     ? 'La date de fin précède la date de début.'
-    : dashCount(filteredSales.length, 'commande', 'commandes') + ' · Par date de commande'
+    : dashCount(filteredSales.length, 'commande', 'commandes') +
+      (dateMode === 'paid' ? ' · Par date d’encaissement' : ' · Par date de commande')
   if (!filteredSales.length) return
   const paid = filteredSales.filter((o) => o.payment === 'paid')
   const grossItems = paid.reduce((s, o) => s + itemsSubtotalCents(o), 0)
   const received = paid.reduce((s, o) => s + netReceived(o), 0)
   const fees = paid.reduce((s, o) => s + stripeFeeCents(o), 0)
+  const cardPaid = paid.filter((o) => o.method === 'card' && netReceived(o) > 0)
+  const exactCount = cardPaid.filter((o) => o.stripeFeeCents != null).length
+  const estCount = cardPaid.length - exactCount
+  const feeLabel =
+    !cardPaid.length || !estCount
+      ? 'Frais Stripe (réels)'
+      : exactCount
+        ? 'Frais Stripe (réels + estimés)'
+        : 'Frais Stripe estimés (2,9 % + 0.30)'
   const commissions = paid.reduce((s, o) => s + partnerCommissionCents(o), 0)
   const net = received - fees - commissions
   statsBlock('Synthèse comptable', [
     ['Chiffre d’affaires brut (articles)', format(grossItems / 100)],
     ['Encaissé clients', format(received / 100)],
-    ['Frais Stripe estimés (2,9 % + 0.30)', fees ? '−' + format(fees / 100) : format(0)],
+    [feeLabel, fees ? '−' + format(fees / 100) : format(0)],
     ['Commissions partenaires', commissions ? '−' + format(commissions / 100) : format(0)],
     ['Montant net comptable', format(net / 100), true],
     ['Commandes payées', paid.length],
@@ -141,10 +163,12 @@ function drawStats() {
     for (const col of ['Date', 'Commande', 'Paiement', 'Encaissé', 'Frais Stripe', 'Commission', 'Net'])
       head.append(makeText('span', col))
     table.append(head)
-    const sorted = [...paid].sort((a, b) => b.dates[0].localeCompare(a.dates[0]))
+    const sorted = [...paid].sort((a, b) =>
+      orderStatDate(b, dateMode).localeCompare(orderStatDate(a, dateMode)),
+    )
     for (const o of sorted) {
       const row = makeText('div', '', 'ledger-row')
-      const dateStr = o.dates[0].split('-').reverse().join('.')
+      const dateStr = orderStatDate(o, dateMode).split('-').reverse().join('.')
       const refLink = makeText('a', o.ref, 'ledger-ref')
       refLink.href = '#dossier/' + o.ref
       const fee = stripeFeeCents(o)
@@ -161,7 +185,10 @@ function drawStats() {
         refLink,
         makeText('span', methodName(o.method), 'ledger-method'),
         numCell(format(rcpt / 100), 'Encaissé'),
-        numCell(fee ? '−' + format(fee / 100) : '—', 'Stripe'),
+        numCell(
+          fee ? '−' + format(fee / 100) + (stripeFeeEstimated(o) ? ' (est.)' : '') : '—',
+          'Stripe',
+        ),
         numCell(comm ? '−' + format(comm / 100) : '—', 'Comm.'),
         numCell(format(netVal / 100), 'Net'),
       )
@@ -180,7 +207,8 @@ $('statsExport').onclick = () =>
   csvFile('commandes', [
     [
       'Commande',
-      'Date',
+      'Date de commande',
+      'Date d’encaissement',
       'Statut',
       'Remise',
       'Paiement',
@@ -189,6 +217,7 @@ $('statsExport').onclick = () =>
       'Total facturé CHF',
       'Encaissé CHF',
       'Frais Stripe CHF',
+      'Frais Stripe source',
       'Partenaire',
       'Commission CHF',
       'Net comptable CHF',
@@ -198,6 +227,7 @@ $('statsExport').onclick = () =>
     ...filteredSales.map((o) => [
       o.ref,
       o.dates[0],
+      o.payment === 'paid' ? o.paidDay || o.dates[0] : '',
       stateOf(o)[1],
       deliveryName(o),
       methodName(o.method),
@@ -206,6 +236,7 @@ $('statsExport').onclick = () =>
       orderAmounts(o.method, o).total.toFixed(2),
       (netReceived(o) / 100).toFixed(2),
       (stripeFeeCents(o) / 100).toFixed(2),
+      stripeFeeCents(o) ? (stripeFeeEstimated(o) ? 'estimé' : 'réel') : '',
       partnerCampaign(o)?.partner || '',
       (partnerCommissionCents(o) / 100).toFixed(2),
       (accountingNetCents(o) / 100).toFixed(2),

@@ -450,8 +450,12 @@ function stats(db) {
       .filter((l) => l.kind === 'retain')
       .reduce((n, l) => n + (l.amount || 0), 0)
     const day = swissDay.format(r.created)
-    const movements = (r.ledger || []).map(({ at, kind, amount }) => ({
-      day: swissDay.format(at), kind, amount,
+    const movements = (r.ledger || []).map(({ at, kind, amount, method, fee }) => ({
+      day: swissDay.format(at),
+      kind,
+      amount,
+      ...(method ? { method } : {}),
+      ...(Number.isSafeInteger(fee) ? { fee } : {}),
     }))
     return {
       movements,
@@ -511,6 +515,7 @@ function settleOnline(db, rentalId, method, amount, providerRef, ctx = {}) {
     note: 'Paiement en ligne · ' + providerRef,
     kind: 'payment',
     ref: providerRef,
+    ...(Number.isSafeInteger(ctx.fee) ? { fee: ctx.fee } : {}),
   })
   const onTime =
     ['due', 'review'].includes(r.status) &&
@@ -602,6 +607,7 @@ function request(db, x, ctx = {}) {
     JSON.stringify(body),
   ).lastInsertRowid
   db.event('customer', 'rental-request', id)
+  if (ctx.owner) require('./share-links.cjs').attributeRental(db, ctx.owner, id)
   const link = originOf(ctx) + '/#devis/' + token
   const fmt = (d) => d.split('-').reverse().join('.')
   mail(

@@ -593,3 +593,103 @@ test('P2 #11 and #13: configurable cash pickup expiry and multi-unit returns', (
     )
   })
 })
+
+test('statistics reliability: exact Stripe fees, paidDay, prefetch/bot filtering, click dedup, referrer fallback and rental attribution', async (t) => {
+  const db = setup(t)
+  const links = require('../share-links.cjs')
+  const traffic = require('../traffic.cjs')
+  const rent = require('../rentals.cjs')
+  const { create } = require('../orders.cjs')
+  const { prepare: prepareProviders, webhook } = require('../providers.cjs')
+  const stripeLib = require('stripe')('sk_test_123')
+  const makeReq = (ip, ua = 'Mozilla/5.0', extra = {}) => ({
+    headers: { 'user-agent': ua, 'x-forwarded-for': ip, ...extra },
+    socket: { remoteAddress: ip },
+  })
+
+  // 1. Bot, prefetch, click dedup, referrer fallback, and rental attribution
+  db.transaction(() => {
+    rent.prepare(db)
+    assert.equal(links.recordClick(db, 'insta', 'cust-1', 'Mozilla/5.0', makeReq('1.1.1.1')), true)
+    // Duplicate click within 30s from same owner is ignored
+    assert.equal(links.recordClick(db, 'insta', 'cust-1', 'Mozilla/5.0', makeReq('1.1.1.1')), false)
+    // Prefetch and AI crawlers are ignored
+    assert.equal(
+      links.recordClick(db, 'insta', 'cust-2', 'Mozilla/5.0', makeReq('1.1.1.2', 'Mozilla/5.0', { 'sec-purpose': 'prefetch' })),
+      false,
+    )
+    assert.equal(links.recordClick(db, 'insta', 'cust-3', 'GPTBot/1.0'), false)
+    assert.equal(links.recentSource(db, 'cust-1', 60000), 'insta')
+    // Traffic ignores prefetch & falls back to source when referrer is stripped
+    assert.equal(
+      traffic.recordVisit(db, makeReq('1.1.1.2', 'Mozilla/5.0', { 'sec-purpose': 'prefetch' }), { initial: true }),
+      false,
+    )
+    assert.equal(
+      traffic.recordVisit(db, makeReq('1.1.1.1'), { initial: true, referrer: '', source: 'insta', ownHost: 'shop.recytech.me' }),
+      true,
+    )
+    // Attribute rental request to cust-1's share link
+    links.attributeRental(db, 'cust-1', 42)
+  })
+  const tv = traffic.view(db)
+  assert.equal(tv.daily[0].visitors, 1)
+  assert.equal(tv.referrers[0].host, 'src:insta')
+  const lv = links.view(db)
+  assert.equal(lv.clicks.find((c) => c.slug === 'insta').clicks, 1)
+  assert.equal(lv.rentalSources['42'], 'insta')
+
+  // 2. Exact Stripe fee stored on shop order + paidDay exposed in dashboard
+  prepareProviders(db)
+  let orderRef
+  db.transaction(() => {
+    const o = create(db, 'cust-stripe', {
+      lines: [{ product: 'hp240c', variant: 'base', quantity: 1, accessory: false }],
+      method: 'card',
+      pickup: true,
+      expected: 3500,
+      key: crypto.randomUUID(),
+      contact: { firstName: 'Fee', lastName: 'Test', contactEmail: 'fee@example.org' },
+    })
+    orderRef = o.ref
+    const attempt = db.one('SELECT id,amount FROM attempts WHERE sale=(SELECT id FROM orders WHERE ref=?)', orderRef)
+    db.run('INSERT INTO checkout(attempt,session,url) VALUES(?,?,?)', attempt.id, 'cs_fee_1', '')
+  })
+  const secret = 'whsec_test_123'
+  const payload = JSON.stringify({
+    id: 'evt_fee_1',
+    type: 'checkout.session.completed',
+    livemode: false,
+    data: {
+      object: {
+        id: 'cs_fee_1',
+        payment_status: 'paid',
+        mode: 'payment',
+        currency: 'chf',
+        amount_total: 3500,
+        client_reference_id: orderRef,
+        payment_intent: 'pi_fee_1',
+      },
+    },
+  })
+  const sig = stripeLib.webhooks.generateTestHeaderString({ payload, secret })
+  const mockProvider = {
+    secret,
+    live: false,
+    origin: 'https://shop.recytech.me',
+    stripe: {
+      webhooks: stripeLib.webhooks,
+      paymentIntents: {
+        retrieve: async (id) => {
+          assert.equal(id, 'pi_fee_1')
+          return { latest_charge: { balance_transaction: { fee: 112, currency: 'chf' } } }
+        },
+      },
+    },
+  }
+  await webhook(db, mockProvider, Buffer.from(payload), sig)
+  const dashOrder = dashboard(db).orders.find((o) => o.ref === orderRef)
+  assert.equal(dashOrder.payment, 'paid')
+  assert.equal(dashOrder.stripeFeeCents, 112)
+  assert.match(dashOrder.paidDay, /^\d{4}-\d{2}-\d{2}$/)
+})

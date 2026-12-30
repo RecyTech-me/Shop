@@ -17,6 +17,16 @@ function dashboard(db) {
       ? db.all('SELECT * FROM order_receipts').map((r) => [r.sale, r.cents])
       : [],
   )
+  const stripeFees = new Map(
+    db.one("SELECT 1 FROM sqlite_master WHERE name='order_stripe_fees'")
+      ? db.all('SELECT sale,cents FROM order_stripe_fees').map((r) => [r.sale, r.cents])
+      : [],
+  )
+  const paidDays = new Map(
+    db
+      .all("SELECT target,MAX(created) paidAt FROM events WHERE action='paid' GROUP BY target")
+      .map((e) => [e.target, day(e.paidAt)]),
+  )
   const immediate = new Set(
     db.all("SELECT target FROM events WHERE action='immediate-sale'").map((e) => e.target),
   )
@@ -35,6 +45,8 @@ function dashboard(db) {
     ...service.details(db, read(db, row, true, orderBatch), orderBatch),
     immediate: immediate.has(row.ref),
     received: receipts.get(row.id),
+    stripeFeeCents: stripeFees.has(row.id) ? stripeFees.get(row.id) : null,
+    paidDay: paidDays.get(String(row.id)) || null,
     created: row.created,
     subtotalCents: row.subtotal,
     savingCents: row.saving,

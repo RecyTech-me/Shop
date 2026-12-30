@@ -92,7 +92,7 @@ function start(db, port = 4174, provider = null, gateway = null) {
           (secure ? '; Secure' : ''),
       )
     if (provider && post && url === '/api/stripe/webhook') {
-      providers.webhook(db, provider, await body(req, true), req.headers['stripe-signature'])
+      await providers.webhook(db, provider, await body(req, true), req.headers['stripe-signature'])
       return json({ ok: true })
     }
     if (
@@ -208,14 +208,14 @@ function start(db, port = 4174, provider = null, gateway = null) {
       if (req.method === 'GET') {
         db.transaction(() => {
           let visitor = session(db, req, 'rt_customer', 'customer')
-          if (!visitor && !links.isBot?.(req.headers['user-agent'])) {
+          if (!visitor && !links.isBot?.(req.headers['user-agent']) && !links.isPrefetch?.(req)) {
             limit('visitor', 120)
             const secret = token()
             visitor = digest(secret)
             db.run("INSERT INTO sessions VALUES(?,'customer',?)", visitor, db.now() + 86400000)
             cookie('rt_customer', secret, 86400)
           }
-          links.recordClick(db, entry.slug, visitor, req.headers['user-agent'])
+          links.recordClick(db, entry.slug, visitor, req.headers['user-agent'], req)
         })
       }
       const location = entry.target
@@ -277,7 +277,10 @@ function start(db, port = 4174, provider = null, gateway = null) {
       const isRead = ['estimate', 'view'].includes(input.action)
       limit((isRead ? 'rental-read:' : 'rental-write:') + ip, isRead ? 120 : 10)
       return json(
-        db.transaction(() => rentals.publicApi(db, input, { origin, external: !!provider })),
+        db.transaction(() => {
+          const customerOwner = session(db, req, 'rt_customer', 'customer')
+          return rentals.publicApi(db, input, { origin, external: !!provider, owner: customerOwner })
+        }),
       )
     }
     if (url === '/api/admin/login' && post) {
@@ -546,8 +549,8 @@ function start(db, port = 4174, provider = null, gateway = null) {
           }
           const qs = new URLSearchParams(req.url.split('?')[1] || '')
           const src = qs.get('src') || qs.get('utm_source')
-          if (src)
-            require('./share-links.cjs').recordClick(db, src, owner, req.headers['user-agent'])
+          const shareLinks = require('./share-links.cjs')
+          if (src) shareLinks.recordClick(db, src, owner, req.headers['user-agent'], req)
           let adminInfo = null
           const adminDigest = session(db, req, 'rt_admin', 'admin')
           if (adminDigest) {
@@ -563,9 +566,11 @@ function start(db, port = 4174, provider = null, gateway = null) {
             }
           }
           if (!adminInfo && qs.get('refresh') !== '1') {
+            const fallbackSource = src || shareLinks.recentSource(db, owner, 60000)
             require('./traffic.cjs').recordVisit(db, req, {
               initial: true,
               referrer: qs.get('ref') || '',
+              source: fallbackSource || '',
               product: qs.get('page') || '',
               ownHost: req.headers.host || '',
             })

@@ -3,7 +3,9 @@ const { day } = require('./catalog.cjs')
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,49}$/
 const BOT_RE =
-  /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|discordbot|linkedinbot|twitterbot|slackbot|preview|curl|wget|headless/i
+  /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|discordbot|linkedinbot|twitterbot|slackbot|preview|bingpreview|applebot|semrush|ahrefs|bytespider|gptbot|claudebot|petalbot|yandex|mj12bot|dotbot|curl|wget|headless|python-requests|python-urllib|go-http-client|axios|node-fetch|libwww|uptime|monitor|lighthouse|pagespeed/i
+const PREFETCH_RE = /prefetch|prerender|preview/i
+const CLICK_DEDUP_MS = 30000
 
 function prepare(db) {
   db.run(
@@ -18,6 +20,9 @@ function prepare(db) {
   db.run(
     'CREATE TABLE IF NOT EXISTS order_sources(sale INTEGER PRIMARY KEY REFERENCES orders ON DELETE CASCADE,slug TEXT NOT NULL) STRICT',
   )
+  db.run(
+    'CREATE TABLE IF NOT EXISTS rental_sources(rental INTEGER PRIMARY KEY,slug TEXT NOT NULL) STRICT',
+  )
 }
 
 function cleanSlug(raw) {
@@ -29,11 +34,25 @@ function isBot(ua) {
   return typeof ua === 'string' && BOT_RE.test(ua)
 }
 
-function recordClick(db, slug, owner, userAgent) {
+function isPrefetch(req) {
+  const h = req?.headers
+  if (!h) return false
+  for (const key of ['sec-purpose', 'purpose', 'x-purpose', 'x-moz']) {
+    if (typeof h[key] === 'string' && PREFETCH_RE.test(h[key])) return true
+  }
+  return false
+}
+
+function recordClick(db, slug, owner, userAgent, req = null) {
   const clean = cleanSlug(slug)
-  if (!SLUG_RE.test(clean) || isBot(userAgent)) return false
+  if (!SLUG_RE.test(clean) || isBot(userAgent) || isPrefetch(req)) return false
   prepare(db)
-  const today = day(db.now())
+  const now = db.now()
+  if (owner) {
+    const prev = db.one('SELECT slug,seen FROM session_sources WHERE owner=?', owner)
+    if (prev && prev.slug === clean && now - prev.seen < CLICK_DEDUP_MS) return false
+  }
+  const today = day(now)
   db.run(
     'INSERT INTO link_clicks(slug,day,clicks) VALUES(?,?,1) ON CONFLICT(slug,day) DO UPDATE SET clicks=clicks+1',
     clean,
@@ -44,11 +63,18 @@ function recordClick(db, slug, owner, userAgent) {
       'INSERT OR REPLACE INTO session_sources(owner,slug,seen) VALUES(?,?,?)',
       owner,
       clean,
-      db.now(),
+      now,
     )
-    db.run('DELETE FROM session_sources WHERE seen<?', db.now() - 86400000 * 14)
+    db.run('DELETE FROM session_sources WHERE seen<?', now - 86400000 * 14)
   }
   return true
+}
+
+function recentSource(db, owner, maxAgeMs = 60000) {
+  if (!owner || !db.one("SELECT 1 FROM sqlite_master WHERE name='session_sources'")) return ''
+  const row = db.one('SELECT slug,seen FROM session_sources WHERE owner=?', owner)
+  if (!row || db.now() - row.seen > maxAgeMs) return ''
+  return row.slug
 }
 
 function attributeOrder(db, owner, saleId) {
@@ -57,6 +83,14 @@ function attributeOrder(db, owner, saleId) {
   if (!row) return
   prepare(db)
   db.run('INSERT OR IGNORE INTO order_sources(sale,slug) VALUES(?,?)', saleId, row.slug)
+}
+
+function attributeRental(db, owner, rentalId) {
+  if (!owner || !db.one("SELECT 1 FROM sqlite_master WHERE name='session_sources'")) return
+  const row = db.one('SELECT slug FROM session_sources WHERE owner=?', owner)
+  if (!row) return
+  prepare(db)
+  db.run('INSERT OR IGNORE INTO rental_sources(rental,slug) VALUES(?,?)', rentalId, row.slug)
 }
 
 function resolve(db, rawSlug) {
@@ -123,7 +157,24 @@ function view(db) {
     ))
       sources[r.ref] = r.slug
   }
-  return { links, clicks, sources }
+  const rentalSources = {}
+  if (db.one("SELECT 1 FROM sqlite_master WHERE name='rental_sources'")) {
+    for (const r of db.all('SELECT rental, slug FROM rental_sources'))
+      rentalSources[String(r.rental)] = r.slug
+  }
+  return { links, clicks, sources, rentalSources }
 }
 
-module.exports = { prepare, cleanSlug, isBot, recordClick, attributeOrder, resolve, save, view }
+module.exports = {
+  prepare,
+  cleanSlug,
+  isBot,
+  isPrefetch,
+  recordClick,
+  recentSource,
+  attributeOrder,
+  attributeRental,
+  resolve,
+  save,
+  view,
+}

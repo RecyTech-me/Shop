@@ -1,9 +1,10 @@
 const crypto = require('node:crypto')
 const { day } = require('./catalog.cjs')
-const { isBot } = require('./share-links.cjs')
+const { isBot, isPrefetch, cleanSlug } = require('./share-links.cjs')
 
 const HOST_RE = /^[a-z0-9.-]{1,120}$/
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/
+const SRC_RE = /^[a-z0-9][a-z0-9._-]{0,49}$/
 
 function prepare(db) {
   db.run('CREATE TABLE IF NOT EXISTS traffic_salts(day TEXT PRIMARY KEY,salt TEXT NOT NULL) STRICT')
@@ -37,15 +38,19 @@ function dailySalt(db, today) {
   return db.one('SELECT salt FROM traffic_salts WHERE day=?', today).salt
 }
 
-function cleanReferrer(raw, ownHost) {
-  if (typeof raw !== 'string') return 'direct'
+function cleanReferrer(raw, ownHost, fallbackSource = '') {
+  const fallback = () => {
+    const src = cleanSlug(fallbackSource)
+    return src && SRC_RE.test(src) ? 'src:' + src : 'direct'
+  }
+  if (typeof raw !== 'string') return fallback()
   let host = raw.trim().toLowerCase()
-  if (!host) return 'direct'
+  if (!host) return fallback()
   if (host.includes('://')) {
     try {
       host = new URL(host).hostname.toLowerCase()
     } catch {
-      return 'direct'
+      return fallback()
     }
   }
   host = host.replace(/^www\./, '')
@@ -53,7 +58,7 @@ function cleanReferrer(raw, ownHost) {
     .split(':')[0]
     .toLowerCase()
     .replace(/^www\./, '')
-  if (!host || host === own || !HOST_RE.test(host) || !host.includes('.')) return 'direct'
+  if (!host || host === own || !HOST_RE.test(host) || !host.includes('.')) return fallback()
   return host
 }
 
@@ -65,7 +70,7 @@ function cleanProduct(raw) {
 
 function recordVisit(db, req, options = {}) {
   const ua = req.headers['user-agent'] || ''
-  if (isBot(ua)) return false
+  if (isBot(ua) || isPrefetch(req)) return false
   prepare(db)
   const now = db.now()
   const today = day(now)
@@ -86,7 +91,7 @@ function recordVisit(db, req, options = {}) {
     isNew ? 1 : 0,
   )
   if (options.initial) {
-    const host = cleanReferrer(options.referrer, options.ownHost)
+    const host = cleanReferrer(options.referrer, options.ownHost, options.source)
     db.run(
       'INSERT INTO traffic_referrers(day,host,visits) VALUES(?,?,1) ON CONFLICT(day,host) DO UPDATE SET visits=visits+1',
       today,

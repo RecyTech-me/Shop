@@ -143,7 +143,7 @@ function drawLinksView() {
   const view = $('linksView')
   if (!view || !data) return
   const { from, to } = statsDateRange()
-  const info = data.shareLinks || { links: [], clicks: [], sources: {} }
+  const info = data.shareLinks || { links: [], clicks: [], sources: {}, rentalSources: {} }
   const savedMap = new Map(info.links.map((l) => [l.slug, l]))
   const clicksBySlug = new Map()
   for (const c of info.clicks || []) {
@@ -162,29 +162,53 @@ function drawLinksView() {
       if (o.payment === 'paid') revBySlug.set(slug, (revBySlug.get(slug) || 0) + netReceived(o))
     }
   }
-  const slugs = new Set([...savedMap.keys(), ...clicksBySlug.keys(), ...ordersBySlug.keys()])
+  const rentalsBySlug = new Map()
+  for (const d of data.rentalStats?.dossiers || []) {
+    if (d.status === 'cancelled') continue
+    const slug = info.rentalSources?.[String(d.id)]
+    if (!slug) continue
+    if ((!from || d.day >= from) && (!to || d.day <= to)) {
+      rentalsBySlug.set(slug, (rentalsBySlug.get(slug) || 0) + 1)
+      if (d.paid > 0) revBySlug.set(slug, (revBySlug.get(slug) || 0) + d.paid)
+    }
+  }
+  const slugs = new Set([
+    ...savedMap.keys(),
+    ...clicksBySlug.keys(),
+    ...ordersBySlug.keys(),
+    ...rentalsBySlug.keys(),
+  ])
   const rows = [...slugs]
     .map((slug) => {
       const saved = savedMap.get(slug)
       const clicks = clicksBySlug.get(slug) || 0
       const orders = ordersBySlug.get(slug) || 0
+      const rentals = rentalsBySlug.get(slug) || 0
       const revenue = revBySlug.get(slug) || 0
-      return { slug, saved, clicks, orders, revenue }
+      return { slug, saved, clicks, orders, rentals, conversions: orders + rentals, revenue }
     })
-    .sort((a, b) => b.clicks - a.clicks || b.orders - a.orders || a.slug.localeCompare(b.slug))
+    .sort((a, b) => b.clicks - a.clicks || b.conversions - a.conversions || a.slug.localeCompare(b.slug))
 
   const totalClicks = rows.reduce((s, r) => s + r.clicks, 0)
   const totalOrders = rows.reduce((s, r) => s + r.orders, 0)
+  const totalRentals = rows.reduce((s, r) => s + r.rentals, 0)
+  const totalConversions = totalOrders + totalRentals
   const totalRev = rows.reduce((s, r) => s + r.revenue, 0)
-  const rate = totalClicks ? ((totalOrders / totalClicks) * 100).toFixed(1) + ' %' : '—'
+  const rate = totalClicks ? ((totalConversions / totalClicks) * 100).toFixed(1) + ' %' : '—'
 
   view.replaceChildren()
   const kpis = el('div', '', 'links-figures')
   for (const [label, val, hint] of [
     ['Clics', String(totalClicks), 'Visites suivies sur la période'],
-    ['Commandes attribuées', String(totalOrders), 'Passées depuis un lien suivi'],
-    ['CA attribué', format(totalRev / 100), 'Encaissements nets payés'],
-    ['Conversion', rate, 'Commandes / clics'],
+    [
+      'Conversions attribuées',
+      String(totalConversions),
+      totalRentals
+        ? totalOrders + ' commande(s) · ' + totalRentals + ' location(s)'
+        : 'Commandes et locations depuis un lien suivi',
+    ],
+    ['CA attribué', format(totalRev / 100), 'Encaissements payés (ventes + locations)'],
+    ['Conversion', rate, 'Conversions / clics'],
   ]) {
     const card = el('div')
     card.append(el('span', label), el('strong', val), el('small', hint))
@@ -231,7 +255,10 @@ function drawLinksView() {
     const clicksCol = el('span', '', 'link-num')
     clicksCol.append(el('b', String(r.clicks)), el('small', 'Clics'))
     const ordersCol = el('span', '', 'link-num')
-    ordersCol.append(el('b', String(r.orders)), el('small', 'Cmd'))
+    ordersCol.append(
+      el('b', String(r.conversions)),
+      el('small', r.rentals ? r.orders + ' cmd · ' + r.rentals + ' loc' : 'Cmd'),
+    )
     const revCol = el('span', '', 'link-num')
     revCol.append(el('b', format(r.revenue / 100)), el('small', 'CA'))
 
@@ -422,7 +449,12 @@ function drawTrafficView() {
   const refMap = new Map()
   for (const r of info.referrers || []) {
     if (!inRange(r.day)) continue
-    const label = r.host === 'direct' ? 'Accès direct' : r.host
+    const label =
+      r.host === 'direct'
+        ? 'Accès direct'
+        : r.host.startsWith('src:')
+          ? 'Lien · ' + r.host.slice(4)
+          : r.host
     refMap.set(label, (refMap.get(label) || 0) + r.visits)
   }
   const topRefs = [...refMap].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10)
@@ -460,7 +492,7 @@ function drawRentalStatsView() {
   const rows = []
   for (const d of all) {
     if (to && d.day > to) continue
-    let paid = 0, retained = 0, balance = 0
+    let paid = 0, retained = 0, balance = 0, stripeFee = 0, hasEstFee = false
     let included = !from || d.day >= from
     for (const m of d.movements) {
       if (to && m.day > to) continue
@@ -469,20 +501,36 @@ function drawRentalStatsView() {
       if (m.kind === 'refund' || m.kind === 'retain') balance -= m.amount
       if (from && m.day < from) continue
       included = true
-      if (m.kind === 'payment') paid += m.amount
+      if (m.kind === 'payment') {
+        paid += m.amount
+        if (m.fee != null) stripeFee += m.fee
+        else if (m.method === 'card' && m.amount > 0) {
+          stripeFee += Math.round(m.amount * 0.029) + 30
+          hasEstFee = true
+        }
+      }
       if (m.kind === 'refund-payment') paid -= m.amount
       if (m.kind === 'retain') retained += m.amount
     }
-    if (included || balance) rows.push({ ...d, paid, retained, balance })
+    if (included || balance) rows.push({ ...d, paid, stripeFee, netPaid: paid - stripeFee, hasEstFee, retained, balance })
   }
   const paid = rows.reduce((n, d) => n + d.paid, 0)
+  const stripeFee = rows.reduce((n, d) => n + d.stripeFee, 0)
+  const netPaid = paid - stripeFee
+  const hasEstFee = rows.some((d) => d.hasEstFee)
   const retained = rows.reduce((n, d) => n + d.retained, 0)
   const held = rows.reduce((n, d) => n + d.balance, 0)
   const active = rows.filter((d) => ['confirmed', 'out'].includes(d.status)).length
   const done = rows.filter((d) => d.status === 'done').length
   const figures = el('div', '', 'links-figures')
   for (const [label, value, hint] of [
-    ['Encaissé locations', money(paid), 'Paiements moins remboursements sur la période'],
+    [
+      'Encaissé locations',
+      money(paid),
+      stripeFee
+        ? 'Net : ' + money(netPaid) + ' (frais Stripe ' + (hasEstFee ? 'est. ' : '') + money(stripeFee) + ')'
+        : 'Paiements moins remboursements sur la période',
+    ],
     ['Retenues caution', money(retained), 'Dommages ou frais retenus'],
     ['Cautions détenues', money(held), 'Solde en fin de période'],
     ['Actives / terminées', active + ' / ' + done, rows.length + ' dossier(s) au total'],
@@ -540,7 +588,7 @@ function drawRentalStatsView() {
   $('statsExport').onclick = () => {
     const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"'
     const lines = [
-      ['Dossier', 'Client', 'Création', 'Début', 'Fin', 'Statut', 'Appareils', 'Total CHF', 'Encaissé net sur la période CHF', 'Caution en fin de période CHF', 'Retenue sur la période CHF', 'Pénalité CHF'],
+      ['Dossier', 'Client', 'Création', 'Début', 'Fin', 'Statut', 'Appareils', 'Total CHF', 'Encaissé brut CHF', 'Frais Stripe CHF', 'Encaissé net sur la période CHF', 'Caution en fin de période CHF', 'Retenue sur la période CHF', 'Pénalité CHF'],
       ...rows.map((d) => [
         d.ref || 'L-' + d.id,
         d.client,
@@ -551,6 +599,8 @@ function drawRentalStatsView() {
         d.units,
         (d.total / 100).toFixed(2),
         (d.paid / 100).toFixed(2),
+        (d.stripeFee / 100).toFixed(2),
+        (d.netPaid / 100).toFixed(2),
         (d.balance / 100).toFixed(2),
         (d.retained / 100).toFixed(2),
         (d.penalty / 100).toFixed(2),
@@ -588,6 +638,7 @@ drawStats = function () {
         ? 'Statistiques des locations'
         : 'Statistiques des ventes'
   $('statsMethod').closest('label').hidden = !isSales
+  if ($('statsDateMode')) $('statsDateMode').closest('label').hidden = !isSales
   $('statsExport').hidden = !(isSales || isRentals)
   $('newShareLink').hidden = !isLinks
   $('statsCount').hidden = !isSales

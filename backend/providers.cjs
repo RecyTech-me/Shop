@@ -269,15 +269,27 @@ async function rentalCheckout(db, provider, tok) {
   return embedded ? { clientSecret: session.client_secret } : { url: session.url }
 }
 
-function webhook(db, provider, raw, signature) {
-  let event
+async function stripeFee(provider, session) {
+  if (!session?.payment_intent || typeof provider?.stripe?.paymentIntents?.retrieve !== 'function')
+    return null
   try {
-    event = provider.stripe.webhooks.constructEvent(raw, signature, provider.secret)
-  } catch {
-    check(false, 'Signature invalide.', 400)
-  }
-  if (event.type !== 'checkout.session.completed') return
-  const s = event.data.object
+    const pi = await provider.stripe.paymentIntents.retrieve(session.payment_intent, {
+      expand: ['latest_charge.balance_transaction'],
+    })
+    const bt = pi?.latest_charge?.balance_transaction
+    if (
+      bt &&
+      typeof bt === 'object' &&
+      Number.isSafeInteger(bt.fee) &&
+      bt.fee >= 0 &&
+      (!bt.currency || String(bt.currency).toLowerCase() === 'chf')
+    )
+      return bt.fee
+  } catch {}
+  return null
+}
+
+function settleWebhook(db, provider, event, s, fee) {
   db.transaction(() => {
     if (db.one('SELECT 1 FROM stripe_events WHERE id=?', event.id)) return
     const row = db.one(
@@ -306,7 +318,7 @@ function webhook(db, provider, raw, signature) {
             'card',
             rrow.amount,
             s.id,
-            { origin: provider.origin, external: true },
+            { origin: provider.origin, external: true, ...(fee != null ? { fee } : {}) },
           )
         }
         db.run('INSERT INTO stripe_events VALUES(?,?,?,?)', event.id, s.id, decision, db.now())
@@ -330,6 +342,12 @@ function webhook(db, provider, raw, signature) {
       if (['paid', 'refunded'].includes(row.state)) decision = 'duplicate'
       else if (row.state === 'due' && row.method === 'card' && row.payment === 'due' && !row.cancelled && row.expires > db.now()) {
         operate(db, 'stripe', { action: 'paid', version: row.version, ref: row.ref })
+        if (fee != null) {
+          db.run(
+            'CREATE TABLE IF NOT EXISTS order_stripe_fees(sale INTEGER PRIMARY KEY REFERENCES orders ON DELETE CASCADE,cents INTEGER NOT NULL) STRICT',
+          )
+          db.run('INSERT OR REPLACE INTO order_stripe_fees(sale,cents) VALUES(?,?)', row.id, fee)
+        }
         decision = 'paid'
         db.run("UPDATE stripe_events SET decision='resolved' WHERE session=? AND decision='review'", s.id)
       } else {
@@ -339,6 +357,25 @@ function webhook(db, provider, raw, signature) {
     db.run('INSERT INTO stripe_events VALUES(?,?,?,?)', event.id, s.id, decision, db.now())
     db.event('stripe', decision, row.id)
   })
+}
+
+function webhook(db, provider, raw, signature) {
+  let event
+  try {
+    event = provider.stripe.webhooks.constructEvent(raw, signature, provider.secret)
+  } catch {
+    check(false, 'Signature invalide.', 400)
+  }
+  if (event.type !== 'checkout.session.completed') return
+  const s = event.data.object
+  if (
+    s.payment_status === 'paid' &&
+    s.payment_intent &&
+    typeof provider?.stripe?.paymentIntents?.retrieve === 'function'
+  ) {
+    return stripeFee(provider, s).then((fee) => settleWebhook(db, provider, event, s, fee))
+  }
+  settleWebhook(db, provider, event, s, null)
 }
 
 async function sendNext(db, provider) {
