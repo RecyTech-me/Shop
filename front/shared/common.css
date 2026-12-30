@@ -52,6 +52,18 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+@media screen {
+  html:has(dialog[open]),
+  body:has(dialog[open]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  dialog[open] {
+    overscroll-behavior: contain;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
