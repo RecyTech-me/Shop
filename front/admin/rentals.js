@@ -621,7 +621,7 @@ async function rentalAdmin(input) {
     }
   } catch (err) {
     if (!input && location.hash === hash) root.textContent = err.message
-    showNotice(err.message)
+    showNotice(err.message, { error: true })
   }
 }
 
@@ -843,7 +843,7 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
     }
   } catch (err) {
     if (!input && location.hash === hash) box.textContent = err.message
-    showNotice(err.message)
+    showNotice(err.message, { error: true })
   }
 }
 
@@ -942,7 +942,7 @@ function bindRentalOperations(root, current) {
         img.style.maxWidth = '100%'
         button.replaceWith(img)
       } catch (err) {
-        showNotice(err.message)
+        showNotice(err.message, { error: true })
       }
     }
   for (const delBtn of root.querySelectorAll('[data-photo-del]'))
@@ -953,7 +953,7 @@ function bindRentalOperations(root, current) {
         showNotice('Photo supprimée')
         await rentalAdmin()
       } catch (err) {
-        showNotice(err.message)
+        showNotice(err.message, { error: true })
       }
     }
   for (const input of root.querySelectorAll('[data-upload]'))
@@ -973,7 +973,7 @@ function bindRentalOperations(root, current) {
         input.value = ''
         await rentalAdmin()
       } catch (err) {
-        showNotice(err.message)
+        showNotice(err.message, { error: true })
       }
     }
 }

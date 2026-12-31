@@ -965,7 +965,7 @@
   }
 }
 
-.connected-admin #notice.saved-notice {
+.connected-admin #notice:is(.saved-notice, .error-notice) {
   position: fixed;
   z-index: 1000;
   bottom: calc(20px + env(safe-area-inset-bottom));
@@ -983,6 +983,7 @@
   background: #103328;
   color: white;
   font-weight: 600;
+  overflow-wrap: anywhere;
   box-shadow: 0 8px 28px #10332838;
   pointer-events: auto;
   animation: toast-in 0.18s ease-out;
@@ -991,6 +992,17 @@
 .connected-admin #notice.saved-notice::before {
   content: '✓';
   color: #a6e5ad;
+}
+
+.connected-admin #notice.error-notice {
+  background: #a32228;
+  box-shadow: 0 8px 28px #a3222838;
+  pointer-events: none;
+}
+
+.connected-admin #notice.error-notice::before {
+  content: '✕';
+  color: #ffd4d4;
 }
 
 .connected-admin #notice.saved-notice .toast-undo {

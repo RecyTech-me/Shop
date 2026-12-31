@@ -47,14 +47,14 @@ let noticeTimer
 
 function clearNotice() {
   clearTimeout(noticeTimer)
-  $('notice').classList.remove('saved-notice')
+  $('notice').classList.remove('saved-notice', 'error-notice')
   $('notice').replaceChildren()
 }
 
-function showNotice(message, onUndo = null) {
+function showNotice(message, { onUndo, error = false } = {}) {
   clearNotice()
   const box = $('notice')
-  box.classList.add('saved-notice')
+  box.classList.add(error ? 'error-notice' : 'saved-notice')
   box.append(el('span', message))
   if (onUndo) {
     box.append(
@@ -68,7 +68,7 @@ function showNotice(message, onUndo = null) {
       ),
     )
   }
-  noticeTimer = setTimeout(clearNotice, onUndo ? 6500 : 3500)
+  noticeTimer = setTimeout(clearNotice, error || onUndo ? 6500 : 3500)
 }
 
 function buildUndo(path, input, prev, files) {
@@ -366,7 +366,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
               ? 'Message en file d’envoi.'
               : 'Message enregistré localement. Aucun envoi externe.'
             : 'Modification enregistrée.'
-      showNotice(msg, undoFactory ? () => undoFactory(data) : null)
+      showNotice(msg, { onUndo: undoFactory ? () => undoFactory(data) : null })
     }
   } catch (error) {
     if (epoch !== authEpoch) return
@@ -389,8 +389,7 @@ async function api(path, input, afterLogin = false, files = [], undoing = false)
         error.textContent = message
         return
       }
-      $('notice').textContent = message
-      $('notice').scrollIntoView({ block: 'center' })
+      showNotice(message, { error: true })
     }
   } finally {
     if (epoch === authEpoch) {

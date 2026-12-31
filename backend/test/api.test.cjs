@@ -283,7 +283,9 @@ test('admin creates a draft, adds stock, publishes it and checks the storefront'
     buffer: Buffer.from('invalid'),
   })
   await click('Enregistrer')
-  await page.waitForSelector('#notice:has-text("Photo invalide")')
+  const errorNotice = page.locator('#notice.error-notice:has-text("Photo invalide")')
+  await errorNotice.waitFor()
+  assert.equal(await errorNotice.evaluate((node) => getComputedStyle(node).position), 'fixed')
   const image = require('sharp')({
     create: { width: 24, height: 18, channels: 4, background: '#19875480' },
   })
