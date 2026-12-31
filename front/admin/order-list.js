@@ -111,7 +111,9 @@ function drawOrders() {
   $('pageLabel').textContent = 'Page ' + pageNumber + ' sur ' + pages
   for (const button of sortButtons) {
     const active = button.dataset.orderSort === sortField
-    button.querySelector('span').textContent = active ? (direction === 1 ? '↑' : '↓') : '↕'
+    const icon = button.querySelector('svg')
+    icon.querySelector('use').setAttribute('href', active ? '#arrow' : '#sort')
+    icon.style.transform = active ? (direction === 1 ? 'rotate(-90deg)' : 'rotate(90deg)') : ''
     button.setAttribute('aria-pressed', String(active))
     button.setAttribute(
       'aria-label',

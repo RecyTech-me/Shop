@@ -382,8 +382,8 @@ a.order-row:focus-visible {
   color: var(--green);
 }
 
-.order-head button span {
-  font-size: 16px;
+.order-head button svg {
+  color: inherit;
 }
 
 .order-row .destination {
