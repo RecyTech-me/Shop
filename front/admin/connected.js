@@ -420,7 +420,7 @@ function drawConnectedTags() {
         button('Renommer', renderEdit, 'nav-pill-link'),
         button(
           'Supprimer',
-          () => {
+          async () => {
             const msg = count
               ? 'Supprimer l’étiquette « ' +
                 tag +
@@ -428,7 +428,7 @@ function drawConnectedTags() {
                 count +
                 (count === 1 ? ' fiche.' : ' fiches.')
               : 'Supprimer l’étiquette « ' + tag + ' » ?'
-            if (confirm(msg)) api('category', { action: 'delete', tag })
+            if (await askDecision(msg, 'Supprimer', { danger: true })) api('category', { action: 'delete', tag })
           },
           'link-delete',
         ),

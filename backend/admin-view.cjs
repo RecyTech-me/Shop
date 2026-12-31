@@ -32,6 +32,7 @@ function pages(localRentals = true) {
     .replace('<!-- shared views -->', views.join('\n'))
   // Only the presentation modules are shared. Do not serve the demo data or simulated writes.
   const js = [
+    shared('decision.js'),
     admin('admin.js'),
     shared('pricing.js'),
     shared('select.js'),

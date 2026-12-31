@@ -42,9 +42,16 @@ function moveUnits(item, units) {
   }
   type.onchange()
   $('abortMove').onclick = () => $('movementDialog').close()
-  form.onsubmit = (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault()
-    if (type.value === 'exit' && !confirm('Sortir définitivement ces exemplaires de la vente ?')) return
+    if (type.value === 'exit') {
+      const confirmed = await askDecision(
+        'Sortir définitivement ces exemplaires de la vente ?',
+        'Sortir de la vente',
+        { danger: true },
+      )
+      if (!confirmed) return
+    }
     api('stock', {
       action: 'move',
       operation: type.value,

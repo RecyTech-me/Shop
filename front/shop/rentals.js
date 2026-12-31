@@ -623,13 +623,18 @@ async function rentalTracking(token, action = 'view', version, extra = {}) {
       }
       const answer = btn.dataset.answer
       if (answer === 'submitted') return rentalTracking(token, answer, r.version)
-      if (answer === 'cancel' && confirm('Annuler cette demande de location ?'))
-        return rentalTracking(token, 'cancel', r.version)
-      if (
-        ['accept', 'decline'].includes(answer) &&
-        confirm(answer === 'accept' ? 'Confirmer la location ?' : 'Refuser ce devis ?')
-      )
-        rentalTracking(token, answer, r.version, { method: $('rentMethod').value })
+      if (answer === 'cancel') {
+        const cancel = await askDecision('Annuler cette demande de location ?', 'Annuler la demande', {
+          danger: true,
+          cancel: 'Conserver',
+        })
+        if (cancel) return rentalTracking(token, 'cancel', r.version)
+      }
+      if (!['accept', 'decline'].includes(answer)) return
+      const confirmed = answer === 'accept'
+        ? await askDecision('Confirmer la location ?', 'Confirmer', { message: refCode + ' · ' + rentMoney(r.total) })
+        : await askDecision('Refuser ce devis ?', 'Refuser', { danger: true })
+      if (confirmed) rentalTracking(token, answer, r.version, { method: $('rentMethod').value })
     }
   } catch (err) {
     root.textContent = err.message

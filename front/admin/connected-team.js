@@ -106,8 +106,10 @@ function drawTeam(box) {
     panel.append(
       button(
         user ? 'Enregistrer les accès' : 'Créer le compte',
-        () => {
-          if (user && !confirm('Modifier les accès de ' + user.name + ' et fermer ses sessions ?'))
+        async () => {
+          if (user && !(await askDecision('Modifier les accès de ' + user.name + ' ?', 'Modifier', {
+            message: 'Ses sessions en cours seront fermées.',
+          })))
             return
           api('staff', {
             action: user ? 'update' : 'create',

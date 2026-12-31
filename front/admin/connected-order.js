@@ -97,11 +97,10 @@ function connectedOrder(o) {
         'Archiver la commande',
         async () => {
           if (
-            !confirm(
-              'Annuler et archiver cette commande non payée (' +
-                o.ref +
-                ') ? Les exemplaires réservés seront libérés. Les tentatives de paiement seront conservées.',
-            )
+            !(await askDecision('Annuler et archiver la commande ' + o.ref + ' ?', 'Archiver', {
+              message: 'Cette commande est impayée. Les exemplaires réservés seront libérés et les tentatives de paiement conservées.',
+              danger: true,
+            }))
           )
             return
           await api('order', { action: 'delete', ref: o.ref, version: o.version })
@@ -186,8 +185,8 @@ function connectedOrder(o) {
     const review = el('div', '', 'co-panel')
     review.append(el('b', 'Nouvelle adresse à vérifier'), el('p', o.contactEmail),
       el('p', 'Les anciens messages sont suspendus. Vérifiez cette adresse avec le client avant de reprendre les envois.'))
-    if (data.role === 'superadmin') review.append(button('Confirmer l’adresse vérifiée', () => {
-      if (!confirm('Avez-vous vérifié cette adresse avec le client ? ' + o.contactEmail)) return
+    if (data.role === 'superadmin') review.append(button('Confirmer l’adresse vérifiée', async () => {
+      if (!(await askDecision('Adresse vérifiée avec le client ?', 'Confirmer', { message: o.contactEmail }))) return
       api('order', { action: 'confirm-email', ref: o.ref, version: o.version, recipient: o.contactEmail, confirmed: true })
     }, 'basket-save'))
     $('mailHistory').append(review)

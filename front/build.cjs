@@ -21,7 +21,7 @@ const css = [
   'shared/common.css',
 ]
 const scripts = [
-  'core', 'rental-summary',
+  'core', 'decision', 'rental-summary',
   'images',
   'fixtures',
   'products',

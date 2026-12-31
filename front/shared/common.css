@@ -89,3 +89,83 @@ textarea {
     font-size: 16px;
   }
 }
+
+dialog.decision {
+  width: min(448px, calc(100% - 32px));
+  padding: clamp(20px, 5vw, 28px);
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: white;
+  box-shadow: 0 20px 70px #102f2433;
+  overflow-wrap: anywhere;
+}
+
+dialog.decision::backdrop {
+  background: #0a271d66;
+  backdrop-filter: blur(3px);
+}
+
+.decision h2 {
+  margin: 0;
+  font: 750 26px/1.14 var(--heading);
+  letter-spacing: -0.035em;
+}
+
+.decision p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.decision input {
+  width: 100%;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.decision-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.decision-actions button {
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.decision-cancel {
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.decision-cancel:hover {
+  background: var(--paper);
+}
+
+.decision-accept {
+  color: white;
+  background: var(--green);
+}
+
+.decision-accept.danger {
+  background: #a4322b;
+}
+
+.decision-accept:hover {
+  filter: brightness(0.9);
+}
+
+@media (max-width: 420px) {
+  .decision-actions button {
+    flex: 1 0 100%;
+  }
+}

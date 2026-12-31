@@ -55,14 +55,14 @@ function drawCases(o, save) {
               ),
             )
           field('Note ou motif de sortie', note)
-          action('Confirmer la destination', () => {
-            if (dest.value && confirm(dest.selectedOptions[0].text + ' · ' + c.serial + ' ?'))
+          action('Confirmer la destination', async () => {
+            if (dest.value && await askDecision(dest.selectedOptions[0].text + ' · ' + c.serial + ' ?', 'Confirmer'))
               send('dispose', { destination: dest.value, note: note.value })
           })
         }
         if (c.refund && !c.recorded) {
-          action('Enregistrer le remboursement', () => {
-            if (confirm('Confirmer que ' + money(c.refund) + ' ont déjà été remboursés hors boutique ?'))
+          action('Enregistrer le remboursement', async () => {
+            if (await askDecision(money(c.refund) + ' ont déjà été remboursés hors boutique ?', 'Enregistrer'))
               send('record')
           })
           action('Annuler la prévision', () => send('undo'))

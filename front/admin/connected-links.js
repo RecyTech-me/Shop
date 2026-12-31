@@ -273,7 +273,7 @@ function drawLinksView() {
             copyBtn.textContent = 'Copier'
           }, 1800)
         } catch {
-          prompt('Lien à copier :', url)
+          await askDecision('Copier le lien', 'Fermer', { copy: url })
         }
       },
       'nav-pill-link',
@@ -284,8 +284,8 @@ function drawLinksView() {
         button('Modifier', () => openLinkDialog(r.saved), 'nav-pill-link'),
         button(
           'Supprimer',
-          () => {
-            if (confirm('Supprimer le lien « ' + r.saved.label + ' » ?'))
+          async () => {
+            if (await askDecision('Supprimer le lien « ' + r.saved.label + ' » ?', 'Supprimer', { danger: true }))
               api('link', { action: 'delete', slug: r.slug })
           },
           'link-delete',

@@ -233,6 +233,7 @@ let lastAdminHash = location.hash || '#accueil'
 
 function isEditableInput(target) {
   if (!target || !target.closest) return false
+  if (target.matches('[data-upload]')) return false
   if (target.type === 'search' || ['saleSearch', 'historyQuery', 'stockSearch'].includes(target.id))
     return false
   return !!target.closest(
@@ -863,7 +864,7 @@ function inventoryUnits(item, row, product) {
   states.setAttribute('aria-label', 'Filtrer les exemplaires')
   for (const [key, name] of Object.entries({ all: 'Tous', ...statusText }))
     states.add(new Option(name, key))
-  const bulk = button('Gérer la sélection', () => {
+  const bulk = button('Gérer la sélection', async () => {
     const chosen = entries.filter((e) => e.box.checked && !e.line.hidden)
     if (!chosen.length) return
     if (!item.pool)
@@ -873,11 +874,12 @@ function inventoryUnits(item, row, product) {
       )
     const operation = chosen[0].unit.blocked ? 'unblock' : 'block'
     if (
-      confirm(
+      await askDecision(
         (operation === 'block' ? 'Bloquer' : 'Débloquer') +
           ' les ' +
           chosen.length +
           ' exemplaires sélectionnés ?',
+        operation === 'block' ? 'Bloquer' : 'Débloquer',
       )
     )
       api('stock', { action: 'bulk', variant: item.id, operation, units: chosen.map((e) => e.unit.id) })
@@ -1265,10 +1267,17 @@ $('accountForm').onsubmit = (e) => {
 }
 $('logout').onclick = signOut
 $('refresh').onclick = () => api('dashboard')
-window.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', async () => {
   const nextHash = location.hash || '#accueil'
-  if (formDirty && nextHash !== lastAdminHash) {
-    if (!confirm('Vous avez des modifications non enregistrées. Quitter sans enregistrer ?')) {
+  if (formDirty && nextHash === lastAdminHash) return
+  if (formDirty) {
+    const leave = await askDecision('Quitter sans enregistrer ?', 'Quitter', {
+      message: 'Les modifications apportées à cette page seront perdues.',
+      danger: true,
+      cancel: 'Rester',
+    })
+    if ((location.hash || '#accueil') !== nextHash) return
+    if (!leave) {
       history.replaceState(null, '', lastAdminHash)
       return
     }

@@ -69,7 +69,18 @@ async function rentalAdmin(input) {
       }
       const ledgerTone = (kind) =>
         ['refund-payment', 'retain'].includes(kind) ? 'warn' : 'ok'
-      return `<section class="panel"><h2>Règlements</h2><p class="rent-meta-line">Encaissé · <strong>${money(r.paid || 0)}</strong> / ${money(r.total)} · Caution détenue · <strong>${money(r.balance || 0)}</strong> / ${money(r.deposit)}</p>
+      const paid = r.paid || 0
+      const due = r.total - paid
+      const terms = [rentTerms[r.terms], r.method && 'Moyen choisi · ' + rentMethods[r.method]].filter(Boolean)
+      return `<section class="panel rent-finance">
+      <div class="row between"><h2>Règlements</h2>
+        ${!cancelled && due === 0 ? '<span class="badge">Payé</span>' : ''}
+      </div>
+      ${terms.length ? `<p>${terms.join(' · ')}</p>` : ''}
+      <div class="rent-amount">Encaissé<b>${money(paid)}</b></div>
+      ${cancelled ? '' : `<div class="rent-amount">Reste à payer<b>${money(due)}</b></div>`}
+      ${!cancelled && r.upfront > paid ? `<div class="rent-amount">Dont à régler à l’avance<b>${money(r.upfront - paid)}</b></div>` : ''}
+      <div class="rent-amount">${r.deposit || r.balance ? `Caution détenue<b>${money(r.balance || 0)} / ${money(r.deposit)}</b>` : 'Caution<b>Aucune</b>'}</div>
     ${(r.bitcoinReceipts || []).map((b) => `<p>Versement Bitcoin partiel · ${e(b.ref)} · montant signalé par Sattle.me : ${e(b.received)}. Vérifiez le montant en CHF avant de saisir le paiement.</p>`).join('')}
     ${['review', 'due'].includes(r.status) ? `<form class="row rent-inline-form" data-kind="${r.status === 'due' ? 'extend' : 'retry'}">${num('hours', 'Heures supplémentaires', 24)}${submit(r.status === 'due' ? 'Prolonger' : 'Redemander le paiement')}</form>` : ''}
     ${
@@ -96,7 +107,7 @@ async function rentalAdmin(input) {
     <label>Motif ou référence du justificatif<input name="note" maxlength="300"></label><p>Enregistrement manuel sans mouvement bancaire.</p><div class="rent-form-actions">${submit()}</div></form></details></section>`}`
     }
     const current = result.records.find((r) => String(r.id) === slug)
-    const link = (r) => '/#devis/' + r.token
+    const isFile = tab === 'dossiers' && current
     if (tab === 'dossiers') {
       if (!current) {
         const groups = {
@@ -164,23 +175,55 @@ async function rentalAdmin(input) {
          .join('')}</div><small>${onlineLabel}</small></div></details>
        <label>Précisions pour le client<textarea name="message" maxlength="1000">${e(r.message || '')}</textarea></label>
        <p>${kind === 'revise' ? 'Les appareils restent bloqués. Un nouveau récapitulatif sera envoyé au client.' : 'Les appareils seront bloqués ensemble à l’envoi. Le devis expire au plus tard à la fin du premier jour de location.'}</p><div class="rent-form-actions">${submit(btnText)}</div></form>`
-        const contactMeta = [r.contact.email, r.contact.phone, r.contact.address]
-          .filter(Boolean)
-          .map(e)
-          .join(' · ')
-        const docLabel = r.method ? 'Contrat PDF ↗' : r.terms ? 'Devis PDF ↗' : 'Demande PDF ↗'
-        view = `<div class="rentLayout"><section class="panel"><h2>${e(r.ref || 'L-' + r.id)} · ${e(r.contact.name)}</h2><p>${contactMeta}</p>${r.contact.note ? `<p>${e(r.contact.note)}</p>` : ''}${rentalSummary({ ...r, label: result.labels[r.status] }, e, money)}
-       <div class="rent-card-footer"><a class="rent-ext-link" target="_blank" rel="noopener" href="${link(r)}">Ouvrir le suivi client ↗</a><a class="rent-ext-link" target="_blank" rel="noopener" href="/api/admin/rental-document/${r.id}">${docLabel}</a>${['request', 'quote', 'confirmed', 'due', 'review'].includes(r.status) ? '<form data-kind="cancel"><button class="rent-danger">Annuler le dossier</button></form>' : ''}</div></section>
-       <div>${
-         r.status === 'request'
-           ? quoteFields('quote', 'Préparer le devis', 'Envoyer le devis')
-           : r.status === 'quote'
-             ? `<details class="panel rent-accordion"><summary class="control">Modifier le devis envoyé</summary>${quoteFields('revise', '', 'Mettre à jour le devis')}</details>`
-             : ''
-       }
-       ${['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) || (r.status === 'cancelled' && r.ledger?.length) ? finance(r) : ''}</div></div>`
+        const docLabel = r.method ? 'Contrat PDF' : r.terms ? 'Devis PDF' : 'Demande PDF'
+        const hasFinance = ['confirmed', 'due', 'review', 'out', 'done'].includes(r.status) ||
+          (r.status === 'cancelled' && r.ledger?.length)
+        const operations = rentalOperations(result, r, e, money, submit)
+        const count = r.groups.reduce((sum, g) => sum + g.qty, 0)
+        const devices = count + (count === 1 ? ' appareil' : ' appareils')
+        const contacts = [
+          `<a href="mailto:${e(r.contact.email)}">${e(r.contact.email)}</a>`,
+          r.contact.phone && `<a href="tel:${e(r.contact.phone)}">${e(r.contact.phone)}</a>`,
+          r.contact.address && `<span>${e(r.contact.address)}</span>`,
+        ].filter(Boolean).join('')
+        view = `<div class="rent-file">
+          <div class="row between rent-file-title">
+            <div class="row"><h1>Location <span>${e(r.ref || 'L-' + r.id)}</span></h1>
+              <span class="badge" data-tone="${rentBadgeTone(r.status)}">${e(result.labels[r.status])}</span>
+            </div>
+            <div class="row rent-file-links">
+              <a class="rent-ext-link" target="_blank" rel="noopener" href="/#devis/${e(r.token)}">Suivi client ↗</a>
+              <a class="rent-ext-link" target="_blank" rel="noopener" href="/api/admin/rental-document/${r.id}">${docLabel} ↗</a>
+              ${operations ? '<button class="primary" type="button" id="rentJump">Voir les appareils <svg aria-hidden="true"><use href="#arrow"/></svg></button>' : ''}
+            </div>
+          </div>
+          <div class="row rent-period">
+            <strong>Du ${fmtDate(r.start)} au ${fmtDate(r.end)}</strong>
+            <span>${devices}</span>
+            ${!Object.keys(r.services).length ? '<span>Retrait et retour chez RecyTech</span>' : ''}
+          </div>
+          ${r.expires ? `<p class="warning">Échéance · ${new Date(r.expires).toLocaleString('fr-CH', { timeZone: 'Europe/Zurich' })}</p>` : ''}
+          <div class="rent-file-grid">
+            <section class="panel rent-client">
+              <h2>${e(r.contact.name)}</h2>
+              <div class="rent-contact">${contacts}</div>
+              ${r.contact.note ? `<div class="rent-note"><b>Message du client</b><p>${e(r.contact.note)}</p></div>` : ''}
+              ${r.message ? `<div class="rent-note"><b>Votre réponse</b><p>${e(r.message)}</p></div>` : ''}
+            </section>
+            ${rentalEquipment(r, e, hasFinance)}
+            <div class="rent-file-side">
+              ${r.status === 'request'
+                ? quoteFields('quote', 'Préparer le devis', 'Envoyer le devis')
+                : r.status === 'quote'
+                  ? `<details class="panel rent-accordion"><summary class="control">Modifier le devis envoyé</summary>${quoteFields('revise', '', 'Mettre à jour le devis')}</details>`
+                  : ''}
+              ${hasFinance ? finance(r) : ''}
+              ${['request', 'quote', 'confirmed', 'due', 'review'].includes(r.status) ? '<form data-kind="cancel"><button class="rent-danger">Annuler le dossier</button></form>' : ''}
+            </div>
+          </div>
+          ${operations ? `<div id="rentDevices" tabindex="-1">${operations}</div>` : ''}
+        </div>`
       }
-      if (current) view += rentalOperations(result, current, e, money, submit)
     } else if (tab === 'nouvelle') {
       const rentable = products.filter(
         (p) => p.published && s['p:' + p.slug] && units.some((u) => u.slug === p.slug && u.mode !== 'sale'),
@@ -330,7 +373,7 @@ async function rentalAdmin(input) {
           ? backLink('#locations/parc', 'Retour au parc')
           : ''
     const showCreate = tab === 'dossiers' && !current
-    root.innerHTML = `${topBack}<div class="orders-top"><h1>${tab === 'nouvelle' ? 'Nouvelle location' : 'Locations'}</h1>${
+    const heading = isFile ? topBack : `${topBack}<div class="orders-top"><h1>${tab === 'nouvelle' ? 'Nouvelle location' : 'Locations'}</h1>${
       showSearch
         ? `<label class="find-order"><svg aria-hidden="true"><use href="#search"/></svg><input type="search" id="rentSearch" placeholder="${searchPlaceholder}" aria-label="${searchPlaceholder}"></label>`
         : ''
@@ -341,10 +384,18 @@ async function rentalAdmin(input) {
       <div id="rentalActionMenu" class="stock-popup" role="menu" aria-labelledby="rentalActions" hidden>${actions}</div>
     </div></div></div>
     ${tab === 'nouvelle' ? '' : `<nav aria-label="Locations" class="stats-tabs rent-subnav">${['dossiers', 'calendrier', 'parc'].map(linkTab).join('')}${isSecondary ? `<a class="active" href="#locations/${tab}">${tabs[tab]}</a>` : ''}</nav>`}
-    ${result.warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">${e(w.ref || 'L-' + w.id)} · ${e(w.text)}</a></p>`).join('')}${view}`
+    `
+    const warnings = result.warnings.filter(w => !isFile || w.id === current.id)
+    root.innerHTML = `${heading}${warnings.map((w) => `<p class="warning"><a href="#locations/dossiers/${w.id}">${e(w.ref || 'L-' + w.id)} · ${e(w.text)}</a></p>`).join('')}${view}`
     rentalMenuEvents?.abort()
     rentalMenuEvents = new AbortController()
-    bindActionMenu(root.querySelector('.stock-menu'), rentalMenuEvents.signal)
+    if (!isFile) bindActionMenu(root.querySelector('.stock-menu'), rentalMenuEvents.signal)
+    if ($('rentJump')) {
+      $('rentJump').onclick = () => {
+        $('rentDevices').focus({ preventScroll: true })
+        $('rentDevices').scrollIntoView()
+      }
+    }
     bindRentalOperations(root, current)
     const applyListFilter = () => {
       const q = ($('rentSearch')?.value || '').toLowerCase()
@@ -550,7 +601,14 @@ async function rentalAdmin(input) {
       if (['extend', 'retry'].includes(action)) payload.hours = +f.hours
       if (current) Object.assign(payload, { id: current.id, version: current.version })
       if (['quote', 'revise'].includes(action) && !form.reportValidity()) return
-      if (action === 'cancel' && !confirm('Annuler cette location et libérer le matériel ?')) return
+      if (action === 'cancel') {
+        const confirmed = await askDecision('Annuler cette location ?', 'Annuler le dossier', {
+          message: 'Le matériel réservé sera libéré.',
+          cancel: 'Conserver',
+          danger: true,
+        })
+        if (!confirmed) return
+      }
       if (['quote', 'revise'].includes(action))
         Object.assign(payload, {
           total: cents('total'),
@@ -615,8 +673,10 @@ async function rentalAdmin(input) {
     if (input) {
       rentalStockDirty = true
       formDirty = false
+      if (input.action === 'operate') $('rentDevices')?.scrollIntoView()
       showNotice(
         result.skipped.length ? 'Contrôles manquants · ' + result.skipped.join(', ') : 'Enregistré',
+        { error: result.skipped.length > 0 },
       )
     }
   } catch (err) {
@@ -847,6 +907,36 @@ async function rentalSettingsView(box, tab = 'regles', slug = '', input = null) 
   }
 }
 
+function rentalEquipment(r, e, hasFinance) {
+  const config = rentalConfiguration(r.groups[0])
+  const shared = config && r.groups.length > 1 && r.groups.every(g => rentalConfiguration(g) === config)
+  const lines = r.groups.map((g, i) => {
+    const variant = g.variantLabel && g.variantLabel !== 'Configuration standard' ? g.variantLabel : ''
+    const software = shared ? '' : rentalConfiguration(g)
+    const requests = [...(g.review || []), g.extra].filter(Boolean)
+    return `<div class="rent-line">
+      <div><strong>${g.qty} × ${e(g.name)}</strong>
+        ${r.groups.length > 1 ? `<small class="rent-group">Groupe ${i + 1}</small>` : ''}
+        ${variant ? `<small>${e(variant)}</small>` : ''}
+        ${software ? `<small>${e(software)}</small>` : ''}
+        ${requests.length ? `<small>Sur demande · ${e(requests.join(', '))}</small>` : ''}
+      </div>
+      <strong class="rent-price">${money(g.price)}</strong>
+    </div>`
+  })
+  return `<section class="panel rent-equipment">
+    <h2>Matériel</h2>
+    ${shared ? `<div class="rent-config"><svg aria-hidden="true"><use href="#check"/></svg><span>${e(config)}</span></div>` : ''}
+    ${lines.join('')}
+    ${rentalCharges(r).map(([label, amount]) => `<div class="rent-amount"><span>${label}</span><b class="rent-price">${money(amount)}</b></div>`).join('')}
+    <div class="rent-amount rent-summary-total"><b>${r.status === 'request' ? 'Estimation' : 'Total'}</b>
+      <strong class="rent-total-amount">${money(r.total)}</strong>
+    </div>
+    ${!hasFinance ? `<div class="rent-amount">Caution remboursable<b>${money(r.deposit)}</b></div>
+      ${r.terms && r.status !== 'cancelled' ? `<p>${rentTerms[r.terms]}${r.upfront ? ' · À régler à l’avance ' + money(r.upfront) : ''}</p>` : ''}` : ''}
+  </section>`
+}
+
 function rentalOperations(result, r, e, money, submit) {
   const items = result.slots.filter((a) => a.rental === r.id)
   if (!items.length) return ''
@@ -866,32 +956,46 @@ function rentalOperations(result, r, e, money, submit) {
     const group = items.filter((a) => a.state === state)
     const stage = state === 'reserved' ? 'before' : state === 'returned' ? 'after' : null
     const can = editable && moves[state]
-    html += `<form class="panel" data-kind="operate"><div class="row between rent-op-head"><h2>${group[0].label} · ${group.length}</h2>${can ? '<label class="rent-check-inline"><input type="checkbox" data-all><span>Tout sélectionner</span></label>' : ''}</div>
- ${group
-   .map(
-     (
-       a,
-     ) => `<div class="line rent-op-unit"><label class="rent-check-inline rent-unit-title"><input type="checkbox" name="unit" value="${a.unit}" ${can ? '' : 'disabled'}><span>${e(a.identifier)} · ${e(a.name)}${a.variantLabel && a.variantLabel !== 'Configuration standard' ? ' · ' + e(a.variantLabel) : ''} · Groupe ${a.group + 1}</span></label>
- ${stage && can ? `<div class="rent-checks">${a.tasks[stage].map((t, i) => `<label class="rent-check-chip"><input type="checkbox" name="check${a.unit}" value="${i}" ${a[stage]?.includes(String(i)) ? 'checked' : ''}><span>${e(t.name)}${t.required ? '\u00a0*' : ''}</span></label>`).join('')}</div>` : ''}
- <details class="rent-accordion"><summary class="control">Historique et photos</summary><div class="rent-accordion-body">
- ${(a.log || []).map((l) => `<p>${e(l.state)} · ${new Date(l.at).toLocaleString('fr-CH')} · ${e(l.by)}${l.note ? ' · ' + e(l.note) : ''}</p>`).join('')}
- <div class="row">${result.photos
-   .filter((p) => p.rental === r.id && p.unit === a.unit)
-   .map(
-     (p) =>
-       `<span class="rent-photo-chip"><button type="button" class="rent-row-action" data-photo="${p.id}">Photo #${p.id}</button><button type="button" class="rent-photo-del" data-photo-del="${p.id}" aria-label="Supprimer photo #${p.id}">×</button></span>`,
-   )
-   .join('')}</div>
- <label>Ajouter une photo<input type="file" accept="image/*" data-upload="${a.unit}"></label></div></details></div>`,
-   )
-   .join('')}
- ${
-   can
-     ? `<div class="rent-op-footer"><label>Note pour la sélection<input name="note" maxlength="500"></label>
- ${['returned', 'out'].includes(state) ? '<label class="rent-check-inline"><input type="checkbox" name="damage"><span>Dommage constaté · envoyer en maintenance</span></label>' : ''}
- <p>${stage ? '* Contrôles obligatoires. Les appareils incomplets restent à cette étape.' : ''}</p><div class="rent-form-actions">${submit(can)}</div></div>`
-     : ''
- }</form>`
+    html += `<form class="panel" data-kind="operate" data-state="${state}">
+      <div class="row between rent-op-head">
+        <h2>${group[0].label} · ${group.length}</h2>
+        ${can ? '<label class="rent-check-inline"><input type="checkbox" data-all><span>Tout sélectionner</span></label>' : ''}
+      </div>
+      ${stage && can ? '<p>* Contrôles obligatoires. Les appareils incomplets restent à cette étape.</p>' : ''}
+      ${group.map((a, index) => {
+        const variant = a.variantLabel && a.variantLabel !== 'Configuration standard' ? a.variantLabel : ''
+        const photos = result.photos.filter(p => p.rental === r.id && p.unit === a.unit)
+        return `<div class="line rent-op-unit">
+          <label class="rent-unit-title">
+            ${can ? `<input type="checkbox" name="unit" value="${a.unit}">` : ''}
+            <span><b>${e(a.identifier)}</b> · ${e(a.name)} <small class="rent-group">Groupe ${a.group + 1}</small>
+            ${variant ? `<small>${e(variant)}</small>` : ''}</span>
+          </label>
+          ${stage && can && a.tasks[stage].length ? `
+            <button type="button" class="rent-expand" aria-controls="checks-${a.unit}" aria-expanded="${index === 0}">
+              Contrôles <span></span><svg aria-hidden="true"><use href="#chev"/></svg>
+            </button>
+            <div class="rent-checks" id="checks-${a.unit}" role="group" aria-label="Contrôles de ${e(a.identifier)}">
+            ${a.tasks[stage].map((t, i) => `<label class="rent-check-chip">
+              <input type="checkbox" name="check${a.unit}" value="${i}" ${a[stage]?.includes(String(i)) ? 'checked' : ''}>
+              <span>${e(t.name)}${t.required ? '&nbsp;*' : ''}</span></label>`).join('')}
+          </div>` : ''}
+          <details class="rent-history">
+            <summary>Historique et photos</summary>
+            <div>
+              ${(a.log || []).map(l => `<p>${e(l.state)} · ${new Date(l.at).toLocaleString('fr-CH')} · ${e(l.by)}${l.note ? ' · ' + e(l.note) : ''}</p>`).join('')}
+              <div class="row rent-photos">${photos.map(p => rentalPhoto(p.id)).join('')}</div>
+              <label>Ajouter une photo<input type="file" accept="image/*" data-upload="${a.unit}"></label>
+            </div>
+          </details>
+        </div>`
+      }).join('')}
+      ${can ? `<div class="rent-op-footer">
+        <label>Note pour la sélection<input name="note" maxlength="500"></label>
+        ${['returned', 'out'].includes(state) ? '<label class="rent-check-inline"><input type="checkbox" name="damage"><span>Dommage constaté · envoyer en maintenance</span></label>' : ''}
+        <div class="rent-selection"><output></output>${submit(can)}</div>
+      </div>` : ''}
+    </form>`
   }
   const available = items.filter((a) => ['reserved', 'ready'].includes(a.state))
   if (available.length)
@@ -915,14 +1019,47 @@ function rentalOperations(result, r, e, money, submit) {
       .join('')}</div></details>`
   return html
 }
+function rentalPhoto(id) {
+  return `<span class="rent-photo-chip">
+    <button type="button" class="rent-row-action" data-photo="${id}">Photo #${id}</button>
+    <button type="button" class="rent-photo-del" data-photo-del="${id}" aria-label="Supprimer photo #${id}">×</button>
+  </span>`
+}
+
 function bindRentalOperations(root, current) {
-  for (const all of root.querySelectorAll('[data-all]'))
-    all.onchange = () =>
-      all.form.querySelectorAll('[name=unit]').forEach((x) => (x.checked = all.checked))
-  for (const box of root.querySelectorAll('[name^=check]'))
-    box.onchange = () => {
-      box.closest('.line').querySelector('[name=unit]').checked = true
+  for (const all of root.querySelectorAll('[data-all]')) {
+    const form = all.form
+    const units = [...form.querySelectorAll('[name=unit]')]
+    const button = form.querySelector('.primary')
+    const label = button.textContent
+    for (const toggle of form.querySelectorAll('.rent-expand')) {
+      const checks = $(toggle.getAttribute('aria-controls'))
+      const count = () => {
+        const checked = checks.querySelectorAll('input:checked').length
+        toggle.querySelector('span').textContent = checked + '/' + checks.querySelectorAll('input').length
+      }
+      count()
+      checks.onchange = count
+      toggle.onclick = () => {
+        const open = toggle.getAttribute('aria-expanded') === 'true'
+        toggle.setAttribute('aria-expanded', String(!open))
+      }
     }
+    const update = () => {
+      const count = units.filter(unit => unit.checked).length
+      all.checked = count === units.length
+      all.indeterminate = count > 0 && !all.checked
+      form.querySelector('output').textContent = 'Sélection · ' + count + ' / ' + units.length
+      button.disabled = !count
+      button.textContent = form.elements.damage?.checked ? 'Envoyer en maintenance' : label
+    }
+    form.onchange = ({ target }) => {
+      if (target === all) units.forEach(x => (x.checked = all.checked))
+      if (target.name.startsWith('check')) target.closest('.line').querySelector('[name=unit]').checked = true
+      update()
+    }
+    update()
+  }
   async function send(input) {
     const res = await fetch('/api/admin/rental-photo', {
       method: 'POST',
@@ -933,25 +1070,22 @@ function bindRentalOperations(root, current) {
     if (!res.ok) throw Error(v.error)
     return v
   }
-  for (const button of root.querySelectorAll('[data-photo]'))
-    button.onclick = async () => {
+  for (const list of root.querySelectorAll('.rent-photos'))
+    list.onclick = async (event) => {
+      const button = event.target.closest('button')
+      if (!button) return
       try {
+        if (button.dataset.photoDel) {
+          if (!(await askDecision('Supprimer cette photo ?', 'Supprimer', { danger: true }))) return
+          await send({ action: 'delete', id: +button.dataset.photoDel })
+          button.closest('.rent-photo-chip').remove()
+          showNotice('Photo supprimée')
+          return
+        }
         const img = document.createElement('img')
         img.alt = 'État du matériel'
         img.src = (await send({ action: 'get', id: +button.dataset.photo })).image
-        img.style.maxWidth = '100%'
         button.replaceWith(img)
-      } catch (err) {
-        showNotice(err.message, { error: true })
-      }
-    }
-  for (const delBtn of root.querySelectorAll('[data-photo-del]'))
-    delBtn.onclick = async () => {
-      if (!confirm('Supprimer cette photo ?')) return
-      try {
-        await send({ action: 'delete', id: +delBtn.dataset.photoDel })
-        showNotice('Photo supprimée')
-        await rentalAdmin()
       } catch (err) {
         showNotice(err.message, { error: true })
       }
@@ -968,10 +1102,11 @@ function bindRentalOperations(root, current) {
         canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
         bitmap.close()
         const image = canvas.toDataURL('image/jpeg', 0.65).split(',')[1]
-        await send({ id: current.id, unit: +input.dataset.upload, image })
+        const photo = await send({ id: current.id, unit: +input.dataset.upload, image })
         showNotice('Photo enregistrée')
         input.value = ''
-        await rentalAdmin()
+        const photos = input.closest('.rent-history').querySelector('.rent-photos')
+        photos.insertAdjacentHTML('beforeend', rentalPhoto(photo.id))
       } catch (err) {
         showNotice(err.message, { error: true })
       }

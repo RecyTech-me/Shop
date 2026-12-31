@@ -35,8 +35,12 @@ function packEditor(parent, item) {
   return () => [...rows.children].map((r) => r.readComponent())
 }
 
-function changeProduct(item, action, question, variant) {
-  if (confirm(question + ' Les modifications non enregistrées seront perdues.'))
+async function changeProduct(item, action, question, variant) {
+  const label = { archive: 'Archiver', restore: 'Restaurer', delete: 'Supprimer' }
+  if (await askDecision(question, label[action], {
+    message: formDirty ? 'Les modifications non enregistrées seront perdues.' : '',
+    danger: action === 'delete',
+  }))
     api('lifecycle', { action, id: item.id, revision: item.revision, variant })
 }
 

@@ -287,7 +287,7 @@ function renderSale() {
   $('saleSave').disabled = !$('salePay').value || !saleItems.length || fee == null
   return Math.round(total * 100)
 }
-$('saleForm').onsubmit = (e) => {
+$('saleForm').onsubmit = async (e) => {
   e.preventDefault()
   const value = (s) => $('sale' + s).value.trim()
   const contact = {
@@ -302,11 +302,9 @@ $('saleForm').onsubmit = (e) => {
   const externalReceipt = ['card', 'bitcoin'].includes(value('Pay'))
   if (
     externalReceipt &&
-    !confirm(
-      'Confirmer que ' +
-        $('saleTotal').textContent +
-        ' ont déjà été reçus hors de la boutique ? Aucun débit ne sera effectué.',
-    )
+    !(await askDecision($('saleTotal').textContent + ' déjà reçus hors boutique ?', 'Confirmer', {
+      message: 'Aucun débit ne sera effectué.',
+    }))
   )
     return
   api('sale', {
